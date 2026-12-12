@@ -19,6 +19,7 @@
 
   <!-- Background 3D Chinese Sumi-Ink Mountains, Mist, Grove & Falling Snow (Behind Essay Sheets) -->
   <canvas id="world-canvas" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
   <div class="xuan-texture" aria-hidden="true"></div>
 
   <!-- True Foreground Physical Accumulated Snowbank, Lanterns, Polar Bears & Squirrel (In Front of Sheets!) -->
@@ -27,6 +28,10 @@
   <!-- Interactive Bottom Snowbank Touch/Drag/Click Hit Zone -->
   <div id="snow-hit-zone" title="在积雪中划动拨雪，或点击堆起雪灯唤来北极熊与松鼠"></div>
 
+  <div id="ink-cursor" aria-hidden="true"></div>
+  <div class="film-bars" aria-hidden="true"></div>
+  <div class="scene-caption" aria-live="polite"><span id="scene-no"></span><span id="scene-name"></span></div>
+
   <!-- Floating Camera Viewpoint Director HUD (视角机位转换) -->
   <nav class="camera-hud" id="camera-hud" aria-label="Camera Viewpoints"></nav>
 
@@ -34,6 +39,7 @@
   <div class="snow-whisper">
     <span class="cinnabar-seal seal-solid" aria-hidden="true">霁雪</span>
     <span id="snow-hint-text">底部积雪可交互：划过拨雪溅沫 · 点击堆砌雪灯并唤来白熊与松鼠</span>
+    <button class="snow-action-btn" data-cinema aria-pressed="false" aria-keyshortcuts="V">观景漫游</button>
     <button class="snow-action-btn" id="snow-sweep-btn">拂雪重积</button>
   </div>
 
@@ -56,6 +62,7 @@
       </ul>
 
       <div class="masthead-controls">
+        <button class="text-control" data-cinema aria-pressed="false" aria-keyshortcuts="V">观景漫游</button>
         <button class="text-control" id="snow-switch" title="切换雪樱天象：雪樱同舞 / 风雪 / 满庭落樱">雪樱</button>
         <span class="control-sep">/</span>
         <button class="text-control" id="theme-switch" title="切换玄墨夜雪与宣纸水墨">宣纸</button>
@@ -63,7 +70,7 @@
         <button class="text-control" id="lang-switch" title="中英切换">EN</button>
         <span class="control-sep">/</span>
         <a href="https://github.com/lawhayee-bit" target="_blank" rel="noopener noreferrer" class="text-control">GitHub ↗</a>
-        <button class="text-control mobile-toggle" id="mobile-toggle" aria-label="Menu">目录</button>
+        <button class="text-control mobile-toggle" id="mobile-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-index">目录</button>
       </div>
     </div>
   </header>
@@ -161,7 +168,7 @@
                 <p class="lab-caption" id="lab-caption"></p>
                 <div class="lab-slider-group">
                   <div class="lab-slider-label">
-                    <span id="lab-slider-name"></span>
+                    <label for="lab-slider" id="lab-slider-name"></label>
                     <span id="lab-slider-val"></span>
                   </div>
                   <input type="range" id="lab-slider" min="0" max="100" value="78" />
@@ -193,12 +200,12 @@
       </div>
     </section>
 
-    <!-- Camera IV: Low-Angle Arctic Snowplain -->
+    <!-- Camera IV: Lakeside Pavilion -->
     <section id="projects" class="chapter reveal" data-cam-idx="3">
       <div class="container">
         <div class="chapter-sheet snow-ledge" data-snow-card>
           <div class="snow-ledge-bar"></div>
-          <div class="shot-signature" data-shot-tag="3">CAMERA IV · ARCTIC SNOWPLAIN</div>
+          <div class="shot-signature" data-shot-tag="3">CAMERA IV · LAKESIDE PAVILION</div>
           <div class="chapter-head">
             <div class="chapter-numeral" id="proj-num">Chapter III.</div>
             <div>
@@ -310,7 +317,7 @@
   </footer>
 
   <!-- Monograph Reading Sheet Modal -->
-  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-kicker">
     <div class="modal-sheet">
       <div class="modal-header-bar">
         <span class="modal-kicker" id="modal-kicker">ARCHIVE DOSSIER</span>
@@ -319,6 +326,11 @@
       <div id="modal-body"></div>
     </div>
   </div>
+
+  <dialog id="plate-view" aria-labelledby="plate-title">
+    <div class="plate-toolbar"><span id="plate-title"></span><button class="modal-close-btn" id="plate-close">CLOSE [ESC]</button></div>
+    <div class="plate-viewport"><button id="plate-zoom" aria-pressed="false"><img alt="" /></button></div>
+  </dialog>
 
   <div class="toast-notice" id="toast-notice" role="status" aria-live="polite"></div>
 

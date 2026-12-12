@@ -1,0 +1,47 @@
+name: Publish winter portfolio
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'lawhayee-bit/lawhayee-bit.github.io' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate and stage the static site
+        run: |
+          node --check app.js
+          node --check data.js
+          mkdir _site
+          cp -R index.html styles.css app.js data.js assets _site/
+          for plate in fankuan mayuan sakura cranes; do
+            test -s "_site/assets/museum/$plate.jpg"
+          done
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    steps:
+      - name: Publish to Pages
+        id: release
+        uses: actions/deploy-pages@v4

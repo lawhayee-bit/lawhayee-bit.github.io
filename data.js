@@ -81,13 +81,13 @@ window.PORTFOLIO_DATA = {
       themeDay: "宣纸"
     },
     cameraShots: [
-      { target: "#top", label: "机位壹 · 飞瀑远岫", tag: "CAMERA I · WATERFALL & INK PEAKS" },
-      { target: "#about", label: "机位贰 · 松樱松鼠", tag: "CAMERA II · PINE, SAKURA & SQUIRREL" },
-      { target: "#publications", label: "机位叁 · 寒涧镜湖", tag: "CAMERA III · MIRROR LAKE & WAVELETS" },
-      { target: "#projects", label: "机位肆 · 雪原白熊", tag: "CAMERA IV · ARCTIC BEAR PLAIN" },
-      { target: "#experience", label: "机位伍 · 鹤渡松林", tag: "CAMERA V · CRANES & PINE GROVE" },
-      { target: "#honors", label: "机位陆 · 霁月落樱", tag: "CAMERA VI · MOONLIT SAKURA SUMMIT" },
-      { target: "#contact", label: "机位柒 · 积雪归林", tag: "CAMERA VII · FOREGROUND SNOWDRIFT" }
+      { target: "#top", label: "机位壹 · 孤月远岫", tag: "CAMERA I · MOON OVER THE PEAKS", hint: "轻点月下，惊起一行鹤" },
+      { target: "#about", label: "机位贰 · 松间听雪", tag: "CAMERA II · UNDER THE PINE", hint: "拂过松枝，看松鼠跃起" },
+      { target: "#publications", label: "机位叁 · 飞瀑寒涧", tag: "CAMERA III · FALLS IN THE MIST", hint: "轻点镜湖，唤一叶扁舟" },
+      { target: "#projects", label: "机位肆 · 寒江雪霁", tag: "CAMERA IV · THE SNOW PAVILION", hint: "轻点湖心亭，邀故人对酌" },
+      { target: "#experience", label: "机位伍 · 鹤渡松林", tag: "CAMERA V · CRANES IN FLIGHT", hint: "轻拂鹤群，看它们乘风" },
+      { target: "#honors", label: "机位陆 · 霁月落樱", tag: "CAMERA VI · MOONLIT BLOSSOMS", hint: "拂过花枝，落樱如雪" },
+      { target: "#contact", label: "机位柒 · 雪原归灯", tag: "CAMERA VII · LANTERNS IN SNOW", hint: "划过积雪，点灯唤白熊" }
     ],
     snowHud: {
       hint: "底部积雪可拨雪燃灯唤白熊松鼠 · 点触湖心亭可举杯对酌 · 点击湖面可唤扁舟并荡水纹",
@@ -452,13 +452,13 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       themeDay: "Xuan-Paper"
     },
     cameraShots: [
-      { target: "#top", label: "Shot I · Waterfall & Peaks", tag: "CAMERA I · WATERFALL & INK PEAKS" },
-      { target: "#about", label: "Shot II · Pine & Sakura", tag: "CAMERA II · PINE, SAKURA & SQUIRREL" },
-      { target: "#publications", label: "Shot III · Mirror Lake", tag: "CAMERA III · MIRROR LAKE & WAVELETS" },
-      { target: "#projects", label: "Shot IV · Arctic Plain", tag: "CAMERA IV · ARCTIC BEAR PLAIN" },
-      { target: "#experience", label: "Shot V · Cranes & Pines", tag: "CAMERA V · CRANES & PINE GROVE" },
-      { target: "#honors", label: "Shot VI · Sakura Summit", tag: "CAMERA VI · MOONLIT SAKURA SUMMIT" },
-      { target: "#contact", label: "Shot VII · Deep Snowdrift", tag: "CAMERA VII · FOREGROUND SNOWDRIFT" }
+      { target: "#top", label: "Shot I · Moon over the peaks", tag: "CAMERA I · MOON OVER THE PEAKS", hint: "Tap the sky to stir the cranes" },
+      { target: "#about", label: "Shot II · Under the pine", tag: "CAMERA II · UNDER THE PINE", hint: "Brush the pine to wake the squirrel" },
+      { target: "#publications", label: "Shot III · Falls in the mist", tag: "CAMERA III · FALLS IN THE MIST", hint: "Tap the lake to call the skiff" },
+      { target: "#projects", label: "Shot IV · The snow pavilion", tag: "CAMERA IV · THE SNOW PAVILION", hint: "Tap the pavilion for a toast" },
+      { target: "#experience", label: "Shot V · Cranes in flight", tag: "CAMERA V · CRANES IN FLIGHT", hint: "Glide past the cranes" },
+      { target: "#honors", label: "Shot VI · Moonlit blossoms", tag: "CAMERA VI · MOONLIT BLOSSOMS", hint: "Brush the blossoms" },
+      { target: "#contact", label: "Shot VII · Lanterns in snow", tag: "CAMERA VII · LANTERNS IN SNOW", hint: "Sweep the snow or tap to light a lantern" }
     ],
     snowHud: {
       hint: "Drag snow to plow · Click snow for lanterns & bears · Click pavilion to toast · Click lake to guide skiff",

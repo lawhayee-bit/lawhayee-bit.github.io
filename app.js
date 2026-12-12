@@ -7,6 +7,59 @@
   let activeShotIdx = 0;
   let activeLabIdx = 0;
   let labSliderValue = 78;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
+  const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const smooth = t => t * t * (3 - 2 * t);
+  const byId = id => document.getElementById(id);
+  let cinema = false, hotspot = "", wakeWorld = () => {}, wakeLab = () => {};
+  const roman = ["I", "II", "III", "IV", "V", "VI", "VII"];
+  const tips = {
+    pine: ["拂过松枝，看松鼠跃起", "Brush the pine to wake the squirrel"],
+    cherry: ["轻触樱枝，花落如雪", "Touch the branch to scatter petals"],
+    snow: ["划雪成痕，点灯唤熊", "Sweep snow or tap to light a lantern"],
+    lake: ["点击水面，唤舟入画", "Tap the lake to call the skiff"],
+    pavilion: ["轻点雪亭，举杯相邀", "Tap the pavilion for a toast"]
+  };
+  function updateHint() {
+    const shot = DATA[currentLang].cameraShots[activeShotIdx];
+    byId("snow-hint-text").textContent = tips[hotspot]?.[currentLang === "zh" ? 0 : 1] || shot.hint;
+  }
+  function updateCinemaUI() {
+    const zh = currentLang === "zh";
+    const shot = DATA[currentLang].cameraShots[activeShotIdx];
+    byId("scene-no").textContent = "SCENE " + roman[activeShotIdx];
+    byId("scene-name").textContent = shot.label.split(" · ")[1];
+    document.querySelectorAll("[data-cinema]").forEach(btn => {
+      btn.textContent = cinema ? (zh ? "返回阅读" : "Read") : (zh ? "观景漫游" : "Cinema");
+      btn.setAttribute("aria-pressed", String(cinema));
+    });
+    updateHint();
+  }
+  function toggleCinema() {
+    if (byId("plate-view").open || byId("modal-backdrop").classList.contains("open")) return;
+    cinema = !cinema;
+    document.body.classList.toggle("cinema", cinema);
+    byId("nav-index").classList.remove("open");
+    byId("mobile-toggle").setAttribute("aria-expanded","false");
+    document.querySelectorAll("main,.colophon,.masthead").forEach(el => el.inert = cinema);
+    hotspot = "";
+    updateCinemaUI();
+    document.querySelector(".snow-whisper [data-cinema]").focus({preventScroll:true});
+    wakeWorld();
+    wakeLab();
+  }
+  function setAtmosphere() {
+    const zh = currentLang === "zh";
+    byId("theme-switch").textContent = DATA[currentLang].nav[currentTheme === "dark" ? "themeDay" : "themeNight"];
+    const weather = {snow_sakura:["雪樱","Snow","雪樱同舞","Snow & petals"],gale:["风雪","Gale","朔风骤雪","Snowstorm"],sakura:["落樱","Sakura","满庭落樱","Falling blossoms"]}[weatherMode];
+    const btn = byId("snow-switch");
+    btn.textContent = weather[zh ? 0 : 1];
+    btn.title = weather[zh ? 2 : 3] + (zh ? " · 点击切换天象" : " · Switch weather");
+    btn.setAttribute("aria-label", btn.title);
+    wakeWorld();
+  }
 
   document.documentElement.setAttribute("data-theme", currentTheme);
 
@@ -65,10 +118,23 @@
     const fgCanvas = document.getElementById("fg-snow-canvas");
     const hitZone = document.getElementById("snow-hit-zone");
     if (!canvas) return;
-    const bgCtx = canvas.getContext("2d");
+    const bgCtx = canvas.getContext("2d", {alpha:false});
     const fgCtx = fgCanvas ? fgCanvas.getContext("2d") : bgCtx;
     let ctx = bgCtx;
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let prefersReduced = motion.matches;
+    let lastFrame = 0, frame = 0, lastLedge = 0, cameraDirty = true, storm = 0, blossom = 0;
+    const cursor = byId("ink-cursor");
+    const bounds = {lake: 0, pine: 0, cherry: 0, left: 0, right: 0};
+    const near = {nx: 0, ny: 0};
+    const backgrounds = new Map();
+    const landscape = document.createElement("canvas");
+    const landscapeCtx = landscape.getContext("2d", {alpha:false});
+    let landscapeKey = "", nextFrame = 0;
+    const sections = [...document.querySelectorAll("[data-cam-idx]")];
+    const hud = byId("camera-hud");
+    wakeWorld = () => {
+      if (!frame && !document.hidden) frame = requestAnimationFrame(renderWorld);
+    };
 
     let W = window.innerWidth;
     let H = window.innerHeight;
@@ -76,9 +142,23 @@
     let time = 0;
 
     function resize() {
+      const ratio = window.innerWidth / W;
       W = window.innerWidth;
       H = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(2600000 / (W * H)));
+      backgrounds.clear();
+      landscapeKey = "";
+      landscape.width = Math.ceil(W*dpr);
+      landscape.height = Math.ceil(H*dpr);
+      landscapeCtx.setTransform(dpr,0,0,dpr,0,0);
+      cameraDirty = true;
+      if (ratio !== 1) {
+        [fgBear,fgCub,fgSquirrel,lakeBoat,...snowLanterns,...birds,...flakes,...sakuraPetals].forEach(obj => {
+          obj.x *= ratio;
+          if (obj.targetX != null) obj.targetX *= ratio;
+        });
+      }
+      wakeWorld();
       canvas.width = W * dpr;
       canvas.height = H * dpr;
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -95,24 +175,58 @@
     const museumImgs = {};
     ["fankuan", "mayuan", "sakura", "cranes"].forEach((k) => {
       const im = new Image();
-      im.src = `assets/museum/${k}.jpg`;
       im.onload = () => {
         museumImgs[k] = im;
+        landscapeKey = "";
+        wakeWorld();
       };
+      im.src = `assets/museum/${k}.jpg`;
     });
 
     /* --- 7 Cinematic Camera Keyframes (视角机位转换 — Sea of Memory style) --- */
+    // x/y/z are world units. Composition anchors are fractions of the viewport.
     const CAMERA_SHOTS = [
-      { x: 185, y: -65, z: 0, yaw: 0.11, pitch: -0.04, zoom: 1.0, leftPine: 0.38, rightSakura: 1.05, museum: "fankuan" },
-      { x: -240, y: -95, z: 320, yaw: -0.16, pitch: 0.05, zoom: 1.24, leftPine: 1.18, rightSakura: 0.72, museum: "sakura" },
-      { x: 145, y: -25, z: 640, yaw: 0.09, pitch: -0.07, zoom: 1.12, leftPine: 0.5, rightSakura: 0.85, museum: "mayuan" },
-      { x: 35, y: 48, z: 980, yaw: -0.05, pitch: 0.03, zoom: 1.2, leftPine: 0.42, rightSakura: 0.55, museum: "mayuan" },
-      { x: -130, y: -15, z: 1320, yaw: 0.08, pitch: 0.01, zoom: 1.3, leftPine: 0.96, rightSakura: 0.96, museum: "cranes" },
-      { x: 165, y: -125, z: 1620, yaw: -0.1, pitch: 0.09, zoom: 0.95, leftPine: 0.38, rightSakura: 0.9, museum: "sakura" },
-      { x: 0, y: 65, z: 1900, yaw: 0.0, pitch: -0.03, zoom: 1.15, leftPine: 0.85, rightSakura: 0.85, museum: "fankuan" }
+      { x:110, y:-88, z:0, yaw:.12, pitch:-.045, zoom:.93, leftPine:0, rightSakura:.54, focus:.76, lake:.72, moon:1, cranes:1, falls:.08, house:.56, boat:.85, grove:.13, wildlife:0, mist:.8, museum:"fankuan" },
+      { x:-320, y:-64, z:465, yaw:-.24, pitch:.13, zoom:1.43, leftPine:1.85, rightSakura:0, focus:.22, lake:.79, moon:.16, cranes:.14, falls:0, house:0, boat:.2, grove:.67, wildlife:.12, mist:.45, museum:"sakura" },
+      { x:260, y:20, z:800, yaw:.19, pitch:-.11, zoom:1.23, leftPine:0, rightSakura:.36, focus:.8, lake:.69, moon:.34, cranes:.22, falls:1, house:.2, boat:.8, grove:.18, wildlife:0, mist:.74, museum:"fankuan" },
+      { x:-105, y:100, z:1200, yaw:-.16, pitch:.045, zoom:1.54, leftPine:.34, rightSakura:0, focus:.205, lake:.61, moon:.72, cranes:.32, falls:.14, house:1, boat:1, grove:.08, wildlife:0, mist:.62, museum:"mayuan" },
+      { x:-370, y:-45, z:1660, yaw:.28, pitch:.08, zoom:1.22, leftPine:.52, rightSakura:1.07, focus:.75, lake:.81, moon:.18, cranes:1, falls:0, house:0, boat:.14, grove:1, wildlife:.45, mist:.3, museum:"cranes" },
+      { x:220, y:-160, z:1320, yaw:-.13, pitch:-.04, zoom:.83, leftPine:0, rightSakura:0, focus:.21, lake:.76, moon:1, cranes:.45, falls:.08, house:.27, boat:.43, grove:.12, wildlife:0, mist:.85, museum:"sakura" },
+      { x:35, y:150, z:2100, yaw:.015, pitch:-.19, zoom:1.36, leftPine:0, rightSakura:.68, focus:.78, lake:.57, moon:.38, cranes:.15, falls:0, house:.38, boat:.35, grove:.55, wildlife:1, mist:.56, museum:"mayuan" }
     ];
-
-    const cam = { ...CAMERA_SHOTS[0] };
+    CAMERA_SHOTS.forEach((shot, i) => { shot.leftSakura = i===5 ? 1.4 : 0; });
+    const fields = Object.keys(CAMERA_SHOTS[0]).filter(k => k !== "museum");
+    const cam = { ...CAMERA_SHOTS[0] }, follow = {...cam}, target = {...cam};
+    const plates = { fankuan: 1, mayuan: 0, sakura: 0, cranes: 0 };
+    let firstPlate = "fankuan", secondPlate = "fankuan", blend = 0;
+    const flame = (seed = 0) => .89 + .12 * Math.sin(time * 4 + seed)
+      + (.04 + storm * .22) * Math.sin(time * 17 + 2 * Math.sin(time * 4.9 + seed));
+    function aura(x, y, r, rgb, alpha, aspect = 1) {
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.scale(1,aspect);
+      const light = ctx.createRadialGradient(0,0,0,0,0,r);
+      light.addColorStop(0, 'rgba(' + rgb + ',' + alpha + ')');
+      light.addColorStop(.42, 'rgba(' + rgb + ',' + alpha * .42 + ')');
+      light.addColorStop(1, 'rgba(' + rgb + ',0)');
+      ctx.fillStyle = light;
+      ctx.fillRect(-r,-r,2*r,2*r);
+      ctx.restore();
+    }
+    function fire(x,y,strength) {
+      aura(x,y,55,"255,102,20",.35*strength);
+      aura(x,y,14,"255,179,53",.76*strength);
+      aura(x,y,4,"255,248,186",strength);
+    }
+    function reflection(x,y,power) {
+      aura(x,y+24,24,"255,138,39",.29*power,2.5);
+      for (let i=0;i<21;i++) {
+        const dx = Math.sin(i*7.2+time*3)*(.8+i*.24)*power;
+        const w = (6+Math.sin(i*12.1+time*2)*4)*(1+i*.035)*power;
+        ctx.fillStyle = 'rgba(255,177,72,' + (1-i/21)*power*.55 + ')';
+        ctx.fillRect(x+dx-w,y+i*3.4,w*2,1.2);
+      }
+    }
     const pointer = { x: W * 0.5, y: H * 0.5, nx: 0, ny: 0, vx: 0, vy: 0, lastX: W * 0.5, lastY: H * 0.5 };
 
     /* --- 3D Valley Pine Grove --- */
@@ -155,7 +269,7 @@
 
     /* --- Floating Tumbling Sakura Petals (飘落樱瓣) --- */
     const sakuraPetals = [];
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 84; i++) {
       sakuraPetals.push({
         x: Math.random() * W,
         y: Math.random() * H,
@@ -170,15 +284,11 @@
       });
     }
 
-    /* --- Mid-Ground Ridge Polar Bear Pair --- */
-    const ridgeMama = { worldX: 310, worldZ: 1180, dir: -1, phase: 0 };
-    const ridgeCub = { worldX: 385, worldZ: 1200, dir: -1, phase: 1.7 };
-
     /* --- Lakeside Pavilion & Wine Drinkers (湖心雪亭 · 温酒对酌) + Ink Skiff (一叶扁舟) --- */
     const pavilion = {
       screenX: W * 0.695,
       screenY: H * 0.71,
-      toastTimer: 60, // starts with a gentle toast!
+      toastTimer: 0, // starts with a gentle toast!
       steams: []
     };
     const lakeBoat = {
@@ -190,6 +300,7 @@
     };
 
     /* --- Foreground Snowbank Wildlife --- */
+    let summon = 0, boatVisit = 0, lampPower = 0;
     const fgBear = { x: W * 0.72, dir: -1, phase: 0, targetX: null, pauseTimer: 0, digTimer: 0, headLift: 0, breaths: [] };
     const fgCub = { x: W * 0.8, dir: -1, phase: 1.9, headLift: 0 };
     const fgSquirrel = { x: W * 0.16, dir: 1, targetX: null, hopPhase: 0, nibbleTimer: 80, tailExcited: 0 };
@@ -214,7 +325,7 @@
         }
         for (let i = 0; i < 24; i++) {
           snowSpray.push({
-            x: 30 + Math.random() * 190, y: 125 + Math.random() * 80,
+            x: (30 + Math.random() * 190) * bounds.left, y: bounds.pine + Math.random() * 22,
             vx: (Math.random() - 0.5) * 1.4, vy: 0.5 + Math.random() * 1.4,
             r: 1.2 + Math.random() * 2.0, alpha: 0.88, deposits: true
           });
@@ -224,7 +335,7 @@
         // Shake loose a shower of sakura petals + snow!
         for (let i = 0; i < 18; i++) {
           snowSpray.push({
-            x: W - 220 + Math.random() * 200, y: 105 + Math.random() * 85,
+            x: bounds.edge + bounds.sign*(20 + Math.random()*220)*bounds.right, y: bounds.cherry + Math.random()*22,
             vx: -0.6 - Math.random() * 1.4, vy: 0.4 + Math.random() * 1.1,
             r: 3.5 + Math.random() * 2.6, alpha: 0.9, isPetal: true, rot: Math.random() * Math.PI, deposits: false
           });
@@ -254,123 +365,116 @@
     }
 
     /* --- Snowbank Mouse Plowing & Click Lanterns --- */
-    if (hitZone) {
-      let lastPlowX = null;
-      hitZone.addEventListener("mousemove", (e) => {
-        const mx = e.clientX;
-        const my = e.clientY;
-        const surfY = H - getSnowHeightAtX(mx);
-        if (my >= surfY - 26) {
-          const vx = lastPlowX !== null ? mx - lastPlowX : pointer.vx;
-          if (Math.abs(vx) > 1.2) {
-            addSnowAtX(mx, -2.4, 3);
-            addSnowAtX(mx + (vx > 0 ? 26 : -26), 1.5, 4);
-            const cnt = Math.min(10, Math.ceil(Math.abs(vx) * 0.45));
-            for (let k = 0; k < cnt; k++) {
-              snowSpray.push({
-                x: mx + (Math.random() - 0.5) * 14, y: surfY + 2,
-                vx: vx * (0.12 + Math.random() * 0.16) + (Math.random() - 0.5) * 1.6,
-                vy: -1.6 - Math.random() * 2.8, r: 1.1 + Math.random() * 2.1, alpha: 0.9, deposits: true
-              });
-            }
-          }
-          lastPlowX = mx;
-        } else {
-          lastPlowX = null;
-        }
-      });
-      hitZone.addEventListener("mouseleave", () => (lastPlowX = null));
-      hitZone.addEventListener("click", (e) => {
-        const mx = e.clientX;
-        addSnowAtX(mx, 9.5, 5);
-        snowLanterns.push({ x: mx, born: time, hasCone: true });
-        if (snowLanterns.length > 7) snowLanterns.shift();
-
-        fgBear.targetX = Math.max(90, Math.min(W - 90, mx + (fgBear.x >= mx ? 46 : -46)));
-        fgSquirrel.targetX = Math.max(40, Math.min(W - 40, mx - (fgBear.x >= mx ? 34 : -34)));
-        fgSquirrel.tailExcited = 1.0;
-
-        const sy = H - getSnowHeightAtX(mx);
-        for (let i = 0; i < 20; i++) {
-          const ang = -Math.PI * (0.12 + 0.76 * Math.random());
-          const spd = 1.2 + Math.random() * 2.6;
-          snowSpray.push({
-            x: mx, y: sy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-            r: 1.3 + Math.random() * 2.2, alpha: 0.92, deposits: true
-          });
-        }
-      });
+    function pourSnow(x, y, vx) {
+      if (Math.abs(vx) < 1) return;
+      addSnowAtX(x, -3.4, 3);
+      addSnowAtX(x + Math.sign(vx) * 26, 1.7, 4);
+      for (let i=0; i<Math.min(12, Math.abs(vx)*.7); i++) {
+        const depth = Math.random();
+        snowSpray.push({x, y, vx:clamp(vx,-35,35)*(.08+depth*.18), vy:-2-depth*4,
+          r: .6+depth*3.3, alpha:1-depth*.44, deposits:true, depth});
+      }
+      wakeWorld();
     }
-
-    /* --- Global Pointer: Parallax, Pine/Sakura Shake, Bird Flocking & Lake Ripples --- */
-    window.addEventListener("mousemove", (e) => {
-      pointer.vx = Math.max(-22, Math.min(22, e.clientX - pointer.lastX));
-      pointer.vy = Math.max(-22, Math.min(22, e.clientY - pointer.lastY));
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
-      pointer.lastX = e.clientX;
-      pointer.lastY = e.clientY;
-      pointer.nx = (e.clientX / Math.max(1, W) - 0.5) * 2;
-      pointer.ny = (e.clientY / Math.max(1, H) - 0.5) * 2;
-
-      if (e.clientX < 185 && e.clientY > 85 && e.clientY < 290 && Math.abs(canopyState.leftVel) < 0.7) {
-        if (Math.abs(pointer.vx) + Math.abs(pointer.vy) > 8) shakeMarginBranch(true);
-      } else if (e.clientX > W - 210 && e.clientY > 75 && e.clientY < 280 && Math.abs(canopyState.rightVel) < 0.7) {
-        if (Math.abs(pointer.vx) + Math.abs(pointer.vy) > 8) shakeMarginBranch(false);
+    function plantLamp(x) {
+      addSnowAtX(x, 10, 5);
+      snowLanterns.push({x, born:time, hasCone:true});
+      if (snowLanterns.length > 7) snowLanterns.shift();
+      fgBear.targetX = clamp(x + (fgBear.x >= x ? 44 : -44), 48, W-48);
+      fgSquirrel.targetX = clamp(x - (fgBear.x >= x ? 35 : -35), 30, W-30);
+      fgSquirrel.tailExcited = 1;
+      summon = 1;
+      if (prefersReduced) {
+        fgBear.x = fgBear.targetX; fgCub.x = clamp(x+85,30,W-35);
+        fgSquirrel.x = fgSquirrel.targetX;
       }
-
-      // Gently scatter cranes if cursor glides close to them
-      birds.forEach((b) => {
-        const d = Math.hypot(b.x - e.clientX, b.y - e.clientY);
-        if (d < 95) {
-          b.excited = 1.0;
-          b.vy += (b.y < e.clientY ? -0.25 : 0.25);
-        }
-      });
-
-      // Subtle mirror lake ripples when moving over the lower-mid water surface
-      if (e.clientY > H * 0.68 && e.clientY < H - 85 && Math.random() < 0.14) {
-        lakeRipples.push({ x: e.clientX, y: e.clientY, r: 4, alpha: 0.36 });
-      }
+      pourSnow(x,H-getSnowHeightAtX(x),12);
+      pourSnow(x,H-getSnowHeightAtX(x),-12);
+    }
+    // Pointer capture unifies mouse, touchstart / touchmove and pen, only on the snow strip.
+    let drag = null;
+    hitZone.addEventListener("pointerdown", e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      hitZone.setPointerCapture(e.pointerId);
+      drag = {id:e.pointerId, start:e.clientX, x:e.clientX, moved:false};
     });
+    hitZone.addEventListener("pointermove", e => {
+      if (drag?.id !== e.pointerId) return;
+      const x = e.clientX;
+      if (Math.abs(x-drag.start)>5) drag.moved = true;
+      if (drag.moved) pourSnow(x,H-getSnowHeightAtX(x),x-drag.x);
+      drag.x = x;
+    });
+    hitZone.addEventListener("pointerup", e => {
+      if (drag?.id === e.pointerId && !drag.moved) plantLamp(e.clientX);
+      drag = null;
+    });
+    hitZone.addEventListener("lostpointercapture", () => drag = null);
 
-    window.addEventListener("click", (e) => {
-      if (e.target.closest("#snow-hit-zone, a, button, .work-folio, .modal-sheet, .major-lab, .cert-frame, .paper-thumb-card")) return;
-
-      inkBlooms.push({ x: e.clientX, y: e.clientY, r: 4, alpha: 0.34 });
-      if (e.clientX < 240 && e.clientY < 320) shakeMarginBranch(true);
-      if (e.clientX > W - 260 && e.clientY < 300) shakeMarginBranch(false);
-
-      // Click in lake band -> concentric water ripple, pavilion toast, or steer skiff!
-      if (e.clientY > H * 0.56 && e.clientY < H - 70) {
-        if (Math.abs(e.clientX - pavilion.screenX) < 78 && Math.abs(e.clientY - (pavilion.screenY - 26)) < 72) {
-          // Click on the lakeside pavilion -> scholars raise cups in a warm toast & stoke the wine brazier!
-          pavilion.toastTimer = 150;
-          lakeRipples.push({ x: pavilion.screenX, y: pavilion.screenY + 8, r: 10, alpha: 0.72 });
-        } else {
-          lakeRipples.push({ x: e.clientX, y: Math.max(H * 0.71, e.clientY), r: 6, alpha: 0.68 });
-          waterfallSurge = 1.0;
-          lakeBoat.targetX = Math.max(W * 0.12, Math.min(W * 0.94, e.clientX));
+    function pick(e) {
+      if (e.target === hitZone) return "snow";
+      if (e.target.closest("button,a,.snow-ledge,.masthead,.snow-whisper,.modal-backdrop,dialog,.camera-hud,.colophon")) return "ui";
+      const {clientX:x,clientY:y} = e;
+      if (bounds.left && x < 255*bounds.left && Math.abs(y-bounds.pine)<48*bounds.left) return "pine";
+      if (bounds.right && Math.abs(bounds.edge-x) < 275*bounds.right && Math.abs(y-bounds.cherry)<58*bounds.right) return "cherry";
+      if (pavilion.visible && Math.abs(x-pavilion.screenX)<52*pavilion.scale &&
+          Math.abs(y-pavilion.screenY+35*pavilion.scale)<45*pavilion.scale) return "pavilion";
+      return y >= bounds.lake ? "lake" : "";
+    }
+    function setHot(key) {
+      if (key === hotspot) return;
+      hotspot = key;
+      cursor.classList.toggle("hot",!!tips[key]);
+      updateHint();
+    }
+    let lastShake = 0;
+    window.addEventListener("pointermove", e => {
+      if (e.pointerType === "touch" || prefersReduced) return;
+      const key = pick(e);
+      setHot(key);
+      cursor.classList.toggle("show",key !== "ui");
+      pointer.vx = clamp(e.clientX-pointer.x,-22,22);
+      pointer.vy = clamp(e.clientY-pointer.y,-22,22);
+      pointer.x = e.clientX; pointer.y = e.clientY;
+      pointer.nx = (pointer.x/W-.5)*2;
+      pointer.ny = (pointer.y/H-.5)*2;
+      if (key === "ui") return;
+      if ((key === "pine" || key === "cherry") && time-lastShake > .85 && Math.abs(pointer.vx)+Math.abs(pointer.vy)>5) {
+        shakeMarginBranch(key==="pine"); lastShake=time;
+      }
+      for (const b of birds) {
+        if (Math.hypot(b.x-pointer.x,b.y-pointer.y) < 95) {
+          b.excited = 1;
+          b.vy = clamp(b.vy+(b.y<pointer.y?-.12:.12),-2,2);
         }
+      }
+      if (key === "lake" && Math.random()<.1) lakeRipples.push({x:pointer.x,y:pointer.y,r:4,alpha:.3});
+    }, {passive:true});
+    document.addEventListener("pointerleave", () => {
+      cursor.classList.remove("show"); setHot(""); pointer.nx = pointer.ny = 0;
+    });
+    window.addEventListener("click", e => {
+      const key = pick(e);
+      if (key === "ui" || key === "snow") return;
+      const x=e.clientX, y=e.clientY;
+      inkBlooms.push({x,y,r:8,alpha:.45});
+      if (key === "pine" || key === "cherry") {
+        shakeMarginBranch(key === "pine");
+        if (prefersReduced) canopyState.leapT=1;
+      } else if (key === "lake" || key === "pavilion") {
+        const toast = key === "pavilion";
+        if (toast) pavilion.toastTimer = prefersReduced ? 75 : 150;
+        else {
+          waterfallSurge = 1; boatVisit=1;
+          lakeBoat.targetX = clamp(x, W*.08, W*.92);
+          if (prefersReduced) lakeBoat.x = lakeBoat.targetX;
+        }
+        for (let i=0;i<4;i++) lakeRipples.push({x:toast?pavilion.screenX:x,y:toast?pavilion.screenY+8:y,r:4+i*13,alpha:.8-i*.12});
       } else {
-        // Click in sky -> startle ink cranes into a graceful wheeling arc + bloom sakura & snow!
-        birds.forEach((b) => {
-          b.excited = 1.0;
-          b.vy -= 0.45 + Math.random() * 0.4;
-        });
+        birds.forEach(b => { b.excited=1; b.vy=-.5-Math.random()*.6; });
       }
-
-      for (let i = 0; i < 14; i++) {
-        const a = (Math.PI * 2 * i) / 14 + Math.random() * 0.3;
-        const sp = 0.6 + Math.random() * 1.8;
-        snowSpray.push({
-          x: e.clientX, y: e.clientY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.4,
-          r: i % 3 === 0 ? 4.0 : 1.7 + Math.random() * 2.0,
-          alpha: 0.85, isPetal: i % 3 === 0, dendritic: i % 3 === 1, rot: Math.random() * Math.PI, deposits: false
-        });
-      }
+      wakeWorld();
     });
-
     /* --- Card Ledge Snow Brush-Off --- */
     function setupCardSnowLedges() {
       document.querySelectorAll("[data-snow-card]").forEach((card) => {
@@ -394,11 +498,11 @@
         });
       });
     }
-    setTimeout(setupCardSnowLedges, 120);
+    setupCardSnowLedges();
 
     /* --- Falling Snowflakes Pool --- */
     const flakes = [];
-    const counts = prefersReduced ? [40, 20, 6] : [120, 74, 16];
+    const counts = W < 760 ? [64, 32, 6] : [118, 60, 12];
     function createFlake(layer, randomY) {
       const isFar = layer === 0, isMid = layer === 1;
       return {
@@ -485,8 +589,8 @@
       ctx.scale(b.scale * (b.vx < 0 ? 1 : -1), b.scale);
 
       const flap = Math.sin(b.wingPhase);
-      const inkBody = isLight ? "rgba(28, 28, 27, 0.78)" : "rgba(236, 232, 222, 0.76)";
-      const wingTip = isLight ? "rgba(20, 20, 20, 0.9)" : "rgba(184, 59, 45, 0.68)";
+      const inkBody = isLight ? "#283336" : "#091a25";
+      const wingTip = isLight ? "rgba(20, 20, 20, 0.9)" : "#16252c";
 
       ctx.strokeStyle = inkBody;
       ctx.lineWidth = 1.6;
@@ -505,12 +609,16 @@
       ctx.fill();
 
       // Near & far articulated ink wings
-      const wy = -10 * flap;
+      const wy = -13 * flap;
       ctx.beginPath();
       ctx.moveTo(-2, 0);
       ctx.quadraticCurveTo(2, wy - 4, 10, wy);
+      ctx.lineTo(6,wy+3);
+      ctx.quadraticCurveTo(2,wy*.65, -2,2);
+      ctx.fillStyle = inkBody;
+      ctx.fill();
       ctx.strokeStyle = inkBody;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
 
       ctx.beginPath();
@@ -552,101 +660,140 @@
       ctx.restore();
     }
 
-    function project3D(wx, wy, wz, effCam) {
-      const relZ = wz - effCam.z;
+    function project3D(pine, effCam) {
+      const relZ = pine.worldZ - effCam.z;
       const wrappedZ = ((relZ % 2900) + 2900) % 2900 + 110;
       const fov = 720 * effCam.zoom;
       const scale = fov / wrappedZ;
-      const relX = wx - effCam.x - wrappedZ * Math.tan(effCam.yaw) * 0.55;
-      const relY = wy - effCam.y + wrappedZ * Math.tan(effCam.pitch) * 0.45;
-      return { sx: W * 0.5 + relX * scale, sy: H * 0.54 + relY * scale, scale, depth: wrappedZ };
+      const relX = pine.worldX - effCam.x - wrappedZ * Math.tan(effCam.yaw) * 0.55;
+      const relY = 175 - effCam.y + wrappedZ * Math.tan(effCam.pitch) * 0.45;
+      pine.sx = W*.5 + relX*scale;
+      pine.sy = H*.54 + relY*scale;
+      pine.scale = scale;
+      pine.depth = wrappedZ;
     }
 
-    function drawMuseumWashBackdrop(effCam, isLight) {
-      const key = CAMERA_SHOTS[activeShotIdx] ? CAMERA_SHOTS[activeShotIdx].museum : "fankuan";
-      const img = museumImgs[key] || museumImgs.fankuan;
-      if (!img) return;
+    // Four dry-brush ridgelines. Paint the rock faces, broken frost and firs once per resize.
+    function ridge(layer,isLight) {
+      if (backgrounds.has(layer)) return backgrounds.get(layer);
+      const sheet = document.createElement("canvas");
+      const width = Math.ceil(W*1.6), height = Math.ceil(H*.63);
+      sheet.width = width; sheet.height = height;
+      const brush = sheet.getContext("2d");
+      let seed = 3012 + layer*461;
+      const random = () => ((seed = Math.imul(seed,1664525)+1013904223 >>> 0)/4294967296);
+      const line = new Float32Array(width+1);
+      function fold(a,b,amplitude) {
+        const mid = (a+b)>>1;
+        if (a===mid) return;
+        line[mid]=(line[a]+line[b])*.5+(random()-.5)*amplitude;
+        fold(a,mid,amplitude*.63); fold(mid,b,amplitude*.63);
+      }
+      fold(0,width,height*.42);
+      for(let i=0;i<=width;i++) {
+        const t=i/width;
+        const peak = Math.abs(Math.sin(12*t+layer*2.46))**.63;
+        line[i]=clamp(height*(.25+.25*peak+.08*Math.sin(23*t+layer)) + line[i],height*.035,height*.69);
+      }
+      const wash=brush.createLinearGradient(0,height*.15,0,height);
+      const dark=["#49647a","#29485a","#102d40","#071622"][layer];
+      const light=["#788b8e","#5e7478","#344951","#182f35"][layer];
+      wash.addColorStop(0,isLight?light:dark);
+      wash.addColorStop(.48,isLight?light:dark);
+      wash.addColorStop(1,isLight?"#eeeada00":"#85aabc00");
+      brush.fillStyle=wash;
+      brush.beginPath(); brush.moveTo(0,height);
+      for(let x=0;x<=width;x++) brush.lineTo(x,line[x]);
+      brush.lineTo(width,height); brush.closePath(); brush.fill();
+      brush.globalCompositeOperation="source-atop";
+      for(let i=0;i<width*3;i++){
+        const x=Math.floor(random()*width), y=line[x]+random()**2*height*.38;
+        const len=(.01+random()**3*.29)*height;
+        brush.strokeStyle=random()<.46?"#e6f6ff":"#010c17";
+        brush.globalAlpha=random()*(.04+.11*(y-line[x]<9));
+        brush.lineWidth=random()**3*9+.3;
+        brush.beginPath(); brush.moveTo(x,y);
+        brush.quadraticCurveTo(x-len*.26,y+len*.28,x-len*.35,y+len);
+        brush.stroke();
+      }
+      brush.globalCompositeOperation="source-over";
+      for(let x=1;x<width;x+=2) {
+        brush.fillStyle=isLight?light:dark;
+        const h=(.16+random()**3)*(2+layer*4);
+        brush.globalAlpha=.35+random()*.6;
+        brush.beginPath(); brush.moveTo(x-2,line[x]+2); brush.lineTo(x,line[x]-h); brush.lineTo(x+2,line[x]+2); brush.fill();
+      }
+      backgrounds.set(layer,sheet);
+      return sheet;
+    }
+    function drawMuseumWashBackdrop(c,isLight) {
       ctx.save();
-      // Subtle classical silk-scroll wash integrated softly into the atmospheric sky/mountains
-      ctx.globalAlpha = isLight ? 0.14 : 0.1;
-      const imgRatio = img.width / Math.max(1, img.height);
-      const drawW = W * 1.15;
-      const drawH = Math.max(H * 1.15, drawW / imgRatio);
-      const ox = -W * 0.075 - effCam.yaw * 180;
-      const oy = -H * 0.06 + effCam.pitch * 120;
-      ctx.drawImage(img, ox, oy, drawW, drawH);
+      ctx.globalCompositeOperation = isLight ? "multiply" : "soft-light";
+      for(const [key,weight] of Object.entries(plates)) {
+        const img=museumImgs[key];
+        if (!img || weight < .003) continue;
+        const scale=Math.max(W/img.width,H/img.height)*(1.06+c.zoom*.08);
+        const w=img.width*scale, h=img.height*scale;
+        ctx.globalAlpha=weight*(isLight?.21:.48);
+        ctx.drawImage(img,(W-w)*(.5+c.yaw*.6),(H-h)*(.42+c.pitch*.6),w,h);
+      }
       ctx.restore();
     }
-
-    function drawSumiMountainLayer(layerIdx, depthZ, effCam, isLight) {
-      const fov = 720 * effCam.zoom;
-      const pScale = fov / depthZ;
-      const horizonY = H * (0.34 + layerIdx * 0.088) - effCam.y * pScale * 0.62 + effCam.pitch * 300;
-      const panX = effCam.x * pScale * 0.72 + effCam.yaw * 400 * (1 - layerIdx * 0.16);
-
+    function drawSumiMountainLayer(layer,depth,c,isLight) {
+      const sheet=ridge(layer,isLight);
+      const zoom=1+(c.zoom-1)*.36;
+      const x=(W-sheet.width*zoom)*.5-clamp((c.x*380/depth+c.yaw*W*.23),-W*.2,W*.2);
+      const y=H*(c.lake-.63+layer*.085+c.pitch*.29)-c.y*210/depth;
       ctx.save();
-      ctx.beginPath();
-      const crestPts = [];
-      for (let sx = -20; sx <= W + 20; sx += 14) {
-        const wx = (sx + panX) * (0.0022 + layerIdx * 0.0007);
-        const ridge =
-          Math.sin(wx * 1.7 + layerIdx * 2.1) * (66 - layerIdx * 9) +
-          Math.cos(wx * 3.6 - layerIdx * 1.4) * (32 - layerIdx * 4) +
-          Math.abs(Math.sin(wx * 0.85 + layerIdx)) * -46;
-        const y = horizonY + ridge * effCam.zoom * 0.84;
-        crestPts.push({ x: sx, y });
-        if (sx === -20) ctx.moveTo(sx, y);
-        else ctx.lineTo(sx, y);
-      }
-
-      const baseFadeY = horizonY + 210 * effCam.zoom;
-      ctx.lineTo(W + 20, baseFadeY);
-      ctx.lineTo(-20, baseFadeY);
-      ctx.closePath();
-
-      const grad = ctx.createLinearGradient(0, horizonY - 105, 0, baseFadeY);
-      if (isLight) {
-        const aTop = 0.16 + layerIdx * 0.08;
-        grad.addColorStop(0, `rgba(28, 30, 31, ${aTop})`);
-        grad.addColorStop(0.54, `rgba(65, 68, 66, ${aTop * 0.46})`);
-        grad.addColorStop(1, "rgba(241, 236, 225, 0)");
-      } else {
-        const lum = 22 + layerIdx * 8;
-        const aTop = 0.4 + layerIdx * 0.12;
-        grad.addColorStop(0, `rgba(${lum + 14}, ${lum + 18}, ${lum + 24}, ${aTop})`);
-        grad.addColorStop(0.58, `rgba(${lum}, ${lum + 3}, ${lum + 7}, ${aTop * 0.44})`);
-        grad.addColorStop(1, "rgba(12, 14, 16, 0)");
-      }
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      ctx.beginPath();
-      crestPts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-      ctx.strokeStyle = isLight ? `rgba(32,30,27,${0.18 + layerIdx * 0.07})` : `rgba(226,232,238,${0.14 + layerIdx * 0.06})`;
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-
-      const mistY = horizonY + 72 + Math.sin(time * 0.35 + layerIdx) * 7;
-      const mistGrad = ctx.createLinearGradient(0, mistY - 36, 0, mistY + 42);
-      const mistRgb = isLight ? "244, 240, 231" : "18, 22, 27";
-      mistGrad.addColorStop(0, `rgba(${mistRgb}, 0)`);
-      mistGrad.addColorStop(0.5, `rgba(${mistRgb}, ${isLight ? 0.54 : 0.4})`);
-      mistGrad.addColorStop(1, `rgba(${mistRgb}, 0)`);
-      ctx.fillStyle = mistGrad;
-      ctx.fillRect(0, mistY - 36, W, 78);
+      ctx.globalAlpha=(.66+.09*layer)*(1-c.mist*.22)*(isLight?.77:1);
+      ctx.drawImage(sheet,x,y,sheet.width*zoom,sheet.height*zoom);
       ctx.restore();
+      const fogY=y+H*.37;
+      aura(W*(.5+.18*Math.sin(time*.1+layer)),fogY,W*.84,isLight?"245,241,229":"157,199,219",c.mist*.26,H*.1/W);
+    }
+    function sky(c,isLight,x,y) {
+      const grad=ctx.createLinearGradient(0,0,0,H);
+      const colors=isLight?["#c9ccc1","#ede6d6","#f7f0df","#c5cdca"]:["#030d1b","#193449","#7597a8","#0b1b28"];
+      [0,.25,.53,.94].forEach((v,i)=>grad.addColorStop(v,colors[i]));
+      ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+      aura(x,y,H*.5,isLight?"255,243,208":"154,206,238",.5*c.moon);
+      drawMuseumWashBackdrop(c,isLight);
+      const r=clamp(Math.min(W,H)*.062,22,80)*(.7+.3*c.zoom);
+      ctx.save();ctx.globalAlpha=c.moon;
+      aura(x,y,r*3.7,isLight?"218,119,86":"182,218,244",.47);
+      aura(x,y,r*1.52,isLight?"255,202,144":"231,244,255",.62);
+      const disc=ctx.createLinearGradient(x-r,y-r,x+r,y+r);
+      disc.addColorStop(0,isLight?"#a33220":"#fffef0");
+      disc.addColorStop(1,isLight?"#e68c60":"#accbda");
+      ctx.fillStyle=disc;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+      ctx.clip();
+      for(let i=0;i<52;i++) {
+        ctx.fillStyle=i%3?"#6679850c":"#ffecc924";
+        ctx.beginPath();ctx.arc(x+r*Math.sin(i*8),y+r*Math.cos(i*24),r*(.04+.16*Math.abs(Math.sin(i))),0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();
+      for(let i=0;i<5;i++) aura(x+r*2*Math.sin(time*.14+i*2),y+r*(.57+i*.23),r*4.5,isLight?"248,236,214":"132,176,201",.21,.044);
     }
 
     /* --- Fan Kuan-Inspired Cascading Silk Waterfall (悬崖飞瀑) --- */
     function drawInkWaterfall(effCam, lakeY, isLight) {
       waterfallSurge *= 0.96;
-      const wfX = W * 0.81 - effCam.yaw * 320 - effCam.x * 0.16;
-      const wfTopY = H * 0.39 + effCam.pitch * 240;
+      const wfX = W * effCam.focus - near.nx*14;
+      const wfTopY = H * (effCam.lake-.31+effCam.pitch*.38);
       const wfBottomY = Math.max(wfTopY + 90, lakeY + 4);
       const wfH = wfBottomY - wfTopY;
       if (wfX < -80 || wfX > W + 80) return;
 
       ctx.save();
+      aura(wfX,wfTopY+wfH*.48, wfH*.57, "13,29,36", .5, 1.2);
+      for (const dir of [-1,1]) {
+        ctx.fillStyle = isLight ? "#273f476a" : "#081723a8";
+        ctx.beginPath();ctx.moveTo(wfX+dir*8,wfTopY);
+        for (let k=1;k<=16;k++) ctx.lineTo(wfX+dir*(8+k*.7+Math.sin(k*4)*3), wfTopY+wfH*k/16);
+        ctx.lineTo(wfX+dir*wfH*.5,wfBottomY);
+        for(let k=9;k>=1;k--) ctx.lineTo(wfX+dir*(10+wfH*.045*k),wfTopY+wfH*(k*.07+.08*Math.cos(k*2+dir)));
+        ctx.fill();
+      }
       // Main luminous silver-silk cascade veil
       const silkGrad = ctx.createLinearGradient(wfX, wfTopY, wfX, wfBottomY);
       if (isLight) {
@@ -717,6 +864,20 @@
       ctx.fillStyle = waterGrad;
       ctx.fillRect(0, lakeY, W, lakeH);
 
+      ctx.save();
+      ctx.translate(0,2*lakeY);
+      ctx.scale(1,-1);
+      ctx.globalAlpha=.26;
+      const mirror = ridge(3,isLight);
+      const mag = 1+(effCam.zoom-1)*.36;
+      ctx.drawImage(mirror,(W-mirror.width*mag)*.5-clamp(effCam.x*380/980+effCam.yaw*W*.23,-W*.2,W*.2),
+        H*(effCam.lake-.375+effCam.pitch*.29)-effCam.y*210/980,mirror.width*mag,mirror.height*mag);
+      ctx.restore();
+      for(let i=0;i<95;i++) {
+        const u = i/95;
+        ctx.fillStyle = i%3 ? "rgba(190,220,235,.11)" : "rgba(8,25,38,.18)";
+        ctx.fillRect((Math.sin(i*123)+1)*.5*W+12*Math.sin(time*.6+i),lakeY+u*u*lakeH,14+u*45,1.1);
+      }
       // Fine horizon shoreline shimmer
       ctx.strokeStyle = isLight ? "rgba(90, 112, 124, 0.3)" : "rgba(195, 212, 226, 0.22)";
       ctx.lineWidth = 1;
@@ -764,7 +925,8 @@
 
     /* --- Lakeside Snow Pavilion with Two Scholars Drinking Warm Wine (张岱《湖心亭看雪》意象) --- */
     function drawLakePavilion(effCam, lakeY, isLight) {
-      const px = W * 0.695 - effCam.yaw * 240 - effCam.x * 0.1;
+      const px = W * effCam.focus - near.nx*18;
+      pavilion.scale = Math.min(W/225, (.7+effCam.house*.94)*effCam.zoom);
       const py = lakeY + 12;
       pavilion.screenX = px;
       pavilion.screenY = py;
@@ -777,10 +939,13 @@
           ? Math.min(1, Math.sin((pavilion.toastTimer / 150) * Math.PI) * 1.4)
           : Math.max(0, Math.sin(time * 0.85) - 0.35) / 0.65;
 
-      const flicker = 0.84 + 0.16 * Math.sin(time * 6.5) + (pavilion.toastTimer > 0 ? 0.18 : 0);
+      const flicker = flame() + (pavilion.toastTimer > 0 ? .85*toastWave : 0);
 
       ctx.save();
       ctx.translate(px, py);
+      ctx.scale(pavilion.scale,pavilion.scale);
+      reflection(0,6,flicker);
+      fire(0,-18,flicker);
 
       // 1. Soft Inverted Water Reflection of Pavilion & Warm Wine Hearth below
       ctx.save();
@@ -1022,6 +1187,7 @@
       ctx.arc(0, -75, 2.0, 0, Math.PI * 2);
       ctx.fill();
 
+      fire(34,-33,flicker*.7);
       // Tiny hanging red lantern under right eave
       ctx.fillStyle = `rgba(218, 72, 54, ${0.9 * flicker})`;
       ctx.beginPath();
@@ -1040,19 +1206,21 @@
         const diff = lakeBoat.targetX - lakeBoat.x;
         if (Math.abs(diff) > 8) {
           lakeBoat.dir = diff > 0 ? 1 : -1;
-          lakeBoat.x += lakeBoat.dir * 0.72;
+          lakeBoat.x += lakeBoat.dir * clamp(Math.abs(diff)*.026,.85,5);
           lakeBoat.oarPhase += 0.035;
         } else {
           lakeBoat.targetX = null;
         }
       } else {
-        lakeBoat.x += lakeBoat.dir * 0.22;
-        if (lakeBoat.x < W * 0.62) lakeBoat.dir = 1;
-        if (lakeBoat.x > W * 0.93) lakeBoat.dir = -1;
+        const anchorage = W * (cam.focus + (cam.focus>.5 ? -.113 : .113));
+        if (boatVisit < .15) {
+          lakeBoat.x += (anchorage-lakeBoat.x)*.036 + Math.cos(time*.42)*.27;
+          lakeBoat.dir = anchorage > W*.5 ? 1 : -1;
+        }
       }
-
+      lakeBoat.heading = mix(lakeBoat.heading ?? lakeBoat.dir,lakeBoat.dir,prefersReduced?1:.085);
       const bx = lakeBoat.x;
-      const by = lakeY + 34 + Math.sin(lakeBoat.bobPhase) * 2.2;
+      const by = lakeY + Math.min(H*.15, 95) + Math.sin(lakeBoat.bobPhase) * 2.2;
       const tilt = Math.cos(lakeBoat.bobPhase) * 0.035;
 
       // Spawn subtle real lake ripple each time the oar dips into the water!
@@ -1063,7 +1231,10 @@
       ctx.save();
       ctx.translate(bx, by);
       ctx.rotate(tilt);
-      ctx.scale(lakeBoat.dir, 1);
+      const size = Math.min(W/290,1.28+boatVisit*.48);
+      ctx.scale(size*lakeBoat.heading,size);
+      reflection(25,5,flame(2)*.75);
+      fire(25,-11.5,flame(2)*.86);
 
       // Soft boat & bow-lantern water reflection
       const lGlow = ctx.createRadialGradient(26, 6, 1, 26, 8, 22);
@@ -1402,11 +1573,12 @@
       const barkEdge = isLight ? "rgba(85, 65, 38, 0.72)" : "rgba(200, 176, 138, 0.48)";
 
       // Left Margin Ancient Ink Pine + Leaping Canopy Squirrel
-      const lScale = effCam.leftPine;
+      const lScale = Math.min(W/(cinema||W<=980?400:680),effCam.leftPine);
+      bounds.left = lScale>.2?lScale:0;
       if (lScale > 0.2) {
         ctx.save();
-        const lY = 175 - effCam.pitch * 180 + (lScale - 1) * 24;
-        const sway = canopyState.leftBounce + Math.sin(time * 1.05) * 1.8;
+        const lY = bounds.pine = H*(.22+.115*lScale) - near.ny*18;
+        const sway = canopyState.leftBounce + Math.sin(time * 1.05) * 1.8 + storm*(Math.sin(time*4)*7+Math.sin(time*7)*3);
         ctx.translate(0, lY);
         ctx.scale(lScale, lScale);
 
@@ -1452,13 +1624,17 @@
       }
 
       // Right Margin Overhanging Blossoming Sakura-Ink Branch (水墨樱枝)
-      const rScale = effCam.rightSakura;
-      if (rScale > 0.2 && W > 760) {
+      const mirror = effCam.leftSakura > effCam.rightSakura;
+      const rScale = Math.min(W/(cinema||W<=980?490:730), Math.max(effCam.rightSakura,effCam.leftSakura));
+      bounds.edge = mirror ? 0 : W;
+      bounds.sign = mirror ? 1 : -1;
+      bounds.right = rScale>.2?rScale:0;
+      if (rScale > 0.2) {
         ctx.save();
-        const rY = 142 + effCam.pitch * 150;
-        const rSway = canopyState.rightBounce + Math.cos(time * 0.95) * 1.8;
-        ctx.translate(W, rY);
-        ctx.scale(-rScale, rScale);
+        const rY = bounds.cherry = H*(mirror?.39:.15+.07*rScale) - near.ny*14;
+        const rSway = canopyState.rightBounce + Math.cos(time * 0.95) * 1.8 + storm*(Math.cos(time*4)*8+Math.sin(time*6)*4);
+        ctx.translate(bounds.edge, rY);
+        ctx.scale(bounds.sign*rScale, rScale);
 
         ctx.beginPath();
         ctx.moveTo(-8, -10);
@@ -1472,7 +1648,16 @@
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Blossom clusters along the right overarching branch
+        // Taper the secondary twigs to carry the blossom sprays.
+        for(const [x,dir,len] of [[44,1,62],[106,-1,56],[160,1,42],[208,-1,35]]) {
+          const y = 6 + rSway*x/220;
+          ctx.strokeStyle=barkFill;ctx.lineWidth=2;
+          ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+13,y+dir*len*.53,x+len,y+dir*len*.66);ctx.stroke();
+          ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+len*.45,y+dir*len*.49);
+          ctx.lineTo(x+len*.6,y+dir*len*.85);ctx.stroke();
+          drawSakuraFlowerCluster(x+len,y+dir*len*.66,.74,isLight);
+          drawSakuraFlowerCluster(x+len*.6,y+dir*len*.85,.48,isLight);
+        }
         drawSakuraFlowerCluster(62, -12 + rSway * 0.35, 1.05, isLight);
         drawSakuraFlowerCluster(134, 6 + rSway * 0.72, 1.15, isLight);
         drawSakuraFlowerCluster(198, 11 + rSway * 0.95, 1.0, isLight);
@@ -1482,73 +1667,96 @@
     }
 
     function computeTargetCamera() {
-      const sections = Array.from(document.querySelectorAll("[data-cam-idx]"));
-      if (!sections.length) return CAMERA_SHOTS[0];
-      const viewMid = window.scrollY + H * 0.42;
-      let i0 = 0;
-      for (let i = 0; i < sections.length; i++) {
-        if (viewMid >= sections[i].offsetTop) i0 = i;
+      cameraDirty = false;
+      const total = document.documentElement.scrollHeight-H;
+      const lastTop = sections.at(-1).offsetTop;
+      const endShift = Math.max(0,lastTop-H*.09-total);
+      const mid = scrollY+H*.46+endShift*smooth(clamp(1-(total-scrollY)/H));
+      let i = 0;
+      while(i < sections.length-1 && mid > sections[i+1].offsetTop + H*.36) i++;
+      const j = Math.min(i+1,sections.length-1);
+      blend = i===j ? 0 : smooth(clamp(.5 + (mid-sections[j].offsetTop)/(H*.72)));
+      const idx = blend>=.5 ? j : i;
+      if (activeShotIdx !== idx) {
+        activeShotIdx = idx;
+        updateCameraHudActive(idx);
+        setHot("");
       }
-      const i1 = Math.min(sections.length - 1, i0 + 1);
-      if (activeShotIdx !== i0) {
-        activeShotIdx = i0;
-        updateCameraHudActive(i0);
-      }
-      if (i0 === i1) return CAMERA_SHOTS[i0];
-      const top0 = sections[i0].offsetTop + sections[i0].offsetHeight * 0.25;
-      const top1 = sections[i1].offsetTop + sections[i1].offsetHeight * 0.15;
-      const t = Math.max(0, Math.min(1, (viewMid - top0) / Math.max(1, top1 - top0)));
-      const s = t * t * (3 - 2 * t);
-      const A = CAMERA_SHOTS[i0], B = CAMERA_SHOTS[i1];
-      return {
-        x: A.x + (B.x - A.x) * s, y: A.y + (B.y - A.y) * s, z: A.z + (B.z - A.z) * s,
-        yaw: A.yaw + (B.yaw - A.yaw) * s, pitch: A.pitch + (B.pitch - A.pitch) * s, zoom: A.zoom + (B.zoom - A.zoom) * s,
-        leftPine: A.leftPine + (B.leftPine - A.leftPine) * s, rightSakura: A.rightSakura + (B.rightSakura - A.rightSakura) * s
-      };
+      hud.style.setProperty("--progress", (i+blend)/6);
+      const from = CAMERA_SHOTS[i], to = CAMERA_SHOTS[j];
+      firstPlate=from.museum; secondPlate=to.museum;
+      for (const key of fields) target[key]=mix(from[key],to[key],blend);
+      const reading = clamp((mid-sections[i].offsetTop)/sections[i].offsetHeight);
+      if (!prefersReduced) target.zoom += Math.sin(Math.PI*reading)*.065*(1-blend);
+      byId("reading-line").style.transform = "scaleX("+clamp(scrollY/Math.max(total,1))+")";
     }
-
-    let globalWind = 0.2;
-
-    function renderWorld() {
-      ctx = bgCtx;
-      bgCtx.clearRect(0, 0, W, H);
-      if (fgCtx !== bgCtx) fgCtx.clearRect(0, 0, W, H);
-      time += 0.016;
-      const isLight = currentTheme === "light";
-
-      const targetCam = computeTargetCamera();
-      const lerp = 0.055;
-      ["x", "y", "z", "yaw", "pitch", "zoom", "leftPine", "rightSakura"].forEach((k) => {
-        cam[k] += (targetCam[k] - cam[k]) * lerp;
-      });
-
-      const effCam = {
-        x: cam.x + pointer.nx * 36, y: cam.y + pointer.ny * 22, z: cam.z,
-        yaw: cam.yaw + pointer.nx * 0.035, pitch: cam.pitch - pointer.ny * 0.025, zoom: cam.zoom,
-        leftPine: cam.leftPine, rightSakura: cam.rightSakura
-      };
-
-      // 1. Subtle Museum Masterpiece Silk-Scroll Wash
-      drawMuseumWashBackdrop(effCam, isLight);
-
-      // 2. Winter Moon / Cinnabar Sun
-      const moonX = W * 0.72 - effCam.yaw * 460;
-      const moonY = H * 0.19 + effCam.pitch * 360;
-      const moonGlow = ctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, 82);
-      moonGlow.addColorStop(0, isLight ? "rgba(184, 59, 45, 0.16)" : "rgba(238, 233, 222, 0.16)");
-      moonGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = moonGlow;
-      ctx.beginPath();
-      ctx.arc(moonX, moonY, 82, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(moonX, moonY, 23 * effCam.zoom, 0, Math.PI * 2);
-      ctx.strokeStyle = isLight ? "rgba(169, 50, 38, 0.42)" : "rgba(200, 176, 138, 0.42)";
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
+    function markDirty() { cameraDirty=true; wakeWorld(); }
+    // When the visual viewport changes without a page resize, retarget the camera.
+    window.visualViewport?.addEventListener("resize",markDirty,{passive:true});
+    window.addEventListener("scroll",markDirty,{passive:true});
+    const layout = new ResizeObserver(markDirty);
+    sections.forEach(section=>layout.observe(section));
+    document.addEventListener("visibilitychange",wakeWorld);
+    motion.addEventListener("change",e=>{
+      prefersReduced=e.matches; cursor.classList.remove("show"); markDirty();
+    });
+    let globalWind = .2, lastTheme=currentTheme, cursorX=W*.5, cursorY=H*.5;
+    function renderWorld(now) {
+      frame=0;
+      if (document.hidden) return;
+      const dt=clamp((now-lastFrame)/1000,.001,.05);
+      if (!prefersReduced && now < nextFrame - 1) { wakeWorld(); return; }
+      nextFrame = (now - nextFrame > 20 ? now : nextFrame) + 1000/60;
+      lastFrame=now;
+      if (lastTheme!==currentTheme) { backgrounds.clear(); lastTheme=currentTheme; }
+      if (cameraDirty) computeTargetCamera();
+      const ease = prefersReduced?1:1-Math.exp(-dt*10);
+      const drift = prefersReduced?1:1-Math.exp(-dt*4);
+      for(const key of fields) {
+        follow[key]=mix(follow[key],target[key],ease);
+        cam[key]=mix(cam[key],follow[key],ease);
+      }
+      for(const key in plates) {
+        const goal=(firstPlate===key?1-blend:0)+(secondPlate===key?blend:0);
+        plates[key]=mix(plates[key],goal,drift);
+      }
+      storm=mix(storm,Number(weatherMode==="gale"),drift);
+      blossom=mix(blossom,Number(weatherMode==="sakura"),drift);
+      near.nx=mix(near.nx,prefersReduced?0:pointer.nx,ease);
+      near.ny=mix(near.ny,prefersReduced?0:pointer.ny,ease);
+      if (!prefersReduced && finePointer.matches && (Math.abs(cursorX-pointer.x)+Math.abs(cursorY-pointer.y)>.3)) {
+        cursorX=mix(cursorX,pointer.x,ease*1.8);
+        cursorY=mix(cursorY,pointer.y,ease*1.8);
+        cursor.style.transform="translate3d("+cursorX+"px,"+cursorY+"px,0)";
+      }
+      const effCam={...cam,x:cam.x+near.nx*54,y:cam.y+near.ny*32,
+        yaw:cam.yaw+near.nx*.052,pitch:cam.pitch-near.ny*.043};
+      ctx=bgCtx;
+      fgCtx.clearRect(0,0,W,H);
+      if (!prefersReduced) time+=dt;
+      const isLight = currentTheme==="light";
+      const moonX=W*(W<=980 && !cinema ? .55 : cam.focus) - near.nx*9;
+      const moonY=H*(.245+effCam.pitch*.32);
+      // Once the camera settles, reuse the full landscape. Water and mist stay live.
+      const key = [currentTheme, cinema, effCam.x.toFixed(1), effCam.y.toFixed(1),
+        effCam.zoom.toFixed(4), effCam.pitch.toFixed(4), effCam.yaw.toFixed(4),
+        cam.focus.toFixed(4), ...Object.values(plates).map(v=>v.toFixed(3))].join("|");
+      if (key !== landscapeKey) {
+        ctx = landscapeCtx;
+        sky(effCam,isLight,moonX,moonY);
+        [2600,1950,1420,980].forEach((depth,i)=>drawSumiMountainLayer(i,depth,effCam,isLight));
+        landscapeKey=key;
+        ctx=bgCtx;
+      }
+      ctx.drawImage(landscape,0,0,W,H);
+      aura(W*(.5+.19*Math.sin(time*.17)),H*(cam.lake-.055),W*.58,
+        isLight?"239,239,221":"170,212,232",cam.mist*.16,H*.085/W);
+      ctx.save();
+      ctx.globalAlpha=cam.cranes;
 
       // 3. Flocking Sumi-Ink Cranes (水墨飞鹤)
       birds.forEach((b) => {
+        if (prefersReduced) { drawInkCrane(b,isLight); return; }
         b.excited *= 0.96;
         b.wingPhase += b.wingSpeed * (1 + b.excited * 1.4);
         b.x += b.vx * (1 + b.excited * 0.9);
@@ -1563,41 +1771,33 @@
         drawInkCrane(b, isLight);
       });
 
-      // 4. Layered Sumi-Ink Mountains, Cascading Waterfall & Reflective Mirror Lake
-      drawSumiMountainLayer(0, 2600, effCam, isLight);
-      drawSumiMountainLayer(1, 1950, effCam, isLight);
-      drawSumiMountainLayer(2, 1420, effCam, isLight);
+      ctx.restore();
+      const lakeY = bounds.lake = H * effCam.lake - near.ny*14;
+      ctx.save();
+      ctx.globalAlpha = Math.max(cam.falls,waterfallSurge*.64);
+      if (ctx.globalAlpha>.01) drawInkWaterfall(effCam,lakeY,isLight);
+      ctx.restore();
+      drawMirrorLake(lakeY,moonX,effCam,isLight);
+      ctx.save();
+      pavilion.visible = cam.house>.16;
+      ctx.globalAlpha = cam.house;
+      if (cam.house>.01) drawLakePavilion(effCam,lakeY,isLight);
+      ctx.globalAlpha = Math.max(cam.boat,boatVisit);
+      drawLakeBoat(lakeY,isLight);
+      if (lakeBoat.targetX===null) boatVisit=Math.max(0,boatVisit-dt*.18);
+      ctx.restore();
 
-      const lakeY = H * 0.71 + effCam.pitch * 120;
-      drawInkWaterfall(effCam, lakeY, isLight);
-      drawMirrorLake(lakeY, moonX, effCam, isLight);
-      drawLakePavilion(effCam, lakeY, isLight);
-      drawLakeBoat(lakeY, isLight);
-      drawSumiMountainLayer(3, 980, effCam, isLight);
-
-      // 5. 3D Valley Wood-Pines & Mid-Ground Polar Bear Mother & Cub
-      const windSway = Math.sin(time * 0.85) * (weatherMode === "gale" ? 0.28 : 0.1) + (weatherMode === "gale" ? 0.22 : 0.04);
+      // Near pines occupy the banks, leaving a clear view of the pavilion.
+      const windSway = Math.sin(time*.85)*(.1+storm*.18)+.04+storm*.22;
+      for (const pine of worldPines) project3D(pine, effCam);
       worldPines
-        .map((pn) => ({ pn, ...project3D(pn.worldX, 175, pn.worldZ, effCam) }))
         .sort((a, b) => b.depth - a.depth)
         .forEach((item) => {
           if (item.depth < 140 || item.depth > 2850) return;
           const fogAlpha = Math.min(0.86, Math.max(0.12, 1 - item.depth / 2850));
-          drawSumiPine(item.sx, item.sy, item.pn.treeH * item.scale * 1.32, windSway + Math.sin(time + item.pn.seed) * 0.04, fogAlpha, isLight);
+          if (Math.abs(item.sx-pavilion.screenX)<pavilion.scale*78 && cam.house>.45) return;
+          drawSumiPine(item.sx, Math.max(lakeY+8,item.sy), item.treeH * item.scale * 1.32, windSway + Math.sin(time + item.seed) * 0.04, fogAlpha*cam.grove, isLight);
         });
-
-      ridgeMama.worldX += ridgeMama.dir * 0.28;
-      ridgeMama.phase += 0.045;
-      if (ridgeMama.worldX < -420) ridgeMama.dir = 1;
-      if (ridgeMama.worldX > 480) ridgeMama.dir = -1;
-      ridgeCub.worldX += (ridgeMama.worldX - ridgeMama.dir * 75 - ridgeCub.worldX) * 0.04;
-      ridgeCub.dir = ridgeMama.dir;
-      ridgeCub.phase += 0.062;
-
-      const pCub = project3D(ridgeCub.worldX, 172, ridgeCub.worldZ, effCam);
-      const pMama = project3D(ridgeMama.worldX, 172, ridgeMama.worldZ, effCam);
-      if (pCub.depth > 220 && pCub.depth < 2400) drawPolarBear(pCub.sx, pCub.sy, pCub.scale * 0.95, ridgeCub.dir, ridgeCub.phase, 0, false, isLight);
-      if (pMama.depth > 220 && pMama.depth < 2400) drawPolarBear(pMama.sx, pMama.sy, pMama.scale * 1.48, ridgeMama.dir, ridgeMama.phase, 0, false, isLight);
 
       // 6. Margin Overhanging Ancient Pine (Left) & Blossoming Sakura Branch (Right)
       drawViewportMarginFlora(effCam, isLight);
@@ -1619,24 +1819,25 @@
       }
 
       // 8. Snowflakes & Tumbling Sakura Petals
-      const galeMul = weatherMode === "gale" ? 1.85 : 1.0;
-      const targetWind = (weatherMode === "gale" ? 0.95 : 0.22) + Math.sin(time * 0.3) * 0.25 + pointer.vx * 0.025;
+      const galeMul = 1 + storm*1.48;
+      const targetWind = (.17 + storm*(2.28+Math.sin(time*2.5)*.63)) + Math.sin(time * 0.3) * 0.25 + pointer.vx * 0.025;
       globalWind += (targetWind - globalWind) * 0.03;
       pointer.vx *= 0.92;
       pointer.vy *= 0.92;
 
       const snowRgb = isLight ? "105, 118, 132" : "240, 244, 249";
-      const snowAlphaScale = weatherMode === "sakura" ? 0.32 : 1.0;
-      const activePetalCount = weatherMode === "sakura" ? sakuraPetals.length : weatherMode === "gale" ? 12 : 24;
-
-      if (Math.random() < 0.08) {
-        cardSnowLevels.forEach((val, card) => {
-          const next = Math.min(9.5, val + (weatherMode === "gale" ? 0.14 : 0.05));
-          cardSnowLevels.set(card, next);
-          card.style.setProperty("--ledge-snow", `${next.toFixed(1)}px`);
+      const snowAlphaScale = (.72 + .25*storm)*(1-blossom*.97);
+      const petalLevel = 19+blossom*65-storm*18;
+      const activePetalCount = Math.ceil(petalLevel);
+      if (!prefersReduced && !cinema && now-lastLedge>850 && blossom<.9) {
+        lastLedge=now;
+        cardSnowLevels.forEach((val,card)=>{
+          const next=Math.min(6,val+.14+storm*.37);
+          if (next===val) return;
+          cardSnowLevels.set(card,next);
+          if (Math.round(val*4)!==Math.round(next*4)) card.style.setProperty("--ledge-snow",next.toFixed(2)+"px");
         });
       }
-
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         if (!prefersReduced) {
@@ -1662,6 +1863,11 @@
           }
         }
         const a = f.alpha * snowAlphaScale;
+        if (storm>.03) {
+          ctx.beginPath(); ctx.moveTo(f.x,f.y);
+          ctx.lineTo(f.x-globalWind*(2+f.layer*2)*storm,f.y-f.vy*5*storm);
+          ctx.lineWidth=f.r*.65;ctx.strokeStyle='rgba('+snowRgb+','+a*.55*storm+')';ctx.stroke();
+        }
         if (f.dendritic) drawDendriticCrystal(f.x, f.y, f.r, f.rot, `rgba(${snowRgb}, ${a})`);
         else {
           ctx.fillStyle = `rgba(${snowRgb}, ${a})`;
@@ -1688,7 +1894,7 @@
             p.x = W * 0.25 + Math.random() * W * 0.85;
           }
         }
-        drawSakuraPetal(p.x, p.y, p.size, p.rot, p.flip, p.alpha, isLight);
+        drawSakuraPetal(p.x, p.y, p.size, p.rot, p.flip, p.alpha*clamp(petalLevel-i), isLight);
       }
 
       // 9. True Foreground Canvas (#fg-snow-canvas): Physical Snowbank, Lanterns, Polar Bears, Squirrel & Spray!
@@ -1707,12 +1913,20 @@
       ctx.fillStyle = isLight ? "rgba(216, 210, 198, 0.7)" : "rgba(28, 33, 40, 0.72)";
       ctx.fill();
 
+      // Keep the family beside the lit ridge in the closing shot.
+      if (fgBear.targetX===null && fgBear.pauseTimer===0 && !prefersReduced) summon=Math.max(0,summon-dt*.3);
+      const presence=Math.max(cam.wildlife,summon);
+      if(cam.wildlife>.72 && !summon) {
+        fgBear.x=mix(fgBear.x,W*.76,drift);
+        fgBear.dir=-1;
+        if (prefersReduced) fgCub.x=fgBear.x+62;
+      }
       // Update Foreground Polar Bear & Cub
       if (fgBear.targetX !== null) {
         const diff = fgBear.targetX - fgBear.x;
         if (Math.abs(diff) > 6) {
           fgBear.dir = diff > 0 ? 1 : -1;
-          fgBear.x += fgBear.dir * 1.45;
+          fgBear.x += fgBear.dir * clamp(Math.abs(diff)*.034,1.8,6.8);
           fgBear.phase += 0.11;
           fgBear.headLift += (0.2 - fgBear.headLift) * 0.1;
         } else {
@@ -1753,8 +1967,10 @@
       fgCub.dir = fgBear.dir;
       if (Math.abs(desiredCubX - fgCub.x) > 4) fgCub.phase += 0.075;
 
-      drawPolarBear(fgCub.x, H - getSnowHeightAtX(fgCub.x) + 4, 0.58, fgCub.dir, fgCub.phase, fgBear.headLift * 0.7, false, isLight);
-      drawPolarBear(fgBear.x, H - getSnowHeightAtX(fgBear.x) + 5, 0.94, fgBear.dir, fgBear.phase, fgBear.headLift, fgBear.digTimer > 0, isLight);
+      ctx.save();
+      ctx.globalAlpha=presence;
+      drawPolarBear(fgCub.x, H - getSnowHeightAtX(fgCub.x) + 4, .58+cam.wildlife*.46, fgCub.dir, fgCub.phase, fgBear.headLift * 0.7, false, isLight);
+      drawPolarBear(fgBear.x, H - getSnowHeightAtX(fgBear.x) + 5, .94+cam.wildlife*.72, fgBear.dir, fgBear.phase, fgBear.headLift, fgBear.digTimer > 0, isLight);
 
       for (let b = fgBear.breaths.length - 1; b >= 0; b--) {
         const br = fgBear.breaths[b];
@@ -1777,7 +1993,7 @@
         if (Math.abs(dSq) > 5) {
           sqLeaping = true;
           fgSquirrel.dir = dSq > 0 ? 1 : -1;
-          fgSquirrel.x += fgSquirrel.dir * 2.1;
+          fgSquirrel.x += fgSquirrel.dir * clamp(Math.abs(dSq)*.04,2.1,8);
           fgSquirrel.hopPhase += 0.22;
           sqHopLift = Math.abs(Math.sin(fgSquirrel.hopPhase)) * 12;
         } else {
@@ -1789,10 +2005,15 @@
 
       drawSquirrel(fgSquirrel.x, H - getSnowHeightAtX(fgSquirrel.x) - sqHopLift + 3, 0.78, fgSquirrel.dir, sqLeaping, time * (3 + fgSquirrel.tailExcited * 8), isLight);
 
-      // Glowing Snow-Lanterns
-      snowLanterns.forEach((lt) => {
+      ctx.restore();
+      lampPower = clamp((cam.wildlife-.52)*2.1);
+      const lamps = lampPower>0 ? [...snowLanterns,{x:W*.68,born:0,hasCone:true,ambient:true}] : snowLanterns;
+      lamps.forEach((lt) => {
+        ctx.save();
+        if (lt.ambient) ctx.globalAlpha=lampPower;
         const ly = H - getSnowHeightAtX(lt.x) + 2;
-        const fl = 0.82 + 0.18 * Math.sin(time * 7 + lt.born * 5);
+        const fl = flame(lt.born);
+        fire(lt.x,ly-9,fl);
         const glow = ctx.createRadialGradient(lt.x, ly - 7, 1, lt.x, ly - 7, 26);
         glow.addColorStop(0, `rgba(245, 188, 96, ${0.46 * fl})`);
         glow.addColorStop(1, "rgba(245, 188, 96, 0)");
@@ -1810,6 +2031,7 @@
         ctx.arc(lt.x, ly - 5.5, 2.5, 0, Math.PI * 2);
         ctx.fill();
         if (lt.hasCone) drawPineCone(lt.x + 13, ly - 7, 0.72, isLight);
+        ctx.restore();
       });
 
       // Foreground Snowbank Surface
@@ -1840,6 +2062,12 @@
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
+      for(const lt of lamps) {
+        const strength=flame(lt.born)*(lt.ambient?lampPower:1);
+        aura(lt.x,H-getSnowHeightAtX(lt.x),58,"255,149,47",.78*strength,.31);
+        aura(lt.x,H-getSnowHeightAtX(lt.x)-4,10,"255,227,142",strength);
+      }
+      if (snowSpray.length>245) snowSpray.splice(0,snowSpray.length-245);
       // Spray Particles (Snow + Shaken Sakura Petals)
       for (let s = snowSpray.length - 1; s >= 0; s--) {
         const sp = snowSpray[s];
@@ -1857,6 +2085,7 @@
           snowSpray.splice(s, 1);
           continue;
         }
+        if (sp.depth>.78) aura(sp.x,sp.y,sp.r*2.1,"218,233,245",sp.alpha*.6);
         if (sp.isPetal) drawSakuraPetal(sp.x, sp.y, sp.r, (sp.rot || 0) + time * 2, time * 3, sp.alpha, isLight);
         else if (sp.dendritic) drawDendriticCrystal(sp.x, sp.y, sp.r, sp.rot || 0, `rgba(${snowRgb}, ${sp.alpha})`);
         else {
@@ -1867,9 +2096,9 @@
         }
       }
 
-      if (!prefersReduced) requestAnimationFrame(renderWorld);
+      if (!prefersReduced) wakeWorld();
     }
-    renderWorld();
+    wakeWorld();
   }
 
   /* =========================================================================
@@ -1881,40 +2110,71 @@
     const slider = document.getElementById("lab-slider");
     if (!canvas || !slider) return;
     const ctx = canvas.getContext("2d");
-    let lt = 0;
-
-    function resizeLab() {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(300, rect.width) * dpr;
-      canvas.height = 230 * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let lt=0, width=300, inView=false, raf=0, last=0, value=labSliderValue, velocity=0, previous=-1;
+    let probe=null;
+    const metricPill=byId("lab-metric-pill");
+    function metric(text) {
+      const result=(currentLang==="zh"?"模拟演示 · ":"Simulation · ")+text;
+      if(metricPill.textContent!==result) metricPill.textContent=result;
     }
-    window.addEventListener("resize", resizeLab);
-    setTimeout(resizeLab, 80);
-
-    function drawLabFrame() {
-      const rect = canvas.getBoundingClientRect();
-      const w = Math.max(300, rect.width);
-      const h = 230;
-      ctx.clearRect(0, 0, w, h);
-      lt += 0.03;
-
-      const isLight = currentTheme === "light";
-      const ink = isLight ? "#1a1917" : "#eee9de";
-      const muted = isLight ? "rgba(26,25,23,0.45)" : "rgba(238,233,222,0.45)";
-      const bronze = isLight ? "#8a6b3d" : "#c8b08a";
-      const red = "#b83b2d";
-      const frost = isLight ? "#49606e" : "#93b3c4";
-
-      const v = Number(slider.value);
-      const metricPill = document.getElementById("lab-metric-pill");
-
+    wakeLab=()=>{
+      if (inView && !cinema && !document.hidden && !raf) raf=requestAnimationFrame(drawLabFrame);
+    };
+    new IntersectionObserver(([entry])=>{
+      inView=entry.isIntersecting;
+      if(!inView) { cancelAnimationFrame(raf); raf=0; }
+      wakeLab();
+    }).observe(canvas);
+    new ResizeObserver(([entry])=>{
+      width=Math.max(1,entry.contentRect.width);
+      const ratio=Math.min(devicePixelRatio,2);
+      canvas.width=Math.round(width*ratio);canvas.height=230*ratio;
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      wakeLab();
+    }).observe(canvas);
+    document.addEventListener("visibilitychange",wakeLab);
+    motion.addEventListener("change",wakeLab);
+    const sample=e=>{probe={x:e.offsetX,y:e.offsetY};wakeLab();};
+    canvas.addEventListener("pointermove",sample,{passive:true});
+    canvas.addEventListener("pointerdown",sample);
+    canvas.addEventListener("pointerleave",()=>{probe=null;wakeLab();});
+    function drawLabFrame(now) {
+      raf=0;
+      if (!inView || cinema || document.hidden) return;
+      const dt=clamp((now-last)/1000,0,.04);
+      last=now;
+      if (motion.matches || previous!==activeLabIdx) {
+        value=labSliderValue;velocity=0;previous=activeLabIdx;
+      } else {
+        // Exact critically damped step, independent of input event frequency.
+        const delta=value-labSliderValue, k=velocity+delta*19, decay=Math.exp(-19*dt);
+        velocity=(velocity-k*19*dt)*decay;
+        value=labSliderValue+(delta+k*dt)*decay;
+        if(Math.abs(value-labSliderValue)<.01) {value=labSliderValue;velocity=0;}
+      }
+      const w=width,h=230;
+      if (!motion.matches) lt+=dt*1.8;
+      const ink="#f1eadd", muted="#a2babf",bronze="#fac381",red="#ff8361",frost="#89dce9";
+      const v=value;
+      ctx.fillStyle="#071721"; ctx.fillRect(0,0,w,h);
+      ctx.textAlign="left";ctx.font="10px monospace";
+      ctx.lineWidth=.5;ctx.strokeStyle="#91c8d633";ctx.beginPath();
+      for(let x=10;x<w;x+=20) {
+        ctx.moveTo(x,0);ctx.lineTo(x,h);
+        ctx.fillStyle="#c2d8d988";ctx.fillRect(x,0,1,x%100===10?6:3);
+      }
+      for(let y=10;y<h;y+=20){ctx.moveTo(0,y);ctx.lineTo(w,y);}
+      ctx.stroke();
+      ctx.fillStyle=frost;ctx.fillText("0"+(activeLabIdx+1)+" / 04",10,15);
+      ctx.save();
+      ctx.shadowBlur=4;ctx.shadowColor="#69dbf54d";
+      let reading;
+      function mark(x,y,label) { reading={x,y,label}; }
       if (activeLabIdx === 0) {
         // LAB 1: Generative RecSys OneRec Session Attention & Recall@20 Lift
         const align = v / 100;
         const seqNodes = ["Item t-3", "Item t-2", "Item t-1", "Session", "OneRec"];
-        const startX = 46, gap = (w - 92) / (seqNodes.length - 1);
+        const startX = 30, gap = (w - 60) / (seqNodes.length - 1);
         const midY = 74;
 
         // Draw curved attention arcs from history -> OneRec token
@@ -1944,14 +2204,24 @@
           ctx.fillStyle = muted;
           ctx.font = "10px monospace";
           ctx.textAlign = "center";
-          ctx.fillText(lbl, x, midY + 26);
+          ctx.fillText(w<310?["t−3","t−2","t−1","S","R"][i]:lbl, x, midY + 26);
         });
 
         // Bottom live Recall@20 bar comparison (Cascaded vs. OneRec)
         const baseRecall = 0.412;
         const liftPct = (3.5 + align * 10.9).toFixed(1);
         const onerecRecall = baseRecall * (1 + Number(liftPct) / 100);
-        const barY = 148, barMaxW = w - 150;
+        const barY = 148, barMaxW = w - 50;
+        if(probe) {
+          if(probe.y<120) {
+            const n=clamp(Math.round((probe.x-startX)/gap),0,4);
+            mark(startX+n*gap,midY,seqNodes[n]+" · "+(n<3?"A "+(.22+[.12,.25,.55][n]*align).toFixed(3):"λ "+align.toFixed(2)));
+          } else {
+            const base=probe.y<170;
+            const recall=base?baseRecall:onerecRecall;
+            mark(24+barMaxW*.68*recall/baseRecall,base?154:195,"R@20 "+recall.toFixed(4));
+          }
+        }
 
         ctx.textAlign = "left";
         ctx.fillStyle = muted;
@@ -1964,9 +2234,7 @@
         ctx.fillStyle = red;
         ctx.fillRect(24, barY + 40, barMaxW * Math.min(0.98, 0.68 * (1 + Number(liftPct) / 100)), 14);
 
-        if (metricPill) {
-          metricPill.textContent = `Recall@20: ${baseRecall.toFixed(3)} → ${onerecRecall.toFixed(3)} (+${liftPct}% | Shopee Bench: +12.0%)`;
-        }
+        metric(`Recall@20: ${baseRecall.toFixed(3)} → ${onerecRecall.toFixed(3)} (+${liftPct}% | Shopee Bench: +12.0%)`);
       } else if (activeLabIdx === 1) {
         // LAB 2: Causal Symlet-4 Wavelet Decomposition (D1, D2, D3) & Tail Warning
         const stress = v / 100;
@@ -1998,6 +2266,11 @@
             if (x === 14) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }
+          if(probe && clamp(Math.round((probe.y-52)/64),0,2)===idx) {
+            const px=clamp(probe.x,14,cutX);
+            const dy=Math.sin(px*b.freq+lt*(1.2-idx*.3))*b.amp*(.45+Math.exp(-(((px-cutX*.76)/68)**2))*stress*1.15);
+            mark(px,b.y+dy,"D"+(idx+1)+"  "+(dy/20).toFixed(3)+" a.u.");
+          }
           ctx.strokeStyle = b.col;
           ctx.lineWidth = idx === 2 ? 1.8 : 1.25;
           ctx.stroke();
@@ -2005,9 +2278,7 @@
 
         const prAuc = (0.478 + stress * 0.115).toFixed(3);
         const alertOn = stress > 0.58;
-        if (metricPill) {
-          metricPill.textContent = `PR-AUC: ${prAuc} | CW=4.83 (p<0.001) | ${alertOn ? "TAIL WARNING TRIGGERED" : "Normal Volatility Regime"}`;
-        }
+        metric(`PR-AUC: ${prAuc} | CW=4.83 (p<0.001) | ${alertOn ? "TAIL WARNING TRIGGERED" : "Normal Volatility Regime"}`);
       } else if (activeLabIdx === 2) {
         // LAB 3: Earth-Moon Hybrid MILP Pareto Frontier (α)
         const alpha = v / 100;
@@ -2025,7 +2296,7 @@
         ctx.fillStyle = muted;
         ctx.font = "10px monospace";
         ctx.fillText("Cost ($T)", 6, padT + 8);
-        ctx.fillText("Completion Horizon (Years)", w * 0.45, h - 8);
+        ctx.fillText(w<320?"Horizon (yr)":"Completion Horizon (Years)", w * 0.43, h - 8);
 
         // Plot Pareto frontier curve
         ctx.beginPath();
@@ -2043,6 +2314,11 @@
         ctx.stroke();
 
         // Highlight optimal α* = 0.92 & current slider α
+        if (probe) {
+          const a=clamp(((probe.x-padL)/pw-.08)/.82);
+          const cost=21+(1-a)**1.8*18;
+          mark(padL+(.08+.82*a)*pw,h-padB-(cost-18)/24*ph,Math.round(138+a*82)+" yr · $"+cost.toFixed(2)+"T");
+        }
         const curYrs = 138 + alpha * 82;
         const curCost = 21 + Math.pow(1 - alpha, 1.8) * 18;
         const cx = padL + ((curYrs - 130) / 100) * pw;
@@ -2054,12 +2330,10 @@
         ctx.fillStyle = ink;
         ctx.fillText(`α=${alpha.toFixed(2)}`, Math.min(w - 65, cx + 8), cy - 6);
 
-        if (metricPill) {
-          metricPill.textContent = `α = ${alpha.toFixed(2)} · Est. Cost: $${curCost.toFixed(1)}T · Horizon: ${Math.round(curYrs)} yrs (MCM Optimal α* = 0.92)`;
-        }
+        metric(`α = ${alpha.toFixed(2)} · Est. Cost: $${curCost.toFixed(1)}T · Horizon: ${Math.round(curYrs)} yrs (MCM Optimal α* = 0.92)`);
       } else {
         // LAB 4: MATLAB Butterworth Bilinear IIR Low-Pass Filter & Voice Spectrum
-        const fp = v; // 600..3200 Hz
+        const fp = Math.round(v); // 600..3200 Hz
         const padL = 42, padB = 28, padT = 22, padR = 20;
         const pw = w - padL - padR, ph = h - padT - padB;
 
@@ -2071,6 +2345,11 @@
         ctx.stroke();
 
         // Draw simulated original vs. filtered voice FFT spectrum bars
+        if (probe) {
+          const u=clamp((probe.x-padL)/pw);
+          const gain=1/Math.sqrt(1+(4000*u/fp)**10);
+          mark(padL+u*pw,h-padB-gain*ph*.92,Math.round(u*4000)+" Hz · "+(20*Math.log10(gain)).toFixed(1)+" dB");
+        }
         const numBins = 44;
         for (let i = 0; i < numBins; i++) {
           const freq = (i / numBins) * 4000;
@@ -2079,7 +2358,7 @@
           const bx = padL + (i / numBins) * pw;
           const bw = pw / numBins - 2;
 
-          ctx.fillStyle = isLight ? "rgba(73,96,110,0.22)" : "rgba(147,179,196,0.22)";
+          ctx.fillStyle = "rgba(147,179,196,0.22)";
           ctx.fillRect(bx, h - padB - rawMag * ph, bw, rawMag * ph);
 
           ctx.fillStyle = bronze;
@@ -2106,22 +2385,28 @@
         ctx.fillText(`Fp=${fp}Hz`, padL + (fp / 4000) * pw - 20, padT + 10);
         ctx.fillText("4000 Hz (Nyquist)", w - 118, h - 8);
 
-        if (metricPill) {
-          metricPill.textContent = `Butterworth IIR (S→Z Bilinear) · Fp = ${fp} Hz · Stopband Rs = 60 dB · fs = 8000 Hz`;
-        }
+        metric(`Butterworth IIR (S→Z Bilinear) · Fp = ${fp} Hz · Stopband Rs = 60 dB · fs = 8000 Hz`);
       }
 
-      requestAnimationFrame(drawLabFrame);
+      ctx.restore();
+      if (reading) {
+        const {x,y,label}=reading;
+        ctx.strokeStyle="#b5f5ffb0";ctx.lineWidth=.8;ctx.setLineDash([3,4]);
+        ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
+        ctx.setLineDash([]);ctx.fillStyle="#fff5db";ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();
+        const size=ctx.measureText(label).width+16;
+        const tx=clamp(x-size/2,2,w-size-2),ty=y<40?y+12:y-31;
+        ctx.fillStyle="#d6eeea";ctx.fillRect(tx,ty,size,20);
+        ctx.fillStyle="#091b23";ctx.fillText(label,tx+8,ty+14);
+      }
+      if (!motion.matches && (activeLabIdx===1 || activeLabIdx===3 || value!==labSliderValue)) wakeLab();
     }
-
     slider.addEventListener("input", () => {
-      labSliderValue = Number(slider.value);
-      const d = DATA[currentLang];
-      const spec = d.about.labs[activeLabIdx];
-      document.getElementById("lab-slider-val").textContent = `${labSliderValue}${spec.unit}`;
+      labSliderValue=Number(slider.value);
+      byId("lab-slider-val").textContent=labSliderValue+DATA[currentLang].about.labs[activeLabIdx].unit;
+      wakeLab();
     });
-
-    requestAnimationFrame(drawLabFrame);
+    wakeLab();
   }
 
   function renderMajorLabUI(d) {
@@ -2148,6 +2433,7 @@
     labSliderValue = spec.val;
     document.getElementById("lab-slider-val").textContent = `${spec.val}${spec.unit}`;
 
+    wakeLab();
     document.querySelectorAll(".coord-row").forEach((row, idx) => {
       row.classList.toggle("active", idx === activeLabIdx);
     });
@@ -2164,7 +2450,27 @@
   function updateCameraHudActive(idx) {
     document.querySelectorAll(".cam-node").forEach((btn, i) => {
       btn.classList.toggle("active", i === idx);
+      if (i===idx) btn.setAttribute("aria-current","step");
+      else btn.removeAttribute("aria-current");
     });
+    document.querySelectorAll(".nav-index a").forEach((a,i)=>a.classList.toggle("active",i+1===idx));
+    updateCinemaUI();
+  }
+
+  let journey = 0;
+  function stopJourney() { cancelAnimationFrame(journey); journey=0; }
+  for (const evt of ["wheel","touchstart","pointerdown","keydown"]) window.addEventListener(evt,stopJourney,{passive:true});
+  function travel(el) {
+    stopJourney();
+    const from=scrollY, start=performance.now();
+    const end=()=>clamp(el.offsetTop-66,0,document.documentElement.scrollHeight-innerHeight);
+    const duration=clamp(700+Math.abs(end()-from)*.085,760,1750);
+    function glide(now) {
+      const u=motion.matches?1:clamp((now-start)/duration);
+      scrollTo({top:mix(from,end(),u*u*u*(10+u*(-15+6*u))),behavior:"instant"});
+      journey=u<1?requestAnimationFrame(glide):0;
+    }
+    journey=requestAnimationFrame(glide);
   }
 
   function renderCameraHud(d) {
@@ -2184,16 +2490,18 @@
     hud.querySelectorAll(".cam-node").forEach((btn) => {
       btn.addEventListener("click", () => {
         const el = document.querySelector(btn.getAttribute("data-target"));
-        if (el) el.scrollIntoView({ behavior: "smooth" });
+        if (el) travel(el);
       });
     });
 
+    updateCameraHudActive(activeShotIdx);
     document.querySelectorAll("[data-shot-tag]").forEach((el) => {
       const idx = Number(el.getAttribute("data-shot-tag"));
       if (d.cameraShots[idx]) el.textContent = d.cameraShots[idx].tag;
     });
   }
 
+  let returnFocus;
   function openModal(kickerText, bodyHtml) {
     const backdrop = document.getElementById("modal-backdrop");
     const kicker = document.getElementById("modal-kicker");
@@ -2201,22 +2509,60 @@
     if (!backdrop || !body) return;
     if (kicker) kicker.textContent = kickerText;
     body.innerHTML = bodyHtml;
+    returnFocus=document.activeElement;
     backdrop.classList.add("open");
+    document.querySelector(".modal-sheet").scrollTop=0;
+    byId("modal-close-btn").focus({preventScroll:true});
+    body.querySelectorAll(".modal-figure-card,.paper-facsimile").forEach(keyboardCard);
+    const paper=body.querySelector(".paper-facsimile");
+    if (paper) paper.onclick=()=>openImageLightbox(paper.src,paper.alt);
     document.body.style.overflow = "hidden";
   }
 
   function openImageLightbox(src, title) {
-    openModal(
-      "ARCHIVAL PLATE · 原件影印审阅",
-      `<h3 class="manuscript-title" style="font-size:1.2rem;margin-bottom:14px;">${title}</h3>
-       <img src="${src}" alt="${title}" class="paper-facsimile" style="max-height:70vh;" />`
-    );
+    const dialog=byId("plate-view"), zoom=byId("plate-zoom");
+    byId("plate-title").textContent=title;
+    const img=zoom.querySelector("img");
+    img.src=src; img.alt=title;
+    zoom.setAttribute("aria-pressed","false");
+    zoom.setAttribute("aria-label",currentLang==="zh"?"切换原件缩放":"Toggle zoom");
+    dialog.showModal();
+    document.body.style.overflow="hidden";
+    zoom.parentElement.scrollTo(0,0);
+    if (!motion.matches) dialog.animate([{opacity:0,transform:"scale(.89)"},{opacity:1,transform:"scale(1)"}],{duration:390,easing:"cubic-bezier(.2,.8,.2,1)"});
+  }
+  function keyboardCard(el) {
+    el.tabIndex=0;el.setAttribute("role","button");
+    el.onkeydown=e=>{if(e.key==="Enter" || e.key===" ") { e.preventDefault(); el.click(); }};
+  }
+  function initPlate(){
+    const dialog=byId("plate-view"), zoom=byId("plate-zoom");
+    let closing=false;
+    async function dismiss(){
+      if (closing) return;
+      closing=true;
+      if(!motion.matches) await dialog.animate([{opacity:1},{opacity:0,transform:"scale(.93)"}],{duration:210,easing:"ease-in"}).finished;
+      dialog.close();closing=false;
+      if(!byId("modal-backdrop").classList.contains("open")) document.body.style.overflow="";
+    }
+    byId("plate-close").onclick=dismiss;
+    dialog.oncancel=e=>{e.preventDefault(); dismiss();};
+    dialog.onclick=e=>{if(e.target===dialog) dismiss();};
+    zoom.onclick=e=>{
+      const rect=zoom.getBoundingClientRect(),view=zoom.parentElement;
+      const u=e.detail?(e.clientX-rect.left)/rect.width:.5;
+      const v=e.detail?(e.clientY-rect.top)/rect.height:.5;
+      zoom.setAttribute("aria-pressed", String(zoom.getAttribute("aria-pressed")!=="true"));
+      view.scrollTo(zoom.offsetWidth*u-view.clientWidth*.5,zoom.offsetHeight*v-view.clientHeight*.5);
+      if(!motion.matches) zoom.animate([{opacity:.55},{opacity:1}],{duration:250});
+    };
   }
 
   function closeModal() {
     const backdrop = document.getElementById("modal-backdrop");
     if (!backdrop) return;
     backdrop.classList.remove("open");
+    returnFocus?.focus({preventScroll:true});
     document.body.style.overflow = "";
   }
 
@@ -2387,14 +2733,16 @@
     document.documentElement.lang = currentLang === "zh" ? "zh-CN" : "en";
 
     document.getElementById("lang-switch").textContent = currentLang === "zh" ? "EN" : "中文";
-    document.getElementById("theme-switch").textContent = currentTheme === "dark" ? d.nav.themeDay : d.nav.themeNight;
-
-    const weatherLabels =
-      currentLang === "zh"
-        ? { snow_sakura: "雪樱", gale: "风雪", sakura: "落樱" }
-        : { snow_sakura: "Snow·Sakura", gale: "Gale", sakura: "Sakura" };
-    document.getElementById("snow-switch").textContent = weatherLabels[weatherMode];
-
+    setAtmosphere();
+    byId("mobile-toggle").textContent=currentLang==="zh"?"目录":"Menu";
+    byId("modal-close-btn").textContent=byId("plate-close").textContent=currentLang==="zh"?"关闭 [ESC]":"Close [ESC]";
+    byId("theme-switch").title=currentLang==="zh"?"切换玄墨与宣纸":"Switch ink and paper themes";
+    byId("lang-switch").title=currentLang==="zh"?"切换为英语":"Switch to Chinese";
+    byId("snow-hit-zone").title=tips.snow[currentLang==="zh"?0:1];
+    document.querySelectorAll(".chapter-numeral").forEach((el,i)=>{
+      if(i===0)return;
+      el.dataset.seal=["听松","著述","档案","行迹","回响","通信"][i];
+    });
     if (d.snowHud) {
       document.getElementById("snow-hint-text").textContent = d.snowHud.hint;
       document.getElementById("snow-sweep-btn").textContent = d.snowHud.sweep;
@@ -2427,7 +2775,7 @@
     document.getElementById("about-coords").innerHTML = d.about.coordinates
       .map(
         (c, idx) => `
-      <div class="coord-row ${idx === activeLabIdx ? "active" : ""}" data-coord-idx="${idx}" title="点击切换下方交互实验台">
+      <div class="coord-row ${idx === activeLabIdx ? "active" : ""}" data-coord-idx="${idx}" title="${currentLang==="zh"?"切换交互实验":"Select experiment"}">
         <div class="coord-roman">${c.roman}</div>
         <div>
           <div class="coord-title">${c.title}</div>
@@ -2443,7 +2791,7 @@
       row.addEventListener("click", () => {
         selectMajorLab(Number(row.getAttribute("data-coord-idx")));
         const labEl = document.getElementById("major-lab");
-        if (labEl) labEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        if (labEl) labEl.scrollIntoView({ behavior: motion.matches?"instant":"smooth", block: "nearest" });
       });
     });
 
@@ -2583,30 +2931,12 @@
     document.getElementById("ch-email-lbl").textContent = d.contact.chEmailLbl;
     document.getElementById("ch-github-lbl").textContent = d.contact.chGithubLbl;
     document.getElementById("ch-paper-lbl").textContent = d.contact.chPaperLbl;
+    document.querySelectorAll(".cert-frame,.paper-thumb-card,.coord-row").forEach(keyboardCard);
     document.getElementById("colophon-left").textContent = d.contact.colophonLeft;
     document.getElementById("colophon-right").textContent = d.contact.colophonRight;
   }
 
   function initScrollAndReveal() {
-    const line = document.getElementById("reading-line");
-    const chapters = document.querySelectorAll("section[id]");
-    const links = document.querySelectorAll(".nav-index a");
-
-    window.addEventListener(
-      "scroll",
-      () => {
-        const y = window.scrollY;
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        if (line && max > 0) line.style.width = `${Math.min((y / max) * 100, 100)}%`;
-        let cur = "";
-        chapters.forEach((sec) => {
-          if (y >= sec.offsetTop - 200) cur = sec.getAttribute("id");
-        });
-        links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${cur}`));
-      },
-      { passive: true }
-    );
-
     const reveals = document.querySelectorAll(".reveal");
     if (!("IntersectionObserver" in window)) {
       reveals.forEach((r) => r.classList.add("visible"));
@@ -2621,7 +2951,7 @@
           }
         });
       },
-      { threshold: 0.08 }
+      { threshold: 0, rootMargin: "100px" }
     );
     reveals.forEach((r) => io.observe(r));
   }
@@ -2631,6 +2961,16 @@
     initSumiInkWorld();
     initMajorLab();
     initScrollAndReveal();
+    initPlate();
+    document.querySelectorAll("[data-cinema]").forEach(btn=>btn.addEventListener("click",toggleCinema));
+    document.addEventListener("keydown",e=>{
+      if(e.repeat || e.metaKey || e.altKey || e.ctrlKey || e.target.closest("input,textarea,select,[contenteditable]")) return;
+      if(e.key.toLowerCase()==="v" || (cinema && e.key==="Escape")) toggleCinema();
+      if(cinema && ["ArrowRight","ArrowLeft"].includes(e.key)) {
+        e.preventDefault();
+        document.querySelectorAll(".cam-node")[clamp(activeShotIdx+(e.key==="ArrowRight"?1:-1),0,6)].click();
+      }
+    });
 
     document.getElementById("snow-sweep-btn").addEventListener("click", () => {
       for (let i = 0; i < 45; i++) {
@@ -2640,14 +2980,14 @@
           r: 1.4 + Math.random() * 2.2, alpha: 0.88, deposits: false
         });
       }
-      resetSnowBank();
+      resetSnowBank(); wakeWorld();
     });
 
     // Cycle 3 poetic atmosphere modes: 雪樱同舞 -> 风雪 -> 满庭落樱
     document.getElementById("snow-switch").addEventListener("click", () => {
       const order = ["snow_sakura", "gale", "sakura"];
       weatherMode = order[(order.indexOf(weatherMode) + 1) % order.length];
-      renderPage();
+      setAtmosphere();
     });
 
     document.getElementById("lang-switch").addEventListener("click", () => {
@@ -2657,16 +2997,35 @@
     });
 
     document.getElementById("theme-switch").addEventListener("click", () => {
-      currentTheme = currentTheme === "dark" ? "light" : "dark";
-      localStorage.setItem("hl_theme", currentTheme);
-      document.documentElement.setAttribute("data-theme", currentTheme);
-      renderPage();
+      function changeTheme() {
+        currentTheme=currentTheme==="dark"?"light":"dark";
+        localStorage.setItem("hl_theme", currentTheme);
+        document.documentElement.dataset.theme=currentTheme;
+        setAtmosphere();
+        return new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+      }
+      if (motion.matches) changeTheme();
+      else if(document.startViewTransition) document.startViewTransition(changeTheme);
+      else {
+        const veil=document.createElement("canvas");
+        const world=byId("world-canvas");
+        veil.width=world.width;veil.height=world.height;
+        veil.getContext("2d").drawImage(world,0,0);
+        veil.className="wash-veil";document.body.append(veil);
+        changeTheme();
+        veil.animate([{opacity:1},{opacity:0}],{duration:800}).finished.then(()=>veil.remove());
+      }
     });
 
     const mobBtn = document.getElementById("mobile-toggle");
     const navIdx = document.getElementById("nav-index");
-    mobBtn.addEventListener("click", () => navIdx.classList.toggle("open"));
-    navIdx.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => navIdx.classList.remove("open")));
+    function setMenu(open) {
+      navIdx.classList.toggle("open",open);
+      mobBtn.setAttribute("aria-expanded",String(open));
+    }
+    mobBtn.addEventListener("click",()=>setMenu(!navIdx.classList.contains("open")));
+    navIdx.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>setMenu(false)));
+    document.addEventListener("keydown",e=>{if(e.key==="Escape") setMenu(false);});
 
     document.getElementById("copy-email-row").addEventListener("click", (e) => {
       e.preventDefault();
@@ -2679,7 +3038,14 @@
       if (e.target.id === "modal-backdrop") closeModal();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeModal();
+      if (byId("plate-view").open || !byId("modal-backdrop").classList.contains("open")) return;
+      if (e.key==="Escape") closeModal();
+      if(e.key==="Tab"){
+        const nodes=byId("modal-backdrop").querySelectorAll("button,[tabindex='0'],a[href]");
+        const first=nodes[0],last=nodes[nodes.length-1];
+        if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}
+        else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();}
+      }
     });
   });
 })();
