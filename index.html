@@ -8,14 +8,15 @@
   <meta property="og:title" content="刘恒言 · Hengyan Liu — 电影院门口" />
   <meta property="og:image" content="https://lawhayee-bit.github.io/assets/street.jpg" />
   <link rel="icon" href="assets/satchel.svg" />
+  <link rel="preload" as="font" type="font/woff" crossorigin href="assets/type/titles.woff" />
   <link rel="preload" as="image" href="assets/street.jpg" />
-  <link rel="stylesheet" href="styles.css?v=803e306557" />
+  <link rel="stylesheet" href="styles.css?v=fde4df671e" />
 </head>
 <body>
   <svg class="optics" width="0" height="0" aria-hidden="true">
     <filter id="lens" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
       <feImage id="lens-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/>
-      <feDisplacementMap in="SourceGraphic" in2="map" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="33" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
   </svg>
   <div id="winter" inert>
@@ -75,6 +76,8 @@
             <div id="cast"></div>
           </div>
         </div>
+        <div id="spotlight" aria-hidden="true"></div>
+        <canvas id="leaves" aria-hidden="true"></canvas>
         <div class="flock" aria-hidden="true"><i></i><i></i><i></i></div>
         <div id="question">
           <h1 id="opening" aria-live="polite">这条街上，有个人在猜<br>你下一次会点什么。</h1>
@@ -92,10 +95,11 @@
       </div>
       <figure id="window" class="reveal">
         <img src="assets/desk.jpg" alt="" loading="lazy" width="1774" height="887">
-        <div id="objects"></div>
+        <div id="objects"></div><i class="desk-light"></i>
+        <button id="lamp" class="found"></button><i id="purr" aria-hidden="true">z Z</i>
         <figcaption data-copy="desk"></figcaption>
       </figure>
-      <div class="page lab-page" id="workbench">
+      <div class="lab-page" id="workbench">
         <h2 data-copy="lab"></h2>
         <div class="major-lab" id="major-lab">
             <div class="lab-header">
@@ -103,7 +107,14 @@
               <div class="lab-tabs" id="lab-tabs"></div>
             </div>
             <div class="lab-stage">
-              <canvas id="major-lab-canvas"></canvas>
+              <div class="set oscilloscope">
+                <div class="art">
+                  <div class="trace"><canvas id="major-lab-canvas"></canvas></div>
+                  <button class="rotary left-dial" id="cycle-lab"></button>
+                  <button class="rotary right-dial" id="tune"></button>
+                  <button class="glass switch" id="listen"></button>
+                </div>
+              </div>
               <div class="lab-controls">
                 <h3 class="lab-title" id="lab-title"></h3>
                 <p class="lab-caption" id="lab-caption"></p>
@@ -123,27 +134,60 @@
       </div>
     </section>
     <section id="publications" data-cam-idx="2">
-      <div class="page">
+      <div class="publication-body">
         <div class="measure reveal">
           <p class="credit" data-copy="paper"></p>
           <h2 data-copy="tomorrow"></h2>
           <p class="prose" data-copy="foresight"></p>
         </div>
-        <figure class="trade reveal">
+        <div class="set newsroom">
+          <div class="art">
+            <div class="rain" aria-hidden="true"></div>
+            <button class="crt" id="readout"></button>
+            <button class="found" id="radio"></button>
+            <button class="found" id="newspaper"></button>
+          </div>
+          <div class="glass console">
+            <div id="markets"></div><div id="horizons"></div>
+          </div>
+        </div>
+        <div class="page evidence">
+        <div id="finding" aria-live="polite"></div><button class="editorial-link" id="metric-choice"></button>
+        <details class="fold" id="window-demo"><summary data-line="rolling"></summary>
+        <figure class="trade">
           <div class="day-count"><b id="day-no"></b><span data-copy="day"></span></div>
           <canvas id="days" aria-hidden="true"></canvas>
           <input id="day-range" type="range" min="1" max="2513" value="1260" />
           <figcaption><span data-copy="past"></span><span data-copy="future"></span></figcaption>
         </figure>
-        <div id="writings-stack"></div>
+        </details>
+        <details class="fold" id="manuscript"><summary data-line="paperNotes"></summary><div id="writings-stack"></div></details>
+        </div>
       </div>
     </section>
-    <section id="projects" class="page" data-cam-idx="3">
-      <div class="shelf"><h2 data-copy="projects"></h2><div id="archive-filters"></div></div>
-      <div id="works-gallery"></div>
+    <section id="projects" data-cam-idx="3">
+      <div class="set auditorium">
+        <div class="art">
+          <button class="screen" id="screen"></button>
+          <i class="beam"></i><i class="beam right"></i>
+        </div>
+        <div class="glass strip">
+          <button id="rewind">←</button><div id="reels"></div><button id="advance">→</button>
+        </div>
+      </div>
+      <details class="fold index" id="film-index">
+        <summary data-line="allFilms"></summary>
+        <div id="archive-filters"></div><div id="works-gallery"></div>
+      </details>
     </section>
-    <section id="experience" class="page" data-cam-idx="4">
-      <h2 data-copy="bio"></h2>
+    <section id="experience" data-cam-idx="4">
+      <div class="measure intertitle"><h2 data-line="stops"></h2><p class="prose" data-line="ride"></p></div>
+      <div class="set platform">
+        <div class="art"><div id="doorways"></div><i class="passing"></i></div>
+        <div id="route" class="glass strip"></div>
+      </div>
+      <div id="ticket" class="page" aria-live="polite"></div>
+      <details class="fold index" id="resume"><summary data-line="fullCV"></summary>
       <div class="record"><h3 data-copy="work"></h3><div id="work-chronicle"></div></div>
       <div class="record"><h3 data-copy="edu"></h3><div><div id="edu-chronicle"></div>
         <details id="courses" class="fold"><summary data-copy="details"></summary>
@@ -171,15 +215,33 @@
               </div>
             </aside></details>
       </div></div>
+      </details>
     </section>
-    <section id="honors" class="page" data-cam-idx="5">
-      <h2 data-copy="awards"></h2>
+    <section id="honors" data-cam-idx="5">
+      <div class="measure intertitle"><h2 data-line="proof"></h2><p class="prose" data-line="offscreen"></p></div>
+      <div class="set exhibit">
+        <div class="art">
+          <div id="board"></div><button class="found" id="study-lamp"></button>
+        </div>
+        <div class="glass strip"><button id="earlier">←</button><span id="print-caption" aria-live="polite"></span><button id="later">→</button></div>
+      </div>
+      <details class="fold index" id="award-list"><summary data-copy="awards"></summary>
       <div id="distinctions-table"></div>
-      <details class="fold"><summary id="certs-heading"></summary><div id="certs-grid"></div></details>
+      <details class="fold"><summary id="certs-heading"></summary><div id="certs-grid"></div></details></details>
     </section>
     <section id="contact" data-cam-idx="6">
       <div class="measure">
         <h2 data-copy="end"></h2><p class="prose" data-copy="letter"></p>
+        </div>
+      <div class="set bund">
+        <div class="art">
+          <i class="river"></i><i class="moonlight"></i>
+          <button class="found" id="postbox"></button>
+          <div class="letter" id="letter" aria-hidden="true">✉</div>
+        </div>
+        <button class="glass strip" id="compose" data-line="compose"></button>
+      </div>
+      <div class="measure addresses">
         <a class="mail" href="mailto:hengyan@shu.edu.cn">hengyan@shu.edu.cn ↗</a>
         <div class="links">
           <button id="copy-email-row" data-copy="copy"></button>
@@ -189,7 +251,7 @@
         </div>
       </div>
       <a href="#top" class="return" data-copy="back"></a>
-      <div class="last-shot" aria-hidden="true"><img loading="lazy" alt="" src="assets/street.jpg"></div>
+
     </section>
   </main>
   <footer class="colophon">© 2026 Hengyan Liu <span id="colophon-right"></span></footer>
@@ -209,9 +271,19 @@
     <div class="plate-viewport"><button id="plate-zoom" aria-pressed="false"><img alt="" /></button></div>
   </dialog>
 
+  <dialog id="postcard">
+    <form method="dialog">
+      <button id="close-letter" class="cross" value="close">×</button>
+      <h2 data-line="letterTitle"></h2>
+      <label for="letter-text" data-line="prompt"></label>
+      <textarea rows="4" maxlength="800" id="letter-text"></textarea>
+      <p data-line="privacy"></p>
+      <a id="handover" data-line="openMail" href="mailto:hengyan@shu.edu.cn"></a>
+    </form>
+  </dialog>
   <div class="toast-notice" id="toast-notice" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=0421255b55"></script>
-  <script src="app.js?v=02fb3e8cc8"></script>
+  <script src="data.js?v=eece9b32d5"></script>
+  <script src="app.js?v=787194c657"></script>
 </body>
 </html>

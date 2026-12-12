@@ -99,22 +99,22 @@ window.PORTFOLIO_DATA = {
       works: "作品",
       bio: "履历",
       me: "关于我",
-      lab: "桌上的实验",
+      lab: "听见一条曲线",
       paper: "论文与专利",
       awards: "获奖记录",
       write: "写信",
-      question: "这条街上，有个人在猜<br>你下一次会点什么。",
-      clue: "试着点出那个人",
+      question: "人群里，有人在猜<br>你下一次会点什么。",
+      clue: "找找看，谁在猜？",
       touch: "左右滑动，点一点路人",
       answer: "是我，刘恒言。<br>刚才，谁在选择谁？",
       read: "接着读 ↓",
       hint: "他停在了电影院门口。",
       credit: "刘恒言　上海大学 · 信息工程",
-      intro: "那个黄书包，是我挑的。",
+      intro: "黄书包是我挑的。",
       desk: "上海，傍晚。点点桌上的东西。",
       topics: "四个实验的技术说明",
       tomorrow: "把明天还给明天。",
-      foresight: "一场暴跌之后，几乎每一条曲线都像是事先给过我们暗示。把时间拨回前一天，遮住曲线的后半截，你还看得见那个征兆吗？",
+      foresight: "把一场暴跌剪进电影的开头，此前每一次寻常的涨落，都会忽然有了伏笔的意味。可我们生活在那一刻的时候，手里并没有这部电影的拷贝。",
       day: " / 2,513 个样本外交易日",
       past: "每格一天，橙色为此前 1,260 天",
       future: "拖动预测日 →",
@@ -123,7 +123,7 @@ window.PORTFOLIO_DATA = {
       edu: "教育",
       details: "课程、语言与课外生活",
       end: "散场以后。",
-      letter: "你最先看见的是谁？如果愿意，写信告诉我。也欢迎你谈谈一组没能解释的数据，或一部散场以后还想同人争论的电影。",
+      letter: "灯亮了。刚才还在同一个银幕前的人，转眼又各自汇入街上的人流。你最先看见的是谁？如果愿意，写信告诉我。",
       copy: "复制邮箱",
       print: "打印履历",
       back: "↑ 回到街上",
@@ -136,8 +136,8 @@ window.PORTFOLIO_DATA = {
       title: "在技术的内部理解技术，在模型的边界保持清醒",
       lead: "技术从来不是悬浮于真空中的中立工具，它是我们时代最深层的语法结构。",
       paragraphs: [
-        "我请你在人群里找我。可是，谁能走进这条街，谁站在画面中央，谁背一个醒目的黄书包，甚至谁可以借用电影院门楣上的那一排灯，都是我事先安排的。",
-        "在 Shopee 实习时，我做的工作叫“下一物品预测”。我常常想，我们如此轻易地把一次点击叫作偏好。那么，那些从未获得过出场机会的事物，人们又该怎样表达对它们的喜欢？"
+        "我请你自由地选一个人。可这条街上，谁能入画，谁站在中央，谁恰好借到电影院门楣上那一排灯的光，早在你来以前，我就替你决定了。",
+        "在 Dalian Logic 做推荐算法实习时，我学着预测一个人下一次会点开什么。我们把一次点击记作偏好。我想追问的是，那些从来没有机会出场的东西，一个人该怎样表达对它们的喜欢？"
       ],
       coordinates: [
         { roman: "i.", title: "序列推荐与算法景观", desc: "大规模用户交互序列建模、PyTorch OneRec 会话级生成式架构、偏好对齐与解码效率机制。" },
@@ -170,33 +170,33 @@ window.PORTFOLIO_DATA = {
         {
           id: "recsys",
           tab: "推荐",
-          title: "OneRec 会话级序列生成 vs. 传统级联漏斗",
-          caption: "拖动“偏好对齐强度”滑块，实时观察用户历史交互序列注意力权重重组，以及 OneRec 相比级联基线在 Recall@20 上的 12% 增益演进。",
-          sliderLabel: "偏好对齐与解码温度 (Alignment Weight)",
+          title: "下一次点击，离上一次有多近？",
+          caption: "把权重移向最近一次点击，看看三条连线怎样改变。这是三个物品的示意实验。实习中记录的 Recall@20 提升为 12%。",
+          sliderLabel: "近期行为权重",
           min: 0, max: 100, val: 78, unit: "%"
         },
         {
           id: "wavelet",
           tab: "波动",
-          title: "Symlet-4 单侧因果平稳小波（CMWSL）多尺度分解",
-          caption: "调节“市场同步尾部冲击”强度，实时分解股指序列的短/中/长周期因果能量（零前视偏差），观察高波动临界期的 PR-AUC 预警跃迁。",
-          sliderLabel: "跨市场尾部压力系数 (Market Stress)",
+          title: "如果只能看到今天",
+          caption: "改变冲击强度，对照三个时间尺度上的模拟信号。下方雨夜编辑室可以查阅论文实测结果。",
+          sliderLabel: "冲击强度",
           min: 10, max: 100, val: 65, unit: "%"
         },
         {
           id: "milp",
           tab: "运输",
-          title: "太空电梯 × 重型火箭混合配比（α）多目标权衡",
-          caption: "滑动混合配比 α，动态推演 1 亿吨地月运输的总成本与工期帕累托曲线，直观定位 2026 美赛求解出的最优平衡点 α* = 0.92。",
-          sliderLabel: "太空电梯主干承担比例 α",
+          title: "一亿吨物资，怎么分？",
+          caption: "把货物分给太空电梯和火箭。美赛报告的方案是 92% 与 8%，估算工期 212.8 年，成本 24.32 万亿美元。",
+          sliderLabel: "太空电梯份额",
           min: 0, max: 100, val: 92, unit: "%"
         },
         {
           id: "dsp",
           tab: "声音",
-          title: "巴特沃斯数字低通滤波器 |H(e^jω)| 与共振峰调制",
-          caption: "拖动通带截止频率 Fp（实验基准 1200 Hz），实时观测巴特沃斯 IIR 陡峭阻带衰减（60 dB）如何裁剪高频谐波并重塑语音基频频谱。",
-          sliderLabel: "低通截止频率 Fp",
+          title: "一段声音，什么时候变得陌生？",
+          caption: "试听合成音，再转动旋钮。截止频率越低，留下的高频成分越少。课程实验用 8 kHz 采样、16 位单声道，通带边缘为 1,200 Hz。",
+          sliderLabel: "低通截止频率",
           min: 600, max: 3200, val: 1200, unit: " Hz"
         }
       ]
@@ -206,14 +206,14 @@ window.PORTFOLIO_DATA = {
       title: "著述与确权：对不确定性的诚实丈量",
       lead: "拒绝用未来的答案修改过去的考卷，在严格的因果边界与地质幽暗处建立可审计的尺度。",
       paper: {
-        meta: ["FIRST AUTHOR · 第一作者", "RISKS 2026, 14(6), 129", "CITESCORE Q1 · JCR Q2"],
+        meta: ["FIRST AUTHOR · 第一作者", "RISKS 2026, 14(6), 129", "CiteScore Q1 · Scopus"],
         title: "Public-Data Causal Multiscale Wavelet Spillover Learning for Stock Index Volatility Forecasting and Risk Early Warning",
         sub: "基于公开数据的因果多尺度小波溢出学习：股指波动率预测与风险预警",
         authorsHtml: "<strong>Hengyan Liu (刘恒言)</strong>, Yisu Shen, Aiping Jiang*",
-        narrative: "我把 2016 至 2025 年间标普 500、纳斯达克 100 和道琼斯工业平均指数的历史，一天一天地重放。每次只取此前 1,260 个交易日，在这个窗口里完成预处理、单侧 Symlet-4 小波分解和预警阈值估计。2,513 次样本外检验中，几个市场一起承压时，跨市场的中长周期波动传递提供了尤其有用的线索。",
+        narrative: "我用标普 500、纳斯达克 100 和道琼斯工业平均指数，逐日重做 2,513 次预测。每一次，只允许模型看见此前 1,260 个交易日。三个指数各考察 1、5、10 日三个期限，跨市场信号在九组检验中的五组带来显著增益。波动预测和风险预警是两个问题。预警的平均 PR-AUC 从阈值基线的 0.478 提高到 0.528，加入宏观风险数据后为 0.593。",
         evidence: [
           { val: "CW = 4.83 (p < 0.001)", lbl: "标普 500 中长期预测显著性 (h=10)" },
-          { val: "0.478 → 0.593", lbl: "高波动尾部风险预警 PR-AUC 增益" },
+          { val: "0.478 → 0.528 → 0.593", lbl: "平均 PR-AUC · 阈值基线、逻辑回归、扩展宏观数据" },
           { val: "2,513 交易日", lbl: "零前视偏差严格前向滚动检验" }
         ],
         btnModal: "方法与原文",
@@ -259,10 +259,10 @@ window.PORTFOLIO_DATA = {
           ],
           index: "ARCHIVE NO. 01 · 全国总决赛一等奖 (全国前十五)",
           date: "2025.09 — 2026.05",
-          title: "“情绪解药”的消费症候学：多平台文本测绘与混合统计建模",
-          essay: "“情绪解药”是消费者给一份椒麻小食起的名字。一个很具体的问题随之而来，网上最响亮的那种说法，能代表多少人？我把多平台评论投到效价与唤醒度两个维度上，再对照上海十六区三阶段分层 PPS 抽样得到的 795 份问卷，用 K-Prototypes 识别消费群体。方案获企业采纳。",
+          title: "美好农家小酥肉 · 上海消费者调查",
+          essay: "我们在上海十六个区做了分层抽样，回收 795 份有效问卷。网上说起小酥肉，常常会提到“解压”。可是，谁在什么场合说这句话？把评论中的情绪与问卷放在一起看，我们发现了三类不同的消费群体。企业采纳了团队提出的细分与产品策略。",
           colophon: "Python NLP · 分层 PPS 抽样 · K-Prototypes · 企业正式采纳",
-          role: "数据分析与技术建模核心执笔与实现",
+          role: "数据分析负责人",
           archTitle: "从话语景观到统计实证的四重推演",
           stages: [
             { num: "I. 话语测绘", title: "电商与社交文本的 CVAW 情感解构", desc: "抓取多平台真实消费评论，投射至效价（Valence）与唤醒度（Arousal）二维心理坐标，定位“即时慰藉”的情绪触发点。" },
@@ -289,7 +289,7 @@ Real-World Adoption : Official Enterprise Adoption Letter (New Hope Meihao Food)
             { img: "assets/figures/mcm_sobol.jpg", cap: "Figure 6 · Sobol 全局敏感度龙卷风图（识别核心风险驱动因子）" },
             { img: "assets/figures/mcm_surface.jpg", cap: "Figure 7 · 闭环水库存成本曲面与鲁棒性敏感度指纹" }
           ],
-          index: "ARCHIVE NO. 02 · 美赛 MCM 国际二等奖 (HM)",
+          index: "ARCHIVE NO. 02 · 美赛 MCM Honorable Mention",
           date: "2026.01 — 2026.02",
           title: "系留未来：十万人月球定居点的地月混合运输多目标规划",
           essay: "把一亿公吨物资送到月球，运输系统发生故障时，谁来承担延误的代价？我们用年度混合整数规划和 ε 约束比较太空电梯与火箭的分工，再做 300 次蒙特卡洛模拟，用 CVaR 估计最坏一批情形中的损失。模型给出的最优比例 α* 为 0.92。",
@@ -313,7 +313,7 @@ Risk & Ecology      : 300-run Monte Carlo CVaR + Sobol Variance + 98% Water Loop
           visual: "sync",
           index: "ARCHIVE NO. 03 · 底层系统工程",
           date: "2026.04",
-          title: "Synchroniseur v1.0：双向文件秩序与真伪冲突裁决器",
+          title: "Synchroniseur · 两个目录的双向同步",
           essay: "两份文件都改过，时间较晚的那份就该留下吗？我们用六个 UNIX Shell 模块记录上次同步的状态，再用 cmp -s 比对两端内容。两边恰巧改成了一样，程序就安静地通过。真正有了分歧，它停下来，等人决定。",
           colophon: "Bash / UNIX · 三维冲突矩阵 · 跨平台验证",
           role: "核心架构与冲突裁决逻辑实现",
@@ -341,17 +341,15 @@ different   | changed   | changed   | cmp -s -> Auto-heal (pseudo) / Interactive
           title: "日常饮食景观中的计量与节制：AIoT 智慧食堂一体化终端",
           essay: "食堂里，每天剩下的饭都能称重。可若要少做一点，该少做哪一餐？面对 18%–22% 的损耗，我们用 LSTM 分时预测备餐量，在回收台结合视觉识别和称重传感，并设计节粮积分机制。方案同时考虑 GDPR 与个人信息保护法的要求。",
           colophon: "AIoT · LSTM 时序预测 · 计算机视觉 · GDPR 合规",
-          role: "系统总体架构、LSTM 预测方案与中法双语 PESTEL 论证",
+          role: "团队课程设计 · 预测、终端与隐私分析",
           archTitle: "“预测 — 感知 — 引导”闭环结构",
           stages: [
             { num: "I. 源头克制", title: "多因子 LSTM 分时备餐预测", desc: "融合三年历史流水、节假日、气象与校园日程，输出分时段备餐置信区间，目标削减 30% 采购冗余。" },
-            { num: "II. 终端凝视", title: "视觉 (>95%) + 称重双模回收监测", desc: "以 500 盘/小时通量匿名识别残余品类与克重，严格遵循视觉数据脱敏规范。" },
+            { num: "II. 终端凝视", title: "识别与称重 · 目标准确率超过 95%", desc: "以 500 盘/小时通量匿名识别残余品类与克重，严格遵循视觉数据脱敏规范。" },
             { num: "III. 温和引导", title: "绿色积分回馈与营养过敏原提示", desc: "以正向激励替代强制规训，预计助力试点食堂降低约 12% 餐饮碳足迹。" }
           ],
           specTitle: "系统设计核心指标",
-          spec: `Sensing Throughput  : > 95% visual dish accuracy @ 500 trays/hour + load-cell weight
-Forecasting Goal    : -30% procurement surplus | -15% raw ingredient cost
-Privacy & Carbon    : Anonymized edge processing (GDPR & PIPL) | -12% CO2eq footprint`
+          spec: "Design targets, not deployment measurements\nRecognition > 95% · 500 trays/hour\nProcurement surplus −30% · ingredient costs −15%\nCarbon footprint −12% · GDPR / PIPL"
         },
         {
           id: "voice",
@@ -360,7 +358,7 @@ Privacy & Carbon    : Anonymized edge processing (GDPR & PIPL) | -12% CO2eq foot
           visual: "voice",
           index: "ARCHIVE NO. 05 · 数字信号处理 (课程 94 分)",
           date: "2025.05",
-          title: "声音身份的频谱解构：双线性变换 IIR 滤波与语音变声系统",
+          title: "录下三秒钟的声音 · IIR 滤波与变声",
           essay: "我们究竟是凭什么听出一个熟人的？我在 MATLAB 里用双线性变换把模拟巴特沃斯原型变成数字 IIR 滤波器，逐步滤去高频谐波，再用重采样改变音调，对照基频与共振峰的变化，听那种熟悉感在什么时候消失。",
           colophon: "MATLAB · 巴特沃斯 IIR · 双线性变换 · FFT 幅相谱",
           role: "核心成员 · 滤波算子推导、频谱对比诊断与报告统稿",
@@ -385,8 +383,8 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       eduTitle: "ACADEMIA & COMMUNITY · 学院训练与公共生活",
       work: [
         {
-          place: "Shopee（虾皮）",
-          time: "2026.05 — 2026.07",
+          place: "Dalian Logic Information Technology Co., Ltd.",
+          time: "2025.07 — 2025.09",
           role: "推荐算法实习生 · Recommendation Algorithm Intern",
           notes: [
             "比较传统级联推荐和生成式推荐，任务是根据用户此前的行为，预测下一次点击。",
@@ -395,12 +393,12 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
           ]
         },
         {
-          place: "上研智能 (Shangyan Intelligence)",
+          place: "上研智联",
           time: "2026.07",
           role: "车控应用自动化测试实习生 · Automation Testing Intern",
           notes: [
-            "参与智能网联汽车移动端车控系统的自动化测试框架搭建，在软件指令与物理车端硬件的交界处审视系统的可靠性。",
-            "通过严密的链路复现与多终端底层日志交叉溯源，拆解设备连接闪断与跨端页面状态失步的深层成因，并将排障经验沉淀为团队可复用的工程诊断档案。"
+            "参与车控应用自动化测试，复现手机发出操作后设备连接中断、页面状态不同步的问题。",
+            "对照多端日志，按时间还原操作、响应与页面刷新过程，把复现步骤和排查方法写进团队文档。"
           ]
         }
       ],
@@ -410,8 +408,8 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
           time: "2023.09 — 2027.06",
           role: "信息工程 · 工学学士 (Sino-European School of Technology, B.Eng.)",
           notes: [
-            "学业修习：总绩点 3.67 / 4.00（算术平均分 89.53），专业综合排名 4 / 149（前 2.7%）；全学程 49 门课程获满绩 4.0，在中法融合的高强度数理与工程训练中保持稳健表现。",
-            "公共参与：曾任班级团支书，凝聚 39 名同学获评上海大学“活力团支部”；作为上海大学校合唱团成员，登台参演 2025 上海学生合唱节。",
+            "绩点 3.67 / 4.00，平均成绩 89.53，推免综合排名 4 / 149。87 门计入绩点的课程中，49 门为满绩。已获中山大学推免录取。",
+            "2023 年 9 月至 2024 年 6 月担任班级团支书，班级共 39 人。随上海大学校合唱团参加 2025 上海学生合唱节。",
             "在地服务：累计完成 33.1 小时志愿服务，足迹涵盖国际留学生迎新文化摆渡与上海新年马拉松赛事保障。"
           ]
         }
@@ -424,13 +422,13 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       list: [
         { year: "2026", scope: "NATIONAL · 国家级", name: "国家励志奖学金", grantor: "中华人民共和国教育部 (前 3%)" },
         { year: "2026.05", scope: "NATIONAL 1ST · 全国一等奖", name: "“正大杯”第十六届全国大学生市场调查与分析大赛 全国总决赛一等奖", grantor: "中国商业统计学会 (全国前十五名)" },
-        { year: "2026", scope: "FELLOWSHIP · 名企专项", name: "比亚迪奖学金 (BYD Scholarship)", grantor: "比亚迪慈善基金会 / 上海大学" },
-        { year: "2026.02", scope: "INTERNATIONAL · 国际级", name: "美国大学生数学建模竞赛 (MCM) Honorable Mention", grantor: "COMAP 国际二等奖" },
+        { year: "2026", scope: "FELLOWSHIP · 名企专项", name: "比亚迪奖学金（申请材料注明暂未公示）", grantor: "比亚迪慈善基金会 / 上海大学" },
+        { year: "2026", scope: "INTERNATIONAL · 国际级", name: "美国大学生数学建模竞赛 (MCM) Honorable Mention", grantor: "COMAP" },
         { year: "2025–2026", scope: "UNIVERSITY · 校级荣誉", name: "上海大学“优秀学生”称号", grantor: "上海大学" },
         { year: "2023–2024", scope: "FIRST-CLASS · 校级一等", name: "上海大学“品学兼优”一等奖学金", grantor: "上海大学 (综合前 5%)" },
         { year: "2024–2026", scope: "ACADEMIC · 连续两年", name: "上海大学学业优秀奖学金二等奖 (×2) 及 自强不息奖学金 (×2)", grantor: "上海大学" },
         { year: "2025", scope: "INNOVATION · 创新与科普", name: "中国国际大学生创新大赛校赛铜奖 · “可持续，码上 go”科普创意赛二等奖", grantor: "上海大学" },
-        { year: "2024–2026", scope: "SPECIAL MERIT · 单项表彰", name: "创新创业奖、文艺体育奖、公益爱心奖 及 本科生军训优秀学员", grantor: "上海大学" }
+        { year: "2024–2026", scope: "SPECIAL MERIT · 单项表彰", name: "创新创业奖、文艺体育奖、公益爱心奖及 2024 年本科生军训优秀学员", grantor: "上海大学" }
       ],
       certsHeading: "查看证书原件",
       certificates: [
@@ -485,12 +483,12 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       works: "Work",
       bio: "CV",
       me: "About",
-      lab: "On the workbench",
+      lab: "Listening to a curve",
       paper: "Paper & patent",
       awards: "Awards",
       write: "Contact",
-      question: "Someone here is trying to predict<br><em>what you’ll click next.</em>",
-      clue: "Can you spot him?",
+      question: "One of us is trying to predict<br><em>what you’ll click next.</em>",
+      clue: "Find the one making predictions",
       touch: "Swipe the street and tap a passerby",
       answer: "It’s me, Hengyan Liu.<br><em>Who chose whom?</em>",
       read: "Read on ↓",
@@ -500,7 +498,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       desk: "Shanghai at dusk. Pick something on the desk.",
       topics: "Technical notes on the four experiments",
       tomorrow: "Leave tomorrow out of it.",
-      foresight: "After a crash, almost every line on the chart looks like a warning. Cover up the right side and go back one day. Can you still see it?",
+      foresight: "Put a crash in the opening shot, and every minor fluctuation before it looks like foreshadowing. Nobody living through that day had a copy of the finished film.",
       day: " / 2,513 out-of-sample days",
       past: "One square per day. Orange marks the previous 1,260.",
       future: "Move the forecast date →",
@@ -509,7 +507,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       edu: "Education",
       details: "Courses, languages & life outside class",
       end: "After the credits.",
-      letter: "Who did you notice first? Tell me about them. Or write about a result you can’t explain, or a film you still want to argue about on the way home.",
+      letter: "The lights come up. For a moment we shared a screen. Now we are strangers in the street again. Who caught your eye first?",
       copy: "Copy email",
       print: "Print CV",
       back: "↑ Back to the street",
@@ -522,8 +520,8 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       title: "Understanding Technology from Within, Staying Lucid at the Edge of Models",
       lead: "Technology is never a neutral instrument suspended in a vacuum; it is the deep syntax of our contemporary condition.",
       paragraphs: [
-        "You could choose anyone on the street. I had already chosen the nine people you could see, given one of them a yellow bag, and put him under the lights of a cinema.",
-        "At Shopee I trained a model to predict the next item someone would click. It left me with another question. If we call a click a preference, what do we call the things a person never got to see?"
+        "I asked you to pick someone. But long before you arrived, I had decided who would be in the frame, who would stand in the middle, who would catch the light from the cinema.",
+        "At Dalian Logic, I worked on predicting the next item someone would click. We record a click as a preference. How do you register a liking for something you were never shown?"
       ],
       coordinates: [
         { roman: "i.", title: "Generative Sequential Recommendation", desc: "Large-scale user interaction sequences, PyTorch OneRec session-wise generation, preference alignment, and decoding efficiency." },
@@ -556,33 +554,33 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
         {
           id: "recsys",
           tab: "Recommendation",
-          title: "OneRec Session-Wise Generation vs. Cascaded Funnel",
-          caption: "Drag the preference alignment slider to inspect live sequence attention re-weighting and the +12% Recall@20 lift over traditional cascaded baselines.",
-          sliderLabel: "Preference Alignment Weight",
+          title: "How much does the last click matter?",
+          caption: "Reweight three past items in this illustration. The internship result, a 12% lift in Recall@20, is independent of this control.",
+          sliderLabel: "Recency",
           min: 0, max: 100, val: 78, unit: "%"
         },
         {
           id: "wavelet",
           tab: "Volatility",
-          title: "One-Sided Symlet-4 Causal Wavelet Decomposition (CMWSL)",
-          caption: "Adjust market tail stress to watch live short/medium/long-horizon causal wavelet energy spillovers and auditable early-warning PR-AUC shifts (0.478 → 0.593).",
-          sliderLabel: "Synchronized Market Stress",
+          title: "What could we know that day?",
+          caption: "Change the shock in three illustrative bands. The newsroom below gives the published measurements.",
+          sliderLabel: "Shock strength",
           min: 10, max: 100, val: 65, unit: "%"
         },
         {
           id: "milp",
           tab: "Transport",
-          title: "Space Elevator × Heavy Rocket Hybrid Pareto Frontier (α)",
-          caption: "Slide the hybrid split α to trace total cost vs. makespan for 100M metric tons, highlighting the 2026 MCM optimal backbone α* = 0.92.",
-          sliderLabel: "Space Elevator Backbone Share α",
+          title: "One hundred million tonnes",
+          caption: "Split the payload. The MCM report’s 92/8 scenario took an estimated 212.8 years at a cost of $24.32 trillion.",
+          sliderLabel: "Elevator share",
           min: 0, max: 100, val: 92, unit: "%"
         },
         {
           id: "dsp",
           tab: "Speech",
-          title: "Butterworth Digital Low-Pass |H(e^jω)| & Spectral Shaping",
-          caption: "Sweep passband cutoff Fp (baseline 1200 Hz) to observe steep 60 dB stopband attenuation suppressing vocal harmonics in real time.",
-          sliderLabel: "Passband Cutoff Frequency Fp",
+          title: "When does a sound become unfamiliar?",
+          caption: "Play a synthetic tone, then turn the dial. The original study used 8 kHz, 16-bit mono audio and a 1,200 Hz passband edge.",
+          sliderLabel: "Low-pass cutoff",
           min: 600, max: 3200, val: 1200, unit: " Hz"
         }
       ]
@@ -592,14 +590,14 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       title: "Writings & Inventions: Measuring Uncertainty Without Hindsight",
       lead: "Refusing to grade yesterday's tempest with tomorrow's answers—building auditable metrics across market stress and subterranean rock.",
       paper: {
-        meta: ["FIRST AUTHOR", "RISKS 2026, 14(6), 129", "CITESCORE Q1 · JCR Q2"],
+        meta: ["FIRST AUTHOR", "RISKS 2026, 14(6), 129", "CiteScore Q1 · Scopus"],
         title: "Public-Data Causal Multiscale Wavelet Spillover Learning for Stock Index Volatility Forecasting and Risk Early Warning",
         sub: "Published June 4, 2026 in Risks (Open Access) · DOI: 10.3390/risks14060129",
         authorsHtml: "<strong>Hengyan Liu</strong>, Yisu Shen, Aiping Jiang*",
-        narrative: "I tested forecasts for the S&P 500, Nasdaq-100 and Dow over 2,513 out-of-sample days in 2016–2025. Each step uses only the preceding 1,260 trading days for preprocessing, one-sided Symlet-4 wavelet decomposition and alert thresholds. The clearest extra signal from slower cross-market spillovers emerged when markets were under stress together.",
+        narrative: "For each of 2,513 out-of-sample dates I gave the model only the previous 1,260 trading days. Across three indices and three horizons, spillover features yielded significant gains in five of nine Clark–West tests. In the separate warning task, mean PR-AUC was 0.478 for the threshold rule, 0.528 for logistic regression and 0.593 with expanded macro-risk data.",
         evidence: [
           { val: "CW = 4.83 (p < 0.001)", lbl: "Clark–West Significance (S&P 500, h=10)" },
-          { val: "0.478 → 0.593", lbl: "Tail-Risk Warning PR-AUC Gain" },
+          { val: "0.478 → 0.528 → 0.593", lbl: "Mean PR-AUC · threshold / logistic / macro extension" },
           { val: "2,513 Trading Days", lbl: "Zero Look-Ahead Walk-Forward Audit" }
         ],
         btnModal: "Read the paper notes",
@@ -645,10 +643,10 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
           ],
           index: "ARCHIVE NO. 01 · NATIONAL FIRST PRIZE (TOP 15 NATIONWIDE)",
           date: "Sep 2025 — May 2026",
-          title: "Symptomatology of 'Emotional Antidotes': Multi-Platform NLP & Mixed Clustering",
-          essay: "When atomized urban youth christen a numbing-spicy snack an 'emotional antidote,' consumption ceases to be mere caloric exchange and becomes a micro-symptom of collective affect. Leading technical modeling for our National First Prize study, I mapped multi-platform reviews into Valence–Arousal (CVAW) space and anchored floating emotional rhetoric inside a 16-district stratified PPS survey (N=795) and K-Prototypes clustering—ultimately adopted by New Hope Meihao Food.",
+          title: "Meihao crispy pork · A Shanghai consumer survey",
+          essay: "Across 16 Shanghai districts, we collected 795 valid questionnaires. We compared the language of online reviews with survey responses and identified three consumer segments. The company adopted the team’s segmentation and product strategies.",
           colophon: "Python NLP · Stratified PPS · K-Prototypes · Enterprise Adoption",
-          role: "Lead Quantitative Modeler & Statistical Architect",
+          role: "Data analysis lead",
           archTitle: "Four Movements from Discourse to Empirical Structure",
           stages: [
             { num: "I. Discourse", title: "CVAW Valence–Arousal Text Cartography", desc: "Scraped multi-platform reviews and projected vernacular expressions onto 2D affective coordinates." },
@@ -699,7 +697,7 @@ Risk & Ecology      : 300-run Monte Carlo CVaR + Sobol Variance + 98% Water Loop
           visual: "sync",
           index: "ARCHIVE NO. 03 · UNIX SYSTEMS CRAFTSMANSHIP",
           date: "Apr 2026",
-          title: "Synchroniseur v1.0: Bidirectional File Order & Conflict Triage",
+          title: "Synchroniseur · Two-way directory sync",
           essay: "Multi-device work continually fractures files into diverging temporal copies. Refusing to entrust data integrity to naive timestamp overwrites, we returned to native UNIX Bash to compose a six-module synchronization engine: pairing binary comparison (cmp -s) with historical state logs to heal 'pseudo-conflicts' silently while returning genuine divergences to human judgment.",
           colophon: "Bash / UNIX · 3D Conflict Matrix · Cross-Platform",
           role: "Core Systems Developer",
@@ -727,17 +725,15 @@ different   | changed   | changed   | cmp -s -> Auto-heal (pseudo) / Interactive
           title: "Measure & Restraint in Daily Dining: AIoT Smart Canteen Terminal",
           essay: "The 18%–22% food waste rate across university canteens exposes a structural mismatch between centralized mass prep and fluid student schedules. Framed within Sino-French circular-economy and GDPR/PIPL privacy norms, this integrated terminal links multi-factor LSTM demand forecasting, dual-modal plate return sensing, and gentle eco-point incentives.",
           colophon: "AIoT · LSTM Forecasting · Computer Vision · GDPR",
-          role: "System Architect, AI Forecasting Lead & Bilingual PESTEL Analyst",
+          role: "Team design proposal · forecasting, sensing and privacy",
           archTitle: "Closed-Loop 'Forecast · Sense · Nudge' Architecture",
           stages: [
             { num: "I. Foresight", title: "Multi-Factor Hourly LSTM Prep Model", desc: "Combines 3-year dining logs with weather and calendar signals to trim purchase surplus by up to 30%." },
-            { num: "II. Sensing", title: "Vision (>95%) + Load-Cell Return Counter", desc: "Anonymously measures leftover categories and weights at 500 trays/hour." },
+            { num: "II. Sensing", title: "Recognition and weighing · target accuracy above 95%", desc: "Anonymously measures leftover categories and weights at 500 trays/hour." },
             { num: "III. Restraint", title: "Green Credits & Allergen Transparency", desc: "Replaces coercion with redeemable eco-credits, targeting a 12% dining carbon reduction." }
           ],
           specTitle: "Design Benchmarks",
-          spec: `Sensing Throughput  : > 95% visual dish accuracy @ 500 trays/hour + load-cell weight
-Forecasting Goal    : -30% procurement surplus | -15% raw ingredient cost
-Privacy & Carbon    : Anonymized edge processing (GDPR & PIPL) | -12% CO2eq footprint`
+          spec: "Design targets, not deployment measurements\nRecognition > 95% · 500 trays/hour\nProcurement surplus −30% · ingredient costs −15%\nCarbon footprint −12% · GDPR / PIPL"
         },
         {
           id: "voice",
@@ -746,7 +742,7 @@ Privacy & Carbon    : Anonymized edge processing (GDPR & PIPL) | -12% CO2eq foot
           visual: "voice",
           index: "ARCHIVE NO. 05 · DIGITAL SIGNAL PROCESSING (GRADE: 94)",
           date: "May 2025",
-          title: "Spectral Deconstruction of Vocal Identity: Bilinear IIR & Voice Disguise",
+          title: "Three seconds of sound · IIR filtering and resampling",
           essay: "Human vocal identity resides in the delicate coupling between fundamental pitch and formant resonances. In MATLAB, we derived an analog Butterworth prototype mapped into the discrete Z-domain via bilinear transformation to strip high-frequency harmonics, paired with multi-rate resampling and FFT phase/magnitude diagnostics.",
           colophon: "MATLAB · Butterworth IIR · Bilinear Map · FFT",
           role: "Core Member · Filter Derivation, Spectral Diagnostics & Report Lead",
@@ -771,8 +767,8 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       eduTitle: "ACADEMIA & COMMON LIFE",
       work: [
         {
-          place: "Shopee",
-          time: "May 2026 — Jul 2026",
+          place: "Dalian Logic Information Technology Co., Ltd.",
+          time: "Jul 2025 — Sep 2025",
           role: "Recommendation Algorithm Intern",
           notes: [
             "Immersed in large-scale e-commerce interaction streams to investigate next-item prediction, critically benchmarking generative sequence paradigms against traditional cascaded recommendation funnels.",
@@ -781,12 +777,12 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
           ]
         },
         {
-          place: "Shangyan Intelligence (上研智能)",
+          place: "上研智联 · Connected Vehicles",
           time: "Jul 2026",
           role: "Vehicle Control App Automation Testing Intern",
           notes: [
-            "Helped architect an automated testing framework at the seam between mobile control software and connected-vehicle hardware.",
-            "Traced elusive connectivity drops and cross-terminal state desynchronizations through deterministic reproduction and multi-end log forensics, codifying reusable diagnostic playbooks."
+            "Tested a mobile vehicle-control app and reproduced intermittent connection failures and stale interface states.",
+            "Compared device logs in time order and documented the steps needed to reproduce and diagnose the faults."
           ]
         }
       ],
@@ -796,8 +792,8 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
           time: "Sep 2023 — Jun 2027",
           role: "B.Eng. in Information Engineering (UTSEUS)",
           notes: [
-            "Scholarship: Cumulative GPA 3.67 / 4.00 (Arithmetic mean 89.53/100), Comprehensive Rank 4 / 149 (Top 2.7%), earning a full 4.0 GPA across 49 courses within an intensive Sino-French engineering curriculum.",
-            "Common Life: Served as Youth League Branch Secretary (guiding a 39-student cohort to SHU's 'Active Branch' citation); performed with the Shanghai University Choir at the 2025 Shanghai Student Choir Festival.",
+            "GPA 3.67/4.00, mean 89.53/100. Ranked 4th of 149 in the graduate recommendation assessment. Earned 4.0 in 49 of 87 graded courses. Admitted to Sun Yat-sen University by recommendation.",
+            "Youth League branch secretary for a class of 39, September 2023 to June 2024. Performed at the 2025 Shanghai Student Choral Festival with the university choir.",
             "Civic Presence: Contributed 33.1 hours of volunteer service across International Student Orientation and the Shanghai New Year Marathon."
           ]
         }
@@ -810,13 +806,13 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       list: [
         { year: "2026", scope: "NATIONAL", name: "China National Endeavor Scholarship", grantor: "Ministry of Education (Top 3%)" },
         { year: "2026.05", scope: "NATIONAL 1ST", name: "16th 'Chia Tai Cup' National Market Survey & Analysis Competition — First Prize", grantor: "Top 15 Nationwide" },
-        { year: "2026", scope: "FELLOWSHIP", name: "BYD Scholarship", grantor: "BYD Charity Foundation / SHU" },
-        { year: "2026.02", scope: "INTERNATIONAL", name: "Mathematical Contest in Modeling (MCM) — Honorable Mention", grantor: "COMAP" },
+        { year: "2026", scope: "FELLOWSHIP", name: "BYD Scholarship · public notice pending in the submitted record", grantor: "BYD Charity Foundation / SHU" },
+        { year: "2026", scope: "INTERNATIONAL", name: "Mathematical Contest in Modeling (MCM) — Honorable Mention", grantor: "COMAP" },
         { year: "2025–2026", scope: "UNIVERSITY", name: "Outstanding Student of Shanghai University", grantor: "Shanghai University" },
         { year: "2023–2024", scope: "FIRST-CLASS", name: "'Pin Xue Jian You' First-Class Academic Scholarship", grantor: "Shanghai University (Top 5%)" },
         { year: "2024–2026", scope: "CONSECUTIVE", name: "Academic Excellence Scholarship (2nd Prize ×2) & Self-Improvement Scholarship (×2)", grantor: "Shanghai University" },
         { year: "2025", scope: "INNOVATION", name: "CICSIC Campus Bronze Award · 'Sustainable Code Go' Creative Contest 2nd Prize", grantor: "Shanghai University" },
-        { year: "2024–2026", scope: "SPECIAL MERIT", name: "Innovation, Arts & Sports, Public Welfare Awards & Outstanding Cadet", grantor: "Shanghai University" }
+        { year: "2024–2026", scope: "SPECIAL MERIT", name: "Innovation, Arts & Sports, Public Service awards and Outstanding Trainee (2024)", grantor: "Shanghai University" }
       ],
       certsHeading: "View certificates",
       certificates: [

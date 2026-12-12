@@ -40,8 +40,9 @@
   }
   let winterReady=false;
   function toggleCinema() {
-    if (byId("plate-view").open || byId("modal-backdrop").classList.contains("open")) return;
+    if (byId("postcard").open || byId("plate-view").open || byId("modal-backdrop").classList.contains("open")) return;
     cinema = !cinema;
+    document.dispatchEvent(new Event("winterchange"));
     byId("winter").inert = !cinema;
     if(cinema && !winterReady) {initSumiInkWorld();winterReady=true;}
     document.body.classList.toggle("cinema", cinema);
@@ -2113,7 +2114,7 @@
     }).observe(canvas);
     document.addEventListener("visibilitychange",wakeLab);
     motion.addEventListener("change",wakeLab);
-    const sample=e=>{probe={x:e.offsetX,y:e.offsetY};wakeLab();};
+    const sample=e=>{probe={x:e.offsetX,y:e.offsetY*230/canvas.clientHeight};wakeLab();};
     canvas.addEventListener("pointermove",sample,{passive:true});
     canvas.addEventListener("pointerdown",sample);
     canvas.addEventListener("pointerleave",()=>{probe=null;wakeLab();});
@@ -2152,6 +2153,7 @@
       if (activeLabIdx === 0) {
         // LAB 1: Generative RecSys OneRec Session Attention & Recall@20 Lift
         const align = v / 100;
+        const weights=[(1-align)*.42,(1-align)*.58,align];
         const seqNodes = ["Item t-3", "Item t-2", "Item t-1", "Session", "OneRec"];
         const startX = 30, gap = (w - 60) / (seqNodes.length - 1);
         const midY = 74;
@@ -2160,7 +2162,7 @@
         for (let i = 0; i < 3; i++) {
           const x0 = startX + i * gap;
           const x1 = startX + 4 * gap;
-          const attn = 0.22 + (i === 2 ? 0.55 : i === 1 ? 0.25 : 0.12) * align;
+          const attn = weights[i];
           ctx.beginPath();
           ctx.moveTo(x0, midY - 12);
           ctx.quadraticCurveTo((x0 + x1) * 0.5, 16 - i * 4, x1, midY - 12);
@@ -2186,34 +2188,17 @@
           ctx.fillText(w<310?["t−3","t−2","t−1","S","R"][i]:lbl, x, midY + 26);
         });
 
-        // Bottom live Recall@20 bar comparison (Cascaded vs. OneRec)
-        const baseRecall = 0.412;
-        const liftPct = (3.5 + align * 10.9).toFixed(1);
-        const onerecRecall = baseRecall * (1 + Number(liftPct) / 100);
-        const barY = 148, barMaxW = w - 50;
-        if(probe) {
-          if(probe.y<120) {
-            const n=clamp(Math.round((probe.x-startX)/gap),0,4);
-            mark(startX+n*gap,midY,seqNodes[n]+" · "+(n<3?"A "+(.22+[.12,.25,.55][n]*align).toFixed(3):"λ "+align.toFixed(2)));
-          } else {
-            const base=probe.y<170;
-            const recall=base?baseRecall:onerecRecall;
-            mark(24+barMaxW*.68*recall/baseRecall,base?154:195,"R@20 "+recall.toFixed(4));
-          }
-        }
-
-        ctx.textAlign = "left";
-        ctx.fillStyle = muted;
-        ctx.fillText("Cascaded Baseline", 24, barY - 6);
-        ctx.fillStyle = frost;
-        ctx.fillRect(24, barY, barMaxW * 0.68, 12);
-
-        ctx.fillStyle = ink;
-        ctx.fillText(`OneRec Generative (+${liftPct}% Recall@20)`, 24, barY + 34);
-        ctx.fillStyle = red;
-        ctx.fillRect(24, barY + 40, barMaxW * Math.min(0.98, 0.68 * (1 + Number(liftPct) / 100)), 14);
-
-        metric(`Recall@20: ${baseRecall.toFixed(3)} → ${onerecRecall.toFixed(3)} (+${liftPct}% | Shopee Bench: +12.0%)`);
+        const bar=w-44;
+        let offset=22;
+        ctx.textAlign="left";
+        weights.forEach((v,i)=>{
+          ctx.fillStyle=[frost,bronze,red][i];
+          ctx.fillRect(offset,152,bar*v,18);
+          ctx.fillText("t−"+(3-i)+"  "+(100*v).toFixed(0)+"%",22+i*bar/3,200);
+          if(probe&&probe.x>=offset&&probe.x<=offset+bar*v)mark(offset+bar*v/2,150,seqNodes[i]+" "+(v*100).toFixed(1)+"%");
+          offset+=bar*v;
+        });
+        metric(tr("最近一次点击的权重 ","Last item weight ")+Math.round(align*100)+"%");
       } else if (activeLabIdx === 1) {
         // LAB 2: Causal Symlet-4 Wavelet Decomposition (D1, D2, D3) & Tail Warning
         const stress = v / 100;
@@ -2255,61 +2240,20 @@
           ctx.stroke();
         });
 
-        const prAuc = (0.478 + stress * 0.115).toFixed(3);
-        const alertOn = stress > 0.58;
-        metric(`PR-AUC: ${prAuc} | CW=4.83 (p<0.001) | ${alertOn ? "TAIL WARNING TRIGGERED" : "Normal Volatility Regime"}`);
+        metric(tr("模拟冲击强度 ","Synthetic shock ")+Math.round(stress*100)+"%");
       } else if (activeLabIdx === 2) {
-        // LAB 3: Earth-Moon Hybrid MILP Pareto Frontier (α)
-        const alpha = v / 100;
-        const padL = 48, padB = 34, padT = 26, padR = 26;
-        const pw = w - padL - padR, ph = h - padT - padB;
-
-        ctx.strokeStyle = muted;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(padL, padT);
-        ctx.lineTo(padL, h - padB);
-        ctx.lineTo(w - padR, h - padB);
-        ctx.stroke();
-
-        ctx.fillStyle = muted;
-        ctx.font = "10px monospace";
-        ctx.fillText("Cost ($T)", 6, padT + 8);
-        ctx.fillText(w<320?"Horizon (yr)":"Completion Horizon (Years)", w * 0.43, h - 8);
-
-        // Plot Pareto frontier curve
-        ctx.beginPath();
-        for (let k = 0; k <= 50; k++) {
-          const a = k / 50;
-          const yrs = 138 + a * 82;
-          const cost = 21 + Math.pow(1 - a, 1.8) * 18;
-          const px = padL + ((yrs - 130) / 100) * pw;
-          const py = h - padB - ((cost - 18) / 24) * ph;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
+        const alpha=clamp(v/100);
+        const count=Math.round(alpha*100);
+        const start=18, gap=(w-36)/20;
+        for(let i=0;i<100;i++){
+          const x=start+i%20*gap,y=44+Math.floor(i/20)*25;
+          ctx.fillStyle=i<count?frost:bronze;
+          ctx.fillRect(x,y,gap*.75,17);
+          if(probe&&Math.abs(probe.x-x)<gap/2&&Math.abs(probe.y-y)<12)mark(x,y,(i<count?"Elevator":"Rocket")+" · 1 Mt");
         }
-        ctx.strokeStyle = bronze;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Highlight optimal α* = 0.92 & current slider α
-        if (probe) {
-          const a=clamp(((probe.x-padL)/pw-.08)/.82);
-          const cost=21+(1-a)**1.8*18;
-          mark(padL+(.08+.82*a)*pw,h-padB-(cost-18)/24*ph,Math.round(138+a*82)+" yr · $"+cost.toFixed(2)+"T");
-        }
-        const curYrs = 138 + alpha * 82;
-        const curCost = 21 + Math.pow(1 - alpha, 1.8) * 18;
-        const cx = padL + ((curYrs - 130) / 100) * pw;
-        const cy = h - padB - ((curCost - 18) / 24) * ph;
-        ctx.fillStyle = red;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = ink;
-        ctx.fillText(`α=${alpha.toFixed(2)}`, Math.min(w - 65, cx + 8), cy - 6);
-
-        metric(`α = ${alpha.toFixed(2)} · Est. Cost: $${curCost.toFixed(1)}T · Horizon: ${Math.round(curYrs)} yrs (MCM Optimal α* = 0.92)`);
+        ctx.fillStyle=frost;ctx.fillText("Elevator  "+count+" Mt",20,196);
+        ctx.fillStyle=bronze;ctx.fillText("Rocket  "+(100-count)+" Mt",w*.55,196);
+        metric(tr("每格一百万吨 · 电梯 ","1 Mt per square · elevator ")+count+"% / "+tr("火箭 ","rocket ")+(100-count)+"%");
       } else {
         // LAB 4: MATLAB Butterworth Bilinear IIR Low-Pass Filter & Voice Spectrum
         const fp = Math.round(v); // 600..3200 Hz
@@ -2364,7 +2308,7 @@
         ctx.fillText(`Fp=${fp}Hz`, padL + (fp / 4000) * pw - 20, padT + 10);
         ctx.fillText("4000 Hz (Nyquist)", w - 118, h - 8);
 
-        metric(`Butterworth IIR (S→Z Bilinear) · Fp = ${fp} Hz · Stopband Rs = 60 dB · fs = 8000 Hz`);
+        metric(`Fp = ${fp} Hz · fs = 8,000 Hz`);
       }
 
       ctx.restore();
@@ -2410,6 +2354,7 @@
     slider.max = spec.max;
     slider.value = spec.val;
     labSliderValue = spec.val;
+    tuneControls();
     document.getElementById("lab-slider-val").textContent = `${spec.val}${spec.unit}`;
 
     wakeLab();
@@ -2679,6 +2624,11 @@
     scroller.scrollTo({left:byId("panorama").offsetWidth*.4635-scroller.clientWidth/2,
       behavior:smoothly&&!motion.matches?"smooth":"instant"});
   }
+  function stageGlow(x){
+    const glow=byId("spotlight");
+    glow.style.setProperty("--focus",x+"px");
+    glow.animate([{opacity:0},{opacity:1,offset:.24},{opacity:0}],{duration:1350,easing:"ease-out"});
+  }
   function renderStory() {
     const c=story(), zh=currentLang==="zh";
     document.title=c.name+(zh?" · 电影院门口":" · Outside the Cinema");
@@ -2697,15 +2647,23 @@
       b.onclick=()=>{
         showPerson(i,true);
         if (i===3) { solved=true; writeOpening(); }
+        if(!motion.matches){
+          const x=b.getBoundingClientRect().left+b.offsetWidth/2;
+          stageGlow(x);
+        }
       };
     });
     byId("objects").innerHTML=c.objects.map(([x,y,id,label])=>
       `<button class="object" style="left:${x}%;top:${y}%" data-item="${id}" aria-label="${label}"><span>${label}</span></button>`).join("");
     document.querySelectorAll(".object").forEach(b=>b.onclick=()=>{
       const id=b.dataset.item;
-      if(id==="cat") {showToast(c.cat); return;}
+      if(id==="cat") {
+        showToast(c.cat);
+        if(!motion.matches)byId("purr").animate([{opacity:0},{opacity:1,offset:.3},{opacity:0,transform:"translate(14px,-48px)"}],{duration:1600});
+        return;
+      }
       if(id==="voice"||id==="canteen") {openWorkModal(id);return;}
-      if(id==="courses") byId(id).open=true;
+      if(id==="courses") { byId("resume").open=true;byId(id).open=true; }
       byId(id).scrollIntoView({block:"start"});
     });
     byId("day-range").setAttribute("aria-label",c.future);
@@ -2741,7 +2699,7 @@
     const ctx=canvas.getContext("2d"), pixels=ctx.createImageData(w,h), r=h/2;
     for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
       const dx=x-clamp(x,r,w-r),dy=y-r,dist=Math.hypot(dx,dy);
-      const bend=clamp((dist-r+11)/11)**2*112/Math.max(1,dist);
+      const bend=clamp((dist-r+15)/15)**1.45*125/Math.max(1,dist);
       const k=4*(y*w+x);
       pixels.data[k]=128-bend*dx;
       pixels.data[k+1]=128-bend*dy;
@@ -2814,12 +2772,6 @@
       if(!e.target.closest(".actor")) clearPerson();
     },{passive:true});
     document.addEventListener("keydown",e=>{if(e.key==="Escape") clearPerson();});
-    for(const el of [dock,menu]) el.addEventListener("pointermove",e=>{
-      if(!finePointer.matches||motion.matches) return;
-      const rect=el.getBoundingClientRect();
-      el.style.setProperty("--shine",e.clientX-rect.left+"px");
-      el.style.setProperty("--shine-y",e.clientY-rect.top+"px");
-    },{passive:true});
     new ResizeObserver(()=>{mapGlass();selectTab(Math.max(tabIndex,0));}).observe(dock);
     new ResizeObserver(()=>{centerStreet(false);schedule();}).observe(scroller);
     new ResizeObserver(drawDays).observe(byId("days").parentElement);
@@ -2827,6 +2779,340 @@
     motion.addEventListener("change",schedule);
     centerStreet(false);
     scrollStory();
+  }
+
+  const tr=(zh,en)=>currentLang==="zh"?zh:en;
+  const lines={
+    rolling:["向前挪一天，哪些数据还能用？","Move the forecast forward one day"],
+    paperNotes:["读论文、看原件与专利申请","Paper, facsimile and patent application"],
+    allFilms:["五件作品 · 图表与方法","Five projects · figures and methods"],
+    stops:["下一站，在哪里？","Where do we get off?"],
+    ride:["一份履历有一种奇特的剪辑术。它让上一站和下一站紧挨着，略去了候车的时间，也略去了那些我们几乎就要登上的、开往别处的车。","A CV makes a curious cut. One station follows the next, with no time spent waiting, no trace of the trains we almost took elsewhere."],
+    fullCV:["展开完整履历","Education and work history"],
+    proof:["证书的背面","On the reverse"],
+    offscreen:["纸上写的是一个名次。我记得的却是另外一些数目。上海的十六个区，七百九十五份问卷，还有我们把一亿吨物资送往月球的那三百次模拟。","The certificate gives a rank. I remember other numbers. Sixteen districts of Shanghai. Seven hundred and ninety-five questionnaires. Three hundred simulated journeys to the Moon."],
+    compose:["给我写封信 ↗","Write a letter ↗"],
+    letterTitle:["寄往上海","To Shanghai"],
+    prompt:["散场后，你想谈点什么？","What stayed with you after the credits?"],
+    privacy:["草稿只留在当前页面。打开邮件应用后，由你决定是否发送。","The draft stays on this page. You decide whether to send it in your email app."],
+    openMail:["打开邮件应用 ↗","Open email app ↗"]
+  };
+  // Published values from Table 7, Risks 14(6), 129. Paired threshold / logistic PR-AUC.
+  const markets=["S&P 500","Nasdaq-100","DJIA"], horizons=[1,5,10];
+  const scores=[
+    [[.4895,.5275],[.5041,.5048],[.4474,.5530]],
+    [[.4652,.5496],[.5141,.5960],[.4496,.4852]],
+    [[.4733,.4900],[.4882,.5782],[.4712,.4672]]
+  ];
+  const brierScores=[
+    [[.0948,.1327],[.0985,.1271],[.1041,.1143]],
+    [[.1072,.1418],[.1090,.1258],[.1148,.1399]],
+    [[.0954,.1402],[.0972,.1069],[.0998,.1112]]
+  ];
+  let market=0, period=2, brier=false, reel=0, stop=0, pin=0;
+  function pulse(el, x=0) {
+    if(!motion.matches) el.animate([{opacity:.25,transform:'translate('+x+'px,8px)'},{opacity:1,transform:'none'}],
+      {duration:440,easing:'cubic-bezier(.22,.74,.18,1)'});
+  }
+  function buttons(id,labels,choose) {
+    const holder=byId(id);
+    holder.innerHTML=labels.map((s,i)=>`<button type="button" data-n="${i}">${s}</button>`).join("");
+    holder.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>choose(i));
+  }
+  function active(id,index) {
+    byId(id).querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
+  }
+  function chart() {
+    active("markets",market);active("horizons",period);
+    const [a,b]=(brier?brierScores:scores)[market][period], diff=b-a;
+    const measure=brier?"Brier":"PR-AUC", scale=brier ? .16 : .65;
+    const preferred=brier?diff<0:diff>0;
+    byId("metric-choice").textContent=tr("切换到","Show ")+(brier?" PR-AUC":" Brier")+" ⇄";
+    byId("readout").innerHTML=`<small>${measure} · h=${horizons[period]}</small><strong>${b.toFixed(4)}</strong>
+      <i style="--n:${a/scale}"></i><i style="--n:${b/scale}"></i>
+      <span>${diff>0?"+":""}${diff.toFixed(4)}</span>`;
+    const note=!preferred ? tr("这一次，简单的阈值规则反而更好。","Here the simple threshold wins.") :
+      tr("这组数据中，逻辑回归的表现更好。","Logistic regression scores higher in this comparison.");
+    byId("finding").innerHTML=`<small>Risks · 2026 &nbsp; / &nbsp; ${tr("表 7　风险预警","Table 7 · Early warning")}</small>
+      <p>${markets[market]} · ${horizons[period]}${tr(" 日"," days")}　${tr("阈值基线","Threshold")} ${a.toFixed(4)}　${tr("逻辑回归","Logistic")} ${b.toFixed(4)}</p>
+      <strong>${note}</strong><p class="reason">${brier?tr("Brier 分数衡量预测概率与实际结果的误差，越低越好。","Brier measures squared probability error. Lower is better."):tr("PR-AUC 衡量模型识别高波动事件的能力，越高越好。","PR-AUC measures how well a model ranks high-volatility events. Higher is better.")}</p>`;
+    pulse(byId("finding"));
+  }
+  function showReel(n) {
+    const d=DATA[currentLang], el=byId("screen");
+    const stories=tr([
+      ["小酥肉与一座城","795 份问卷 · 正大杯"],
+      ["月球的货运清单","一亿吨物资 · 美赛 B 题"],
+      ["两个文件，哪个算数？","UNIX · 双向文件同步"],
+      ["午饭以后","中法课程设计 · 智慧食堂"],
+      ["三秒钟的陌生人","MATLAB · 语音滤波与变声"]
+    ],[
+      ["A snack and a city","795 questionnaires · Chia Tai Cup"],
+      ["A manifest for the Moon","100 million tonnes · MCM B"],
+      ["Which copy do we keep?","UNIX · Two-way file sync"],
+      ["After lunch","Smart canteen · AIoT"],
+      ["Three seconds of sound","MATLAB · Voice filtering"]
+    ]);
+    const dir=n-reel;
+    reel=(n+stories.length)%stories.length;
+    active("reels",reel);
+    const [name,description]=stories[reel];
+    el.innerHTML=`<small>0${reel+1}　/　05</small><strong>${name}</strong><span>${description}</span><u>${tr("进入作品","View project")} ↗</u>`;
+    el.onclick=()=>openWorkModal(d.projects.items[reel].id);
+    if(dir && !motion.matches) el.animate([{opacity:.2,clipPath:'inset(48% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:390,easing:"ease-out"});
+  }
+  function arrive(n) {
+    const e=DATA[currentLang].experience;
+    stop=(n+3)%3;
+    byId("doorways").parentElement.style.setProperty("--stop",[20,52,84.4][stop]+"%");
+    active("route",stop);active("doorways",stop);
+    const item=[e.edu[0],...e.work][stop];
+    const dest=tr(["上海大学","Dalian Logic","上研智联"],["Shanghai University","Dalian Logic","上研智联"]);
+    const copy=tr([
+      "上海大学中欧工程技术学院信息工程专业。推免综合排名 4 / 149，已获中山大学推免录取。",
+      "把浏览记录按时间展开，预测下一次点击。用 PyTorch 实现 OneRec，离线 Recall@20 提升 12%。",
+      "手机上显示操作完成，车端就真的执行了吗？我在车控应用测试中对照两端日志，追查连接中断和状态不同步。"
+    ],[
+      "Information Engineering, Sino-European School of Technology. Ranked 4/149 in the graduate recommendation assessment. Admitted to Sun Yat-sen University by recommendation.",
+      "Next-item prediction with OneRec in PyTorch. Offline Recall@20 improved by 12%.",
+      "When the app says done, has the car responded? I compared device logs to investigate disconnections and stale interface states."
+    ]);
+    byId("ticket").innerHTML=`<small>${item.time}</small><strong>${dest[stop]}</strong><p>${copy[stop]}</p>`;
+    pulse(byId("ticket"),20);
+    const train=document.querySelector(".passing");
+    if(!motion.matches) train.animate([{transform:"translateX(-100%)"},{transform:"translateX(100%)"}],{duration:900,easing:"ease-out"});
+  }
+  function exhibit(n){
+    const certs=DATA[currentLang].honors.certificates;
+    pin=(n+certs.length)%certs.length;
+    const board=byId("board");
+    board.querySelectorAll("button").forEach((b,i)=>{
+      const side=(i-pin+certs.length)%certs.length;
+      b.dataset.side=String(side);
+      b.setAttribute("aria-label",(side?tr("选中","Select"):tr("放大","Enlarge"))+" · "+certs[i].title);
+      b.onclick=()=>side?exhibit(i):openImageLightbox(certs[i].img,certs[i].title);
+    });
+    byId("print-caption").textContent=certs[pin].title;
+  }
+  function renderSets(){
+    document.querySelectorAll("[data-line]").forEach(el=>el.textContent=tr(...lines[el.dataset.line]));
+    const names=tr(["切换台灯","切换实验","拖动调节，轻点微调","下一个指数","切换预测期限","展开论文","上一部","下一部","上一张","下一张","切换灯光","打开信纸","关闭"],
+      ["Desk lamp","Next experiment","Drag to adjust, tap to step","Next index","Next horizon","Read paper","Previous film","Next film","Previous print","Next print","Toggle light","Write a letter","Close"]);
+    ["lamp","cycle-lab","tune","readout","radio","newspaper","rewind","advance","earlier","later","study-lamp","postbox","close-letter"].forEach((id,i)=>{
+      byId(id).setAttribute("aria-label",names[i]);byId(id).title=names[i];
+    });
+    buttons("markets",markets,i=>{market=i;chart();});
+    buttons("horizons",horizons.map(h=>h+tr(" 日","d")),i=>{period=i;chart();});
+    buttons("reels",["01","02","03","04","05"],showReel);
+    buttons("route",tr(["上大","Dalian Logic","上研智联"],["SHU","Dalian Logic","上研智联"]),arrive);
+    buttons("doorways",["01","02","03"],arrive);
+    byId("board").innerHTML=DATA[currentLang].honors.certificates.map(c=>
+      `<button><img src="${c.img}" alt="" loading="lazy"></button>`).join("");
+    chart();showReel(reel);arrive(stop);exhibit(pin);
+    tuneControls();
+  }
+  function tuneControls(){
+    const s=byId("lab-slider"), x=(Number(s.value)-Number(s.min))/(s.max-s.min);
+    byId("tune").style.setProperty("--angle",(x*270-135)+"deg");
+    byId("cycle-lab").style.setProperty("--angle",(activeLabIdx*75-112)+"deg");
+    byId("listen").textContent=activeLabIdx===3?tr("▶ 试听合成音","▶ Play tone"):tr("切换实验 →","Next experiment →");
+    if(soundFilter && activeLabIdx===3) soundFilter.frequency.setTargetAtTime(Number(s.value),audioClock.currentTime,.015);
+  }
+  let audioClock,soundFilter,playing;
+  async function sound(){
+    if(activeLabIdx!==3) return selectMajorLab(activeLabIdx+1);
+    try {
+      audioClock ||= new (window.AudioContext||window.webkitAudioContext)();
+      await audioClock.resume();
+      if(playing) {playing.stop(); playing=null;}
+      const osc=audioClock.createOscillator(), gain=audioClock.createGain(), now=audioClock.currentTime;
+      soundFilter=audioClock.createBiquadFilter();
+      osc.type="sawtooth";osc.frequency.value=196;
+      soundFilter.type="lowpass";soundFilter.frequency.value=Number(byId("lab-slider").value);
+      gain.gain.setValueAtTime(.001,now);gain.gain.exponentialRampToValueAtTime(.075,now+.08);
+      gain.gain.setTargetAtTime(.001,now+2.35,.12);
+      osc.connect(soundFilter).connect(gain).connect(audioClock.destination);
+      playing=osc;
+      osc.onended=()=>{if(playing===osc){playing=null;soundFilter=null;}osc.disconnect();gain.disconnect();};
+      osc.start();osc.stop(now+3);
+    }catch{showToast(tr("浏览器未能播放声音","Audio unavailable"));}
+  }
+  function initSets(){
+    const click=(id,f)=>byId(id).onclick=f;
+    for(const [id,scene] of [["lamp","window"],["study-lamp","board"]])click(id,()=>{
+      byId(id).setAttribute("aria-pressed",String(byId(scene).classList.toggle("dim")));
+    });
+    click("listen",sound);click("cycle-lab",()=>selectMajorLab((activeLabIdx+1)%4));
+    const dial=byId("tune"), slider=byId("lab-slider");
+    let drag=null, moved=false;
+    function setDial(x) {
+      slider.value=Math.round(slider.min*1+clamp(x)*(slider.max-slider.min));
+      slider.dispatchEvent(new Event("input"));
+    }
+    dial.onpointerdown=e=>{
+      moved=false;dial.setPointerCapture(e.pointerId);
+      drag={x:e.clientX,y:e.clientY,value:(slider.value-slider.min)/(slider.max-slider.min)};
+    };
+    dial.onpointermove=e=>{
+      if (!drag) return;
+      const delta=e.clientX-drag.x+drag.y-e.clientY;
+      if(Math.abs(delta)>2)moved=true;
+      if(moved)setDial(drag.value+delta/165);
+    };
+    dial.onlostpointercapture=()=>{drag=null;};
+    dial.onclick=e=>{
+      if(moved && e.detail)return;
+      const v=(slider.value-slider.min)/(slider.max-slider.min);
+      setDial(v>=.99?0:v+.1);
+    };
+    slider.addEventListener("input",tuneControls);
+    click("metric-choice",()=>{brier=!brier;chart();});
+    click("radio",()=>{market=(market+1)%3;chart();});
+    click("readout",()=>{period=(period+1)%3;chart();});
+    click("newspaper",openPaperModal);
+    click("rewind",()=>showReel(reel-1));click("advance",()=>showReel(reel+1));
+    click("earlier",()=>exhibit(pin-1));click("later",()=>exhibit(pin+1));
+    function swipe(el,step) {
+      let start=null,swiped=false;
+      el.addEventListener("pointerdown",e=>{start=e.clientX;swiped=false;});
+      el.addEventListener("pointercancel",()=>start=null);
+      el.addEventListener("pointerup",e=>{
+        if(start!=null&&Math.abs(e.clientX-start)>36){swiped=true;step(e.clientX<start?1:-1);}
+        start=null;
+      });
+      el.addEventListener("click",e=>{if(swiped && e.detail){e.stopPropagation();e.preventDefault();swiped=false;}},true);
+      el.addEventListener("keydown",e=>{
+        if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();step(e.key==="ArrowLeft"?-1:1);}
+      });
+    }
+    swipe(document.querySelector(".auditorium"),dir=>showReel(reel+dir));
+    swipe(document.querySelector(".platform"),dir=>arrive(stop+dir));
+    swipe(document.querySelector(".exhibit"),dir=>exhibit(pin+dir));
+    const postcard=byId("postcard"), draft=byId("letter-text"), handover=byId("handover");
+    const compose=()=>{
+      postcard.showModal();draft.focus({preventScroll:true});
+      handover.href="mailto:hengyan@shu.edu.cn?body="+encodeURIComponent(draft.value);
+    };
+    click("postbox",compose);click("compose",compose);
+    draft.oninput=()=>handover.href="mailto:hengyan@shu.edu.cn?body="+encodeURIComponent(draft.value);
+    handover.onclick=()=>{
+      postcard.close();
+      if(!motion.matches)byId("letter").animate([{opacity:1,transform:"translate(-26vw,-20vh) rotate(-12deg)"},{opacity:1,transform:"translate(-8vw,-26vh) rotate(14deg)",offset:.55},{opacity:0,transform:"scale(.2)"}],{duration:930,easing:"ease-in-out"});
+    };
+  }
+  function initAtmosphere(){
+    const canvas=byId("leaves"), stage=byId("stage"), ctx=canvas.getContext("2d");
+    let w=0,h=0,last=0,raf=0,visible=false;
+    const air=[], gust={x:0,y:0,speed:0};
+    function seed(){
+      return {x:Math.random()*w,y:Math.random()*h,d:.35+Math.random()*.9,a:Math.random()*7};
+    }
+    function fit(){
+      w=stage.clientWidth;h=stage.clientHeight;
+      const ratio=Math.min(devicePixelRatio,1.5);
+      canvas.width=w*ratio;canvas.height=h*ratio;
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      air.length=0;
+      for(let i=0;i<Math.min(46,w/26);i++) air.push(seed());
+      wake();
+    }
+    function wake(){
+      if(!raf&&visible&&!document.hidden&&!cinema&&!motion.matches)raf=requestAnimationFrame(paint);
+    }
+    function paint(now){
+      raf=0;
+      if(!visible||document.hidden||cinema||motion.matches)return;
+      const dt=clamp((now-last)*.001,0,.05);last=now;
+      ctx.clearRect(0,0,w,h);
+      gust.speed*=Math.exp(-3*dt);
+      for(const p of air){
+        const dist=Math.max(1,Math.hypot(gust.x-p.x,gust.y-p.y));
+        p.a+=dt*(1.8+p.d);
+        p.x+=dt*p.d*(44+26*Math.sin(p.a)+gust.speed*clamp(1-dist/215));
+        p.y+=dt*p.d*(33+16*Math.cos(p.a)-Math.abs(gust.speed)*clamp(1-dist/185)*.35);
+        if(p.y>h+10||p.x>w+12||p.x< -18){p.x=-10;p.y=h*(.24+.59*Math.random());}
+        ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));ctx.rotate(Math.round(p.a*4)/4);
+        ctx.globalAlpha=.87*clamp((p.y/h-.26)*6);
+        const size=2.5*p.d;
+        ctx.fillStyle=p.d>1?"#9b612c":"#a39241";
+        ctx.fillRect(-size*1.4,-size/2,size*3,size);
+        ctx.fillStyle="#ffda70";ctx.fillRect(-size*.7,-size,size*1.6,size);
+        ctx.restore();
+      }
+      wake();
+    }
+    stage.addEventListener("pointermove",e=>{
+      gust.speed=clamp((e.clientX-gust.x)*32,-650,650);
+      gust.x=e.clientX;gust.y=e.clientY;
+    },{passive:true});
+    new ResizeObserver(fit).observe(stage);
+    new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake();}).observe(stage);
+    document.addEventListener("visibilitychange",wake);
+    motion.addEventListener("change",()=>{ctx.clearRect(0,0,w,h);wake();});
+    document.addEventListener("winterchange",wake);
+    if(!motion.matches) {
+      const shots=new IntersectionObserver(entries=>{
+        for(const {target,isIntersecting} of entries)if(isIntersecting) {
+          shots.unobserve(target);
+          if(!motion.matches) target.animate([
+            {clipPath:"inset(10% 4% round 24px)",opacity:.58},
+            {clipPath:"inset(0 0 round 0)",opacity:1}
+          ],{duration:880,easing:"cubic-bezier(.15,.72,.22,1)"});
+        }
+      },{threshold:.14});
+      document.querySelectorAll(".set").forEach(s=>shots.observe(s));
+    }
+    const observer=new IntersectionObserver(entries=>{
+      for(const en of entries)en.target.classList.toggle("in-shot",en.isIntersecting);
+    });
+    document.querySelectorAll(".set,#window").forEach(el=>observer.observe(el));
+    document.querySelectorAll(".glass,.set,#window").forEach(el=>{
+      let queued=0,x=0,y=0;
+      el.addEventListener("pointermove",e=>{
+        if(!finePointer.matches||motion.matches)return;
+        x=e.clientX;y=e.clientY;
+        if(!queued)queued=requestAnimationFrame(()=>{
+          queued=0;
+          const r=el.getBoundingClientRect();
+          el.style.setProperty("--shine",x-r.left+"px");el.style.setProperty("--shine-y",y-r.top+"px");
+          el.style.setProperty("--light",100*(x-r.left)/r.width+"%");
+        });
+      },{passive:true});
+      el.addEventListener("pointerdown",e=>{
+        if(motion.matches||!el.classList.contains("glass"))return;
+        const r=el.getBoundingClientRect(),spot=document.createElement("i");
+        spot.className="drop";spot.style.left=e.clientX-r.left+"px";spot.style.top=e.clientY-r.top+"px";
+        el.append(spot);
+        spot.animate([{opacity:.9,transform:"scale(.2)"},{opacity:0,transform:"scale(4)"}],{duration:580}).onfinish=()=>spot.remove();
+      });
+    });
+    const tabs=byId("tabs"), glass=byId("selector"), links=[...tabs.querySelectorAll("a")];
+    let dragStart=null, dragged=false,chosen=0;
+    tabs.addEventListener("pointerdown",e=>{
+      if(e.button!==0)return;
+      dragStart=e.clientX;dragged=false;
+    });
+    tabs.addEventListener("pointermove",e=>{
+      if(dragStart==null||Math.abs(e.clientX-dragStart)<5&&!dragged)return;
+      if(!dragged)tabs.setPointerCapture(e.pointerId);
+      dragged=true;
+      const x=e.clientX-tabs.getBoundingClientRect().left;
+      chosen=links.reduce((best,a,i)=>Math.abs(x-a.offsetLeft-a.offsetWidth/2)<Math.abs(x-links[best].offsetLeft-links[best].offsetWidth/2)?i:best,0);
+      glass.style.transform="translateX("+clamp(x-glass.offsetWidth/2,0,tabs.clientWidth-glass.offsetWidth)+"px) scale(1.18,1.08)";
+      tabs.classList.add("sliding");
+    });
+    function release(e){
+      dragStart=null;tabs.classList.remove("sliding");
+      if(dragged){
+        const next=e.type==="pointercancel"?tabs.querySelector("[aria-current]"):links[chosen];
+        glass.style.transform="translateX("+next.offsetLeft+"px)";
+        if(e.type!=="pointercancel")next.click();
+      }
+    }
+    tabs.addEventListener("pointerleave",()=>{if(!dragged)dragStart=null;});
+    tabs.addEventListener("pointerup",release);tabs.addEventListener("pointercancel",release);
+    tabs.addEventListener("click",e=>{if(dragged&&e.detail){e.preventDefault();dragged=false;}},true);
+    tabs.addEventListener("dragstart",e=>e.preventDefault());
   }
 
   function renderWorks(d) {
@@ -2869,6 +3155,7 @@
     renderCameraHud(d);
 
     renderStory();
+    renderSets();
     document.getElementById("about-essay").innerHTML = d.about.paragraphs.map((p) => `<p>${p}</p>`).join("");
     document.getElementById("about-coords").innerHTML = d.about.coordinates
       .map(
@@ -3027,6 +3314,8 @@
   document.addEventListener("DOMContentLoaded", () => {
     renderPage();
     initStory();
+    initSets();
+    initAtmosphere();
     initMajorLab();
     initScrollAndReveal();
     initPlate();
