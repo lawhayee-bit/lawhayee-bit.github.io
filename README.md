@@ -1,16 +1,10 @@
-# 刘恒言 · Hengyan Liu — 霁雪水墨长卷 (Sumi-Ink Winter Monograph)
+# 刘恒言 · Hengyan Liu
 
-Personal academic and engineering portfolio for **Hengyan Liu (刘恒言)** (`https://lawhayee-bit.github.io`).
+上海街景是首页。菜单、页尾的「观景漫游」和快捷键 V 都通往完整的 [霁雪水墨长卷](ink.html)。水墨页默认显示正文，点击「只看风景」或按 V 可以隐藏正文。按 Esc 恢复阅读，点击左上角「返回街景」回到上海。两版共用数据和语言设置，主题分别保存。
 
-## Spatial & Interactive Architecture
-- **Full-Viewport 3D Chinese Sumi-Ink World (`#world-canvas`)**: Inspired by *Sea of Memory*, all elements—Song-dynasty layered ink-wash mountains (`泼墨远山与留白云烟`), 3D snow-laden pine groves (`木松`), overhanging viewport-edge ink pine boughs (`悬枝苍松`), leaping winter squirrels (`松鼠`), and striding polar bears (`北极熊母子`)—inhabit one continuous spatial world across the entire webpage rather than isolated boxes.
-- **7 Cinematic Camera Viewpoints (`视角机位转换`)**: Smooth scroll-driven 3D camera transitions (`机位壹 · 远岫俯瞰` through `机位柒 · 积雪归林`) paired with a right-side Camera Director HUD and live cursor parallax look-around.
-- **Real Physical Snow Accumulation & Snowbank Interactions (`真实物理积雪与互动`)**: Falling dendritic snowflakes physically accumulate into a dynamic 200-column heightfield along the bottom of the screen and on chapter snow-ledges. Dragging through the snowdrift carves furrows and kicks up powder spray; clicking sculpts glowing warm **snow-lanterns (`雪灯`)** and summons the foreground polar bear and squirrel to trot over, dig playfully in the snow, and forage pine cones.
-- **Xuan-Paper (`宣纸`) & Night Sumi (`玄墨`) Themes + Bilingual (`中文 / EN`)**: Complete with Chinese cinnabar carved seals (`朱砂篆印`) and critical-humanities prose.
+两版的项目都从五幅全景进入。点击光点、场景下的文字，或按左右方向键切换观看位置。在窄屏上可以左右滑动画面。「翻阅项目档案」通往项目方法和图表。作品图像是叙事插画，现场交互是演示。
 
-## 阅读与漫游
-
-直接打开 `index.html` 即可阅读。按 V 进入观景漫游，按左右方向键或点右侧轨道切换机位。按 V 或 Esc 返回正文。点击湖水、雪亭或枝条可触发互动。拖动底部积雪可以拨雪，轻点可点灯。系统开启减弱动态效果后，页面按操作更新画面。
+直接打开 `index.html` 即可使用，无需构建工具。
 
 ## GitHub Pages
 

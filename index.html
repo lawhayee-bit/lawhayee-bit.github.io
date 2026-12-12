@@ -8,43 +8,25 @@
   <meta property="og:title" content="刘恒言 · Hengyan Liu — 电影院门口" />
   <meta property="og:image" content="https://lawhayee-bit.github.io/assets/street.jpg" />
   <link rel="icon" href="assets/satchel.svg" />
-  <link rel="preload" as="font" type="font/woff" crossorigin href="assets/type/titles.woff" />
+  <link rel="preload" as="font" type="font/woff" crossorigin href="assets/type/titles.woff?v=63eeccc53a" />
   <link rel="preload" as="image" href="assets/street.jpg" />
-  <link rel="stylesheet" href="styles.css?v=fde4df671e" />
+  <link rel="stylesheet" href="styles.css?v=7bd7b76705" />
+  <link rel="stylesheet" href="assets/films/screen.css?v=d2558bdc29" />
 </head>
 <body>
   <svg class="optics" width="0" height="0" aria-hidden="true">
     <filter id="lens" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
       <feImage id="lens-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="44" xChannelSelector="R" yChannelSelector="G"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="red"/>
       <feDisplacementMap in="SourceGraphic" in2="map" scale="33" xChannelSelector="R" yChannelSelector="G"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="green"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="22" xChannelSelector="R" yChannelSelector="G"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="blue"/>
+      <feBlend mode="screen" in="red" in2="green" result="rg"/>
+      <feBlend mode="screen" in="rg" in2="blue"/>
     </filter>
   </svg>
-  <div id="winter" inert>
-  <div class="reading-line" id="reading-line"></div>
-
-  <canvas id="world-canvas" aria-hidden="true"></canvas>
-  <div class="vignette" aria-hidden="true"></div>
-  <div class="xuan-texture" aria-hidden="true"></div>
-
-  <canvas id="fg-snow-canvas" aria-hidden="true"></canvas>
-
-  <div id="snow-hit-zone" title="在积雪中划动拨雪，或点击堆起雪灯唤来北极熊与松鼠"></div>
-
-  <div id="ink-cursor" aria-hidden="true"></div>
-  <div class="film-bars" aria-hidden="true"></div>
-  <div class="scene-caption" aria-live="polite"><span id="scene-no"></span><span id="scene-name"></span></div>
-
-  <nav class="camera-hud" id="camera-hud" aria-label="Camera Viewpoints"></nav>
-
-  <div class="snow-whisper">
-    <button id="snow-switch"></button><button id="ink-theme"></button>
-    <span id="snow-hint-text">底部积雪可交互：划过拨雪溅沫 · 点击堆砌雪灯并唤来白熊与松鼠</span>
-    <button class="snow-action-btn" data-cinema aria-pressed="false" aria-keyshortcuts="V">观景漫游</button>
-    <button class="snow-action-btn" id="snow-sweep-btn">拂雪重积</button>
-  </div>
-
-
-  </div>
   <header class="masthead">
     <nav class="glass dock" id="dock">
       <a class="brand" href="#top"><img src="assets/satchel.svg" width="25" height="25" alt=""><span data-copy="name">刘恒言</span></a>
@@ -62,7 +44,7 @@
       <a href="#publications" data-copy="paper"></a><a href="#projects" data-copy="works"></a>
       <a href="#experience" data-copy="bio"></a><a href="#honors" data-copy="awards"></a>
       <a href="#contact" data-copy="write"></a>
-      <button id="theme-switch"></button><button data-cinema aria-keyshortcuts="V"></button>
+      <button id="theme-switch"></button><a href="ink.html" data-ink-link aria-keyshortcuts="V">观景漫游</a>
     </nav>
   </header>
   <main>
@@ -247,7 +229,7 @@
           <button id="copy-email-row" data-copy="copy"></button>
           <a href="https://github.com/lawhayee-bit" target="_blank" rel="noopener">GitHub ↗</a>
           <button id="btn-print" data-copy="print"></button>
-          <button data-cinema aria-keyshortcuts="V"></button>
+          <a href="ink.html" data-ink-link aria-keyshortcuts="V">观景漫游</a>
         </div>
       </div>
       <a href="#top" class="return" data-copy="back"></a>
@@ -283,7 +265,7 @@
   </dialog>
   <div class="toast-notice" id="toast-notice" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=eece9b32d5"></script>
-  <script src="app.js?v=787194c657"></script>
+  <script src="data.js?v=96cdf37a81"></script>
+  <script src="app.js?v=769476eb43"></script>
 </body>
 </html>

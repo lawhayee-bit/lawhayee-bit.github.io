@@ -68,7 +68,7 @@ img,svg {display:block;max-width:100%}
 .menu>* {padding:8px 14px;border-radius:14px;font-size:14px;text-align:left}
 .menu>*:hover {background:var(--rule-hairline)}
 #theme-switch {border-top:1px solid var(--rule-hairline)}
-.menu [data-cinema]::after {content:"V";float:right;font:12px/2 var(--font-mono)}
+.menu [data-ink-link]::after {content:"V";float:right;font:12px/2 var(--font-mono)}
 
 /* The first shot holds briefly while ordinary page scrolling finds the student. */
 #top {--screen:max(100svh,590px,46vw);height:calc(var(--screen) + 65svh)}
@@ -219,173 +219,6 @@ summary::after {content:"+";float:right;font-size:22px;line-height:1}
 .links {margin:36px auto 0;justify-content:center;gap:12px 24px}
 .return {display:inline-block;margin-top:100px;font-size:15px}
 .colophon {padding:24px 6%;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:12px;background:var(--rose);color:var(--ink-secondary)}
-/* Full-Viewport Living 3D Chinese Sumi-Ink World Canvas (Background & Midground) */
-#world-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 1;
-  pointer-events: none;
-}
-
-/* True Foreground Accumulated Snowdrift, Lanterns & Wildlife Layer */
-#fg-snow-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 5;
-  pointer-events: none;
-}
-
-/* Foreground Interactive Snowdrift & Wildlife Hit Layer (Bottom + Pine Edges) */
-#snow-hit-zone {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 60px;
-  touch-action: none;
-  z-index: 6;
-  cursor: pointer;
-  background: transparent;
-}
-
-/* Xuan Paper Fiber Grain Overlay */
-.xuan-texture {
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background-size: 190px 190px;
-  opacity: 0.075;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
-}
-
-main, header, footer {
-  position: relative;
-  z-index: 4;
-}
-
-/* Top Reading Progress Hairline */
-.reading-line {
-  position: fixed;
-  top: 0;
-  left: 0;
-  height: 2px;
-  width: 0%;
-  background: linear-gradient(90deg, var(--accent-cinnabar), var(--accent-bronze));
-  z-index: 1000;
-  transition: width 0.1s linear;
-}
-
-/* Floating Camera Director HUD (视角机位转换器 — Sea of Memory style) */
-.camera-hud {
-  position: fixed;
-  right: 22px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 850;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-}
-
-.cam-node {
-  background: none;
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink-muted);
-  font-family: var(--font-serif);
-  font-size: 0.74rem;
-  letter-spacing: 0.1em;
-  padding: 3px 0;
-  transition: color 0.3s ease, transform 0.3s ease;
-}
-
-.cam-node-label {
-  opacity: 0;
-  transform: translateX(6px);
-  transition: opacity 0.28s ease, transform 0.28s ease;
-  background: var(--nav-bg);
-  backdrop-filter: blur(8px);
-  padding: 2px 8px;
-  border: 1px solid var(--rule-hairline);
-  white-space: nowrap;
-}
-
-.cam-node:is(:hover,:focus-visible) .cam-node-label {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-.cam-node-dot {
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--ink-muted);
-  transform: rotate(45deg);
-  transition: all 0.3s ease;
-  background: transparent;
-}
-
-.cam-node.active {
-  color: var(--ink-primary);
-}
-
-.cam-node.active .cam-node-dot {
-  background: var(--accent-cinnabar);
-  border-color: var(--accent-cinnabar);
-  transform: rotate(45deg) scale(1.3);
-}
-
-/* Interactive Snowbank Status Whisper Bar (Subtle Floating Caption) */
-.snow-whisper {
-  position: fixed;
-  right: 24px;
-  bottom: 10px;
-  z-index: 860;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.69rem;
-  letter-spacing: 0.07em;
-  color: var(--ink-secondary);
-  background: var(--nav-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  padding: 3px 11px;
-  border: 1px solid var(--rule-hairline);
-  pointer-events: auto;
-  opacity: 0.82;
-  transition: opacity 0.25s ease;
-}
-
-.snow-whisper:hover {
-  opacity: 1;
-}
-
-.snow-action-btn {
-  background: none;
-  border: none;
-  border-left: 1px solid var(--rule-hairline);
-  padding-left: 12px;
-  color: var(--accent-bronze);
-  font-family: var(--font-serif);
-  font-size: 0.73rem;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-
-.snow-action-btn:hover {
-  color: var(--ink-primary);
-}
-
 /* Modal */
 .modal-backdrop {
   position: fixed;
@@ -539,54 +372,6 @@ main, header, footer {
   transform: translateY(0);
 }
 
-/* Camera rail and the two edges of the film gate */
-.vignette { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse 75% 80% at 50% 46%, transparent 45%, #00091596 100%) }
-[data-theme=light] .vignette { opacity: .34 }
-.camera-hud { --step: clamp(32px,5.4vh,56px); gap: 0; width: 36px; right: 1.35vw }
-.camera-hud::before,.camera-hud::after {
-  position: absolute; content: ""; right: 17.5px; inset-block: calc(var(--step) / 2);
-  width: 1px; background: var(--rim, #9aafa870); pointer-events: none;
-}
-.camera-hud::after { background: var(--accent-bronze); transform-origin: top; transform: scaleY(var(--progress,0)); transition: transform .22s linear }
-.cam-node { position: relative; z-index: 1; width: 36px; height: var(--step); justify-content: center }
-.cam-node-dot { background: var(--bg-ground); box-shadow: 0 0 0 3px var(--bg-ground) }
-.cam-node.active .cam-node-dot { box-shadow: 0 0 0 3px var(--bg-ground), 0 0 0 4px var(--accent-bronze), 0 0 13px #f16e39 }
-.cam-node-label { position: absolute; right: 38px; pointer-events: none; color: var(--ink-primary); padding: 6px 12px }
-.scene-caption {
-  position: fixed; z-index: 860; left: 3vw; top: calc(var(--gate) / 2); transform: translateY(-50%);
-  color: #ead5af; display: flex; align-items: center; gap: 16px; opacity: 0; pointer-events: none;
-  transition: opacity .45s; letter-spacing: .18em; font-size: .8rem;
-}
-#scene-no { font: 11px var(--font-mono); letter-spacing: .15em }
-#scene-name { border-left: 1px solid #dfb37b80; padding-left: 14px; line-height: 1.15 }
-body { --gate: clamp(46px,6.6svh,76px) }
-.film-bars::before,.film-bars::after {
-  content: ""; position: fixed; left: 0; right: 0; height: var(--gate); z-index: 810; pointer-events: none;
-  background: #040506; transform: translateY(-102%); transition: transform .95s cubic-bezier(.58,0,.12,1)
-}
-.film-bars::before { top: 0 }
-.film-bars::after { bottom: 0; transform: translateY(102%) }
-.cinema .film-bars::before,.cinema .film-bars::after { transform: translateY(0) }
-main,.colophon,.masthead,.reading-line { transition: opacity .65s ease, visibility .65s }
-.cinema :is(main,.colophon,.masthead,.reading-line) { opacity: 0; visibility: hidden; pointer-events: none }
-.cinema .scene-caption { opacity: 1; transition-delay: .44s }
-.cinema .snow-whisper {
-  border: 0; background: none; color: #eee1cc; height: var(--gate); bottom: 0; opacity: 1;
-  backdrop-filter: none; -webkit-backdrop-filter: none; --accent-bronze: #efd0a0; --rule-hairline: #eadbb640;
-}
-.cinema .snow-whisper .cinnabar-seal { display: none }
-.cinema #snow-hit-zone { bottom: var(--gate) }
-.cinema #fg-snow-canvas { transform: translateY(calc(-1 * var(--gate))) }
-#fg-snow-canvas,#snow-hit-zone { transition: transform .95s cubic-bezier(.58,0,.12,1), bottom .95s cubic-bezier(.58,0,.12,1) }
-@media (hover:hover) and (pointer:fine) {
-  #ink-cursor { position: fixed; top: -3px; left: -3px; z-index: 990; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-bronze); box-shadow: 0 0 11px 2px var(--accent-bronze); pointer-events: none; opacity: 0; transition: opacity .28s }
-  #ink-cursor.show { opacity: .74 }
-  #ink-cursor::before,#ink-cursor::after { content: ""; position: absolute; inset: -14px; border: 1px solid var(--accent-bronze); border-radius: 50%; transform: scale(.24); opacity: 0; transition: transform .45s, opacity .4s }
-  #ink-cursor.hot::before { transform: scale(1); opacity: .85 }
-  #ink-cursor.hot::after { animation: ripple 1.9s infinite ease-out }
-}
-@keyframes ripple { from { transform: scale(.62); opacity: .85 } to { transform: scale(1.85); opacity: 0 } }
-
 .modal-sheet,.plate-viewport { scrollbar-width: thin; scrollbar-color: var(--accent-bronze) transparent; overscroll-behavior: contain }
 .modal-sheet { overflow-wrap: anywhere }
 .modal-header-bar { position: sticky; top: -2px; z-index: 2; background: var(--modal-bg); gap: 12px; padding: 12px 0 }
@@ -601,13 +386,6 @@ main,.colophon,.masthead,.reading-line { transition: opacity .65s ease, visibili
 #plate-zoom img { display: block; width: 100%; max-height: 74svh; object-fit: contain }
 #plate-zoom[aria-pressed=true] { width: max(175%,1100px); cursor: zoom-out }
 #plate-zoom[aria-pressed=true] img { max-height: none }
-.reading-line { width: 100%; transform: scaleX(0); transform-origin: left }
-.wash-veil { position: fixed; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none }
-#fg-snow-canvas, #world-canvas, .wash-veil { height: 100dvh }
-#winter {visibility:hidden;opacity:0;transition:opacity .6s,visibility .6s}
-.cinema #winter {visibility:visible;opacity:1}
-.cinema .snow-whisper button {color:#eee1cc;font-size:13px;padding:4px 8px}
-.cinema .snow-whisper button:hover {color:white;text-decoration:underline}
 .modal-sheet {border-radius:22px}
 .modal-figures-grid {display:grid;gap:22px}
 .modal-figure-card img {max-height:260px;object-fit:contain;background:#e6dfd1}
@@ -665,8 +443,6 @@ main,.colophon,.masthead,.reading-line { transition: opacity .65s ease, visibili
   .modal-backdrop {padding:9px}
   .modal-sheet {padding:14px 20px 26px;max-height:92svh}
   .modal-kicker {letter-spacing:0}
-  .cinema .snow-whisper {left:0;right:0;justify-content:center;gap:3px}
-  #snow-hint-text {position:absolute;bottom:calc(100% + 8px);padding:5px 10px;background:#071018b8;border-radius:16px}
 }
 @media(max-width:360px) {
   .tabs a {padding:0 8px}
@@ -683,7 +459,6 @@ main,.colophon,.masthead,.reading-line { transition: opacity .65s ease, visibili
   #clue {padding:4px 12px;font-size:12px}
   #street-scroll {top:27%}
   #panorama {width:max(100%,145svh)}
-  .snow-whisper #snow-hint-text {display:none}
 }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after {scroll-behavior:auto!important;animation:none!important;transition:none!important}
@@ -692,7 +467,7 @@ main,.colophon,.masthead,.reading-line { transition: opacity .65s ease, visibili
 }
 @media print {
   body {color:#111;background:white;font-size:11pt;--ink-primary:#111;--ink-secondary:#222;--ink-muted:#555;--accent-bronze:#333}
-  #top,#winter,.masthead,.down,#window,.lab-page,.trade,#archive-filters,.links,.return,.modal-backdrop,.toast-notice,#certs-grid,.paper-thumb-card,.manuscript-links {display:none}
+  #top,.masthead,.down,#window,.lab-page,.trade,#archive-filters,.links,.return,.modal-backdrop,.toast-notice,#certs-grid,.paper-thumb-card,.manuscript-links {display:none}
   .page,.measure,.page .measure {width:100%}
   .page,.intro,#contact,.record,.manuscript-card {padding:12pt 0}
   #about,#contact,#publications,.colophon {background:white}
@@ -705,7 +480,7 @@ main,.colophon,.masthead,.reading-line { transition: opacity .65s ease, visibili
 }
 
 /* Display type, with local character subsets and no external font requests. */
-@font-face{font-family:Reel;src:url(assets/type/titles.woff) format("woff");font-display:swap;font-weight:400}
+@font-face{font-family:Reel;src:url(assets/type/titles.woff?v=63eeccc53a) format("woff");font-display:swap;font-weight:400}
 @font-face{font-family:Instrument;src:url(assets/type/ins.ttf) format("truetype");font-display:swap}
 @font-face{font-family:Instrument;font-style:italic;src:url(assets/type/ita.ttf) format("truetype");font-display:swap}
 :root {

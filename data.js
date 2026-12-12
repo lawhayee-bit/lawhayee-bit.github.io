@@ -93,6 +93,23 @@ window.PORTFOLIO_DATA = {
       hint: "底部积雪可拨雪燃灯唤白熊松鼠 · 点触湖心亭可举杯对酌 · 点击湖面可唤扁舟并荡水纹",
       sweep: "拂雪重积"
     },
+    hero: {
+      folio: "SHANGHAI   /   INFORMATION ENGINEERING",
+      nameCn: "刘恒言", nameEn: "Hengyan Liu",
+      epigraph: "雪落在山上，也落在那条刚刚有人走过的路上。等到天明，我们说，这里从没有人来过。",
+      prose: "我在上海大学中欧工程技术学院读信息工程。做推荐系统，研究市场的波动，也写过一个很小的程序，替两台电脑核对彼此的记忆。",
+      ctaPrimary: "翻阅作品", ctaSecondary: "论文与专利",
+      figures: [
+        {num:"3.67",unit:" / 4.0",cap:"学业绩点 · 均分 89.53"},
+        {num:"4",unit:" / 149",cap:"推免综合排名"},
+        {num:"+12",unit:"%",cap:"Dalian Logic · 离线 Recall@20"},
+        {num:"2,513",unit:" 日",cap:"一作论文 · 样本外交易日"}
+      ],
+      paragraphs: [
+        "画一场雪，画家可以在纸上留白。轮到我面对一张表格，空白却成了一件颇为棘手的事。一个人没有点开一件商品。他看了，不喜欢，还是那件商品压根儿就没能出现在他的屏幕上？",
+        "在 Dalian Logic 做推荐算法实习时，我学着沿一串点击向后推算。可每当我把这串数字从头读起，那个没有留下记录的人，又回到了我的问题里。"
+      ]
+    },
     story: {
       name: "刘恒言",
       street: "街上",
@@ -103,14 +120,14 @@ window.PORTFOLIO_DATA = {
       paper: "论文与专利",
       awards: "获奖记录",
       write: "写信",
-      question: "人群里，有人在猜<br>你下一次会点什么。",
-      clue: "找找看，谁在猜？",
+      question: "电影还没开场。<br>你先看见了谁？",
+      clue: "在街上找找我",
       touch: "左右滑动，点一点路人",
-      answer: "是我，刘恒言。<br>刚才，谁在选择谁？",
+      answer: "背黄书包的那个，<br>是我，刘恒言。",
       read: "接着读 ↓",
       hint: "他停在了电影院门口。",
       credit: "刘恒言　上海大学 · 信息工程",
-      intro: "黄书包是我挑的。",
+      intro: "再看一眼这条街。",
       desk: "上海，傍晚。点点桌上的东西。",
       topics: "四个实验的技术说明",
       tomorrow: "把明天还给明天。",
@@ -123,7 +140,7 @@ window.PORTFOLIO_DATA = {
       edu: "教育",
       details: "课程、语言与课外生活",
       end: "散场以后。",
-      letter: "灯亮了。刚才还在同一个银幕前的人，转眼又各自汇入街上的人流。你最先看见的是谁？如果愿意，写信告诉我。",
+      letter: "电影散了，街上又有了人。倘若你还记得开场前一闪而过的某个人，写信告诉我。也许我们看的，恰好是两部不同的电影。",
       copy: "复制邮箱",
       print: "打印履历",
       back: "↑ 回到街上",
@@ -136,8 +153,8 @@ window.PORTFOLIO_DATA = {
       title: "在技术的内部理解技术，在模型的边界保持清醒",
       lead: "技术从来不是悬浮于真空中的中立工具，它是我们时代最深层的语法结构。",
       paragraphs: [
-        "我请你自由地选一个人。可这条街上，谁能入画，谁站在中央，谁恰好借到电影院门楣上那一排灯的光，早在你来以前，我就替你决定了。",
-        "在 Dalian Logic 做推荐算法实习时，我学着预测一个人下一次会点开什么。我们把一次点击记作偏好。我想追问的是，那些从来没有机会出场的东西，一个人该怎样表达对它们的喜欢？"
+        "你也许先看见了那条狗。它走得那么急，牵绳的人几乎要被它拽出画面。可当我请你找我，镜头便悄悄向黄书包推近了一点。",
+        "我在 Dalian Logic 做推荐算法实习，学着从一串点击里辨认一个人的偏好。现在，倘若我把你刚才的选择也记下来，那里面有多少是你的兴趣，又有多少，是我调度这个镜头的结果？"
       ],
       coordinates: [
         { roman: "i.", title: "序列推荐与算法景观", desc: "大规模用户交互序列建模、PyTorch OneRec 会话级生成式架构、偏好对齐与解码效率机制。" },
@@ -179,6 +196,7 @@ window.PORTFOLIO_DATA = {
           id: "wavelet",
           tab: "波动",
           title: "如果只能看到今天",
+          inkCaption: "三个时间尺度上的模拟信号，会怎样回应同一次冲击？实测结果见下一章的论文。",
           caption: "改变冲击强度，对照三个时间尺度上的模拟信号。下方雨夜编辑室可以查阅论文实测结果。",
           sliderLabel: "冲击强度",
           min: 10, max: 100, val: 65, unit: "%"
@@ -195,6 +213,7 @@ window.PORTFOLIO_DATA = {
           id: "dsp",
           tab: "声音",
           title: "一段声音，什么时候变得陌生？",
+          inkCaption: "试听合成音，再调整滑块。截止频率越低，留下的高频成分越少。",
           caption: "试听合成音，再转动旋钮。截止频率越低，留下的高频成分越少。课程实验用 8 kHz 采样、16 位单声道，通带边缘为 1,200 Hz。",
           sliderLabel: "低通截止频率",
           min: 600, max: 3200, val: 1200, unit: " Hz"
@@ -378,7 +397,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
     experience: {
       numeral: "Chapter IV.",
       title: "行迹与习得：工业现场与学院传统",
-      lead: "在亿级流量的工业算法现场检验理论的边界，在中欧学院的跨文化课堂里锤炼基础。",
+      lead: "从课堂到实习，沿着两条线索重读那些年。一次点击如何被记录，一条指令又怎样抵达。",
       workTitle: "INDUSTRIAL PRAXIS · 工业界实践",
       eduTitle: "ACADEMIA & COMMUNITY · 学院训练与公共生活",
       work: [
@@ -477,6 +496,23 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       hint: "Drag snow to plow · Click snow for lanterns & bears · Click pavilion to toast · Click lake to guide skiff",
       sweep: "Sweep Snow"
     },
+    hero: {
+      folio: "SHANGHAI   /   INFORMATION ENGINEERING",
+      nameCn: "Hengyan Liu", nameEn: "刘恒言",
+      epigraph: "Snow falls on the mountain and on the path someone has just taken. By morning we say that no one has ever been here.",
+      prose: "I study Information Engineering at Shanghai University’s Sino-European School of Technology. I work on recommendations and market volatility. I also wrote a small program to compare what two computers remember.",
+      ctaPrimary: "Explore the works", ctaSecondary: "Paper and patent",
+      figures: [
+        {num:"3.67",unit:" / 4.0",cap:"GPA · Average 89.53"},
+        {num:"4",unit:" / 149",cap:"Graduate recommendation rank"},
+        {num:"+12",unit:"%",cap:"Dalian Logic · Offline Recall@20"},
+        {num:"2,513",unit:" days",cap:"Out-of-sample trading days"}
+      ],
+      paragraphs: [
+        "A painter can leave the paper bare to give us snow. A blank in a table is harder to read. Someone never clicked on an item. Did they see it and pass it by, or did it never reach their screen?",
+        "At Dalian Logic I learned to predict the next click in a sequence. Reading the sequence back, I kept wondering about the person who left no trace."
+      ]
+    },
     story: {
       name: "Hengyan Liu",
       street: "Street",
@@ -487,14 +523,14 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       paper: "Paper & patent",
       awards: "Awards",
       write: "Contact",
-      question: "One of us is trying to predict<br><em>what you’ll click next.</em>",
-      clue: "Find the one making predictions",
+      question: "Before the lights go down,<br><em>who caught your eye?</em>",
+      clue: "Find me in the crowd",
       touch: "Swipe the street and tap a passerby",
-      answer: "It’s me, Hengyan Liu.<br><em>Who chose whom?</em>",
+      answer: "The yellow backpack?<br><em>That’s me, Hengyan Liu.</em>",
       read: "Read on ↓",
       hint: "He stopped outside the cinema.",
       credit: "Hengyan Liu　Information Engineering, Shanghai University",
-      intro: "I chose the yellow bag.",
+      intro: "Look at the street again.",
       desk: "Shanghai at dusk. Pick something on the desk.",
       topics: "Technical notes on the four experiments",
       tomorrow: "Leave tomorrow out of it.",
@@ -507,7 +543,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       edu: "Education",
       details: "Courses, languages & life outside class",
       end: "After the credits.",
-      letter: "The lights come up. For a moment we shared a screen. Now we are strangers in the street again. Who caught your eye first?",
+      letter: "The crowd spills back into the street. If you still remember someone you glimpsed before the film began, write and tell me. Perhaps we saw two different films.",
       copy: "Copy email",
       print: "Print CV",
       back: "↑ Back to the street",
@@ -520,8 +556,8 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       title: "Understanding Technology from Within, Staying Lucid at the Edge of Models",
       lead: "Technology is never a neutral instrument suspended in a vacuum; it is the deep syntax of our contemporary condition.",
       paragraphs: [
-        "I asked you to pick someone. But long before you arrived, I had decided who would be in the frame, who would stand in the middle, who would catch the light from the cinema.",
-        "At Dalian Logic, I worked on predicting the next item someone would click. We record a click as a preference. How do you register a liking for something you were never shown?"
+        "Perhaps you noticed the dog first, pulling so hard that its owner nearly walks out of the frame. Then I asked you to find me, and the camera edged closer to the yellow bag.",
+        "At Dalian Logic, I tried to read people’s preferences in a sequence of clicks. If I recorded your choice just now, how much would it tell me about you, and how much about where I put the camera?"
       ],
       coordinates: [
         { roman: "i.", title: "Generative Sequential Recommendation", desc: "Large-scale user interaction sequences, PyTorch OneRec session-wise generation, preference alignment, and decoding efficiency." },
@@ -563,6 +599,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
           id: "wavelet",
           tab: "Volatility",
           title: "What could we know that day?",
+          inkCaption: "Compare a simulated shock across three scales. The next chapter gives the published results.",
           caption: "Change the shock in three illustrative bands. The newsroom below gives the published measurements.",
           sliderLabel: "Shock strength",
           min: 10, max: 100, val: 65, unit: "%"
@@ -579,6 +616,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
           id: "dsp",
           tab: "Speech",
           title: "When does a sound become unfamiliar?",
+          inkCaption: "Play a synthetic tone and adjust the slider to hear high frequencies fade.",
           caption: "Play a synthetic tone, then turn the dial. The original study used 8 kHz, 16-bit mono audio and a 1,200 Hz passband edge.",
           sliderLabel: "Low-pass cutoff",
           min: 600, max: 3200, val: 1200, unit: " Hz"
@@ -835,5 +873,59 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       colophonLeft: "© MMXXVI Hengyan Liu (刘恒言) · Snow & Sakura Sumi-Ink Scroll",
       colophonRight: "Public-Domain Ink Plates: Fan Kuan · Ma Yuan · Huizong · Hiroshige (Wikimedia / MET CC0)"
     }
+  }
+};
+
+// Each point is a position on the original panorama, followed by its bilingual subtitle.
+window.PORTFOLIO_DATA.films = {
+  chia: {
+    title:["雨停以前","Before the Rain Stops"],
+    sub:["上海十六区 · 795 份问卷","Shanghai · 795 questionnaires"],
+    opening:["一把伞下，两个人，一包小酥肉。问卷上写着「购买人数」，我忽然不知道该填几。","Two people under one umbrella share a bag of fried pork. How many buyers should the questionnaire count?"],
+    points:[
+      [27,46,"伞下","Umbrella","买的人，吃的人，和陪着吃的人。轮到我们说「消费者」的时候，他们常常合成了一个人。","The one who pays, the one who eats, the one who keeps them company. We give them a single name, the consumer."],
+      [49,52,"油锅","Wok","锅里哗的一声。评论区里，这声音有时被写成了两个字，解压。我们把这个词放回它前后的句子里去读。","Oil crackles. Reviewers sometimes call that sound a relief. We went back to read the sentences around that word."],
+      [73,47,"问卷","Survey","上海十六个区，795 份有效问卷。把购买的场合也问进去，同一种口味，才渐渐显出不同的来由。","Across 16 districts we collected 795 valid responses. Asking when people bought the snack made a single preference look less uniform."]
+    ]
+  },
+  mcm: {
+    title:["月球上的等候","Waiting on the Moon"],
+    sub:["美赛 B 题 · 一亿吨物资","MCM B · 100 million tonnes"],
+    opening:["在电影里，从地球到月球，剪掉中间的一段，便到了。我们的题目恰好落在被剪掉的那一段里。","A single cut takes us from Earth to the Moon. The assignment begins in the time that the cut leaves out."],
+    points:[
+      [17,29,"电梯","Lift","电梯有运力的上限。把更多货物交给它的时候，也就把越来越多的年月，写进了这张货单。","An elevator can lift only so much each year. Giving it more cargo writes more years into the manifest."],
+      [51,65,"宇航员","Crew","方案里有一个小数，212.8 年。把它念成两百一十二年零十个月，眼前这个等货的人，便突然有了子孙。","The estimate reads 212.8 years. Say it aloud and suddenly the person waiting for the shipment has descendants."],
+      [83,31,"火箭","Rocket","银幕上那团火，最容易使人相信出发。我们把故障写进模型，模拟了三百次，再去看那些迟迟未到的货。","The flame makes departure look inevitable. We ran 300 simulations with disruptions and looked at the deliveries that arrived late."]
+    ]
+  },
+  sync: {
+    title:["昨夜的两个版本","Two Versions of Last Night"],
+    sub:["UNIX · 文件同步","UNIX · File synchronisation"],
+    opening:["一份稿子在两台电脑上过了夜。今天早晨，「最后一稿」有了两份。","A manuscript spent the night on two computers. By morning there were two final drafts."],
+    points:[
+      [23,43,"左屏","Left","左边这份删掉了末句。一个句号，给故事留下了一个颇为干脆的结局。","In the left copy the last line has gone. A full stop gives the story a decisive ending."],
+      [49,69,"日志","Log","日志里还留着它们上次相同的时刻。回到那一刻，才看得出，原来两个人都改过。","The log remembers when the copies last agreed. Only by going back can we tell that both writers made changes."],
+      [79,44,"右屏","Right","右边这份晚了两分钟，它把末句改成了问句。倘若我们让时间戳作主，那个句号就再也找不回来了。","Two minutes later the other writer made it a question. If the clock decides, we lose the full stop."]
+    ]
+  },
+  canteen: {
+    title:["午饭以后","After Lunch"],
+    sub:["智慧食堂 · 终端设计","A campus canteen · AIoT"],
+    opening:["人走了。摄影机再多停留一分钟，食堂便从吃饭的地方，变成了一个可以称量的现场。","Everyone leaves. If the camera stays another minute, the dining hall becomes a place where everything can be weighed."],
+    points:[
+      [15,41,"灶台","Kitchen","明天该煮几锅饭？雨天、假期、课程表，原来都在参与今天的午饭。我们试着按时段预测备餐量。","How many pots tomorrow? Rain, holidays and class schedules all have a seat at lunch. We forecast demand by time slot."],
+      [52,70,"餐盘","Tray","一碗饭剩下一半。镜头可以辨认米饭，却无从知道，刚才坐在这里的人，是吃饱了，还是赶着去上课。","A camera can identify the rice. It cannot tell whether the student was full or running late for class."],
+      [87,49,"回收台","Scale","于是我们把镜头对准餐盘。称重、辨认品类，到这里便可以停下了。这份设计不需要知道你是谁。","We pointed the camera at the tray. Weight and food type were enough for the design. A name would add nothing."]
+    ]
+  },
+  voice: {
+    title:["听筒那一端","At the Other End"],
+    sub:["MATLAB · 语音滤波与变声","MATLAB · Voice filtering"],
+    opening:["电话里只传来一声「喂」。名字还没报出来，我们已经认出了那个人。","A voice says hello. Before we hear a name, we already know who it is."],
+    points:[
+      [22,44,"话筒","Mic","声音进了话筒。我们以 8 kHz 采样，一秒钟，便有了八千个可以逐一改写的数。","We sampled the sound at 8 kHz. A second became eight thousand numbers, each open to change."],
+      [49,43,"磁带","Tape","把这句话放慢一点，音调低了下去。字还是那几个字，开口的人却好像换了一个。","Slow the phrase down and the pitch falls. Every word survives. The speaker seems to have changed."],
+      [74,55,"波形","Wave","再一点点滤去高频。到哪一刻，你还听得懂那句话，却已经听不出是谁在说？","Take the upper frequencies away, little by little. When can you still understand the words but no longer recognise the speaker?"]
+    ]
   }
 };

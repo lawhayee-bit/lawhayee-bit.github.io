@@ -60,7 +60,7 @@ verify_release() {
     curl --fail --silent --show-error --max-time 25 "$url/$path?rev=$commit" -o "$tmp/live" || return 1
     git show "$commit:$path" > "$tmp/expected" || return 1
     cmp -s "$tmp/expected" "$tmp/live" || return 1
-  done < <(git ls-files index.html styles.css app.js data.js assets)
+  done < <(git ls-files index.html ink.html styles.css ink.css app.js data.js assets)
   curl --fail --silent --show-error --max-time 25 "$url/?rev=$commit" -o "$tmp/live" || return 1
   git show "$commit:index.html" > "$tmp/expected"
   cmp -s "$tmp/expected" "$tmp/live"

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark" data-edition="ink">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>刘恒言 · Hengyan Liu — 霁雪水墨长卷 | Sumi-Ink Winter Monograph</title>
+  <meta name="description" content="刘恒言 (Hengyan Liu) — 上海大学中欧工程技术学院信息工程。生成式序列推荐、因果多尺度金融风险学习与系统工程实践档案。" />
+  <meta property="og:title" content="刘恒言 · Hengyan Liu — Sumi-Ink Winter Monograph" />
+  <meta property="og:description" content="刘恒言的水墨长卷，收录论文、工程作品、实习与学习经历。" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preload" as="font" type="font/woff" href="assets/type/titles.woff?v=63eeccc53a" crossorigin />
+  <link rel="stylesheet" href="ink.css?v=fafc0e4bfd" />
+  <link rel="stylesheet" href="assets/films/screen.css?v=d2558bdc29" />
+</head>
+<body>
+  <div class="reading-line" id="reading-line"></div>
+
+  <!-- Background 3D Chinese Sumi-Ink Mountains, Mist, Grove & Falling Snow (Behind Essay Sheets) -->
+  <canvas id="world-canvas" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="xuan-texture" aria-hidden="true"></div>
+
+  <!-- True Foreground Physical Accumulated Snowbank, Lanterns, Polar Bears & Squirrel (In Front of Sheets!) -->
+  <canvas id="fg-snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- Interactive Bottom Snowbank Touch/Drag/Click Hit Zone -->
+  <div id="snow-hit-zone" title="在积雪中划动拨雪，或点击堆起雪灯唤来北极熊与松鼠"></div>
+
+  <div id="ink-cursor" aria-hidden="true"></div>
+  <div class="film-bars" aria-hidden="true"></div>
+  <div class="scene-caption" aria-live="polite"><span id="scene-no"></span><span id="scene-name"></span></div>
+
+  <!-- Floating Camera Viewpoint Director HUD (视角机位转换) -->
+  <nav class="camera-hud" id="camera-hud" aria-label="Camera Viewpoints"></nav>
+
+  <!-- Bottom Snowbank Interactive Status Bar -->
+  <div class="snow-whisper">
+    <span class="cinnabar-seal seal-solid" aria-hidden="true">霁雪</span>
+    <span id="snow-hint-text">底部积雪可交互：划过拨雪溅沫 · 点击堆砌雪灯并唤来白熊与松鼠</span>
+    <button class="snow-action-btn" data-cinema aria-pressed="false" aria-keyshortcuts="V">只看风景</button>
+    <button class="snow-action-btn" id="snow-sweep-btn">拂雪重积</button>
+  </div>
+
+  <!-- Editorial Masthead -->
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a href="index.html" class="signature" id="street-back">
+        <span class="cinnabar-seal" aria-hidden="true">恒言</span>
+        <span class="signature-cn" id="street-label">返回街景</span>
+
+      </a>
+
+      <ul class="nav-index" id="nav-index">
+        <li><a href="#about" data-nav="about">命题</a></li>
+        <li><a href="#publications" data-nav="publications">著述</a></li>
+        <li><a href="#projects" data-nav="projects">档案</a></li>
+        <li><a href="#experience" data-nav="experience">行迹</a></li>
+        <li><a href="#honors" data-nav="honors">回响</a></li>
+        <li><a href="#contact" data-nav="contact">通信</a></li>
+      </ul>
+
+      <div class="masthead-controls">
+        <button class="text-control" data-cinema aria-pressed="false" aria-keyshortcuts="V">只看风景</button>
+        <button class="text-control" id="snow-switch" title="切换雪樱天象：雪樱同舞 / 风雪 / 满庭落樱">雪樱</button>
+        <span class="control-sep">/</span>
+        <button class="text-control" id="theme-switch" title="切换玄墨夜雪与宣纸水墨">宣纸</button>
+        <span class="control-sep">/</span>
+        <button class="text-control" id="lang-switch" title="中英切换">EN</button>
+        <span class="control-sep">/</span>
+        <a href="https://github.com/lawhayee-bit" target="_blank" rel="noopener noreferrer" class="text-control">GitHub ↗</a>
+        <button class="text-control mobile-toggle" id="mobile-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-index">目录</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Camera I: High Ink Overlook (Hero Floating Left, Right Opens to 3D Ink Mountains, Moon, Pines & Bears) -->
+    <section class="hero" data-cam-idx="0">
+      <div class="container">
+        <div class="hero-floating-essay snow-ledge" data-snow-card>
+          <div class="snow-ledge-bar"></div>
+          <div class="hero-folio">
+            <span id="hero-folio"></span>
+          </div>
+
+          <div class="hero-name-row">
+            <h1 class="hero-title-cn" id="hero-name-cn">刘恒言</h1>
+            <span class="cinnabar-seal" title="格物致知" aria-hidden="true">格物</span>
+          </div>
+          <div class="hero-title-en" id="hero-name-en">Hengyan Liu</div>
+
+          <blockquote class="hero-epigraph" id="hero-epigraph"></blockquote>
+          <p class="hero-prose" id="hero-prose"></p>
+
+          <div class="hero-actions">
+            <a href="#projects" class="editorial-btn">
+              <span id="hero-cta-primary">披阅作品档案</span>
+              <span>→</span>
+            </a>
+            <a href="#publications" class="editorial-link" id="hero-cta-secondary">学术著述与专利</a>
+          </div>
+
+          <div class="hero-figures" id="hero-figures"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Camera II: Pine Canopy & Squirrel Close-Up -->
+    <section id="about" class="chapter reveal" data-cam-idx="1">
+      <div class="container">
+        <div class="chapter-sheet snow-ledge" data-snow-card>
+          <div class="snow-ledge-bar"></div>
+          <div class="shot-signature" data-shot-tag="1">CAMERA II · PINE CANOPY & SQUIRREL</div>
+          <div class="chapter-head">
+            <div class="chapter-numeral">
+              <span id="about-num">Chapter I.</span>
+              <span class="cinnabar-seal" aria-hidden="true">听松</span>
+            </div>
+            <div>
+              <h2 class="chapter-title" id="about-title"></h2>
+              <p class="chapter-lead" id="about-lead"></p>
+            </div>
+          </div>
+
+          <div class="essay-grid">
+            <div>
+              <div class="essay-prose" id="about-essay"></div>
+              <div class="coordinates-list" id="about-coords"></div>
+            </div>
+
+            <aside class="ledger-box">
+              <div>
+                <div class="ledger-section-label" id="ledger-course-lbl"></div>
+                <p class="ledger-note" id="ledger-course-note"></p>
+                <div class="score-ledger" id="score-ledger"></div>
+              </div>
+
+              <div>
+                <div class="ledger-section-label" id="ledger-lang-lbl"></div>
+                <div class="tri-lang-row" id="tri-lang-row"></div>
+              </div>
+
+              <div>
+                <div class="ledger-section-label" id="ledger-tech-lbl"></div>
+                <div class="lexicon-tags" id="tech-lexicon"></div>
+              </div>
+
+              <div>
+                <div class="ledger-section-label" id="ledger-life-lbl"></div>
+                <p class="ledger-note" id="ledger-life-note"></p>
+                <div class="lexicon-tags" id="life-lexicon"></div>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Interactive Discipline Visualization Laboratory (信息工程与算法方向交互实验台) -->
+          <div class="major-lab" id="major-lab">
+            <div class="lab-header">
+              <div class="ledger-section-label" style="margin:0;" id="lab-heading"></div>
+              <div class="lab-tabs" id="lab-tabs"></div>
+            </div>
+            <div class="lab-stage">
+              <canvas id="major-lab-canvas"></canvas>
+              <div class="lab-controls">
+                <h3 class="lab-title" id="lab-title"></h3>
+                <p class="lab-caption" id="lab-caption"></p>
+                <div class="lab-slider-group">
+                  <div class="lab-slider-label">
+                    <label for="lab-slider" id="lab-slider-name"></label>
+                    <span id="lab-slider-val"></span>
+                  </div>
+                  <input type="range" id="lab-slider" min="0" max="100" value="78" />
+                </div>
+                <button id="listen" class="editorial-link" hidden></button>
+                <div class="lab-metric-pill" id="lab-metric-pill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Camera III: Wavelet Mist Gorge -->
+    <section id="publications" class="chapter reveal" data-cam-idx="2">
+      <div class="container">
+        <div class="chapter-sheet snow-ledge" data-snow-card>
+          <div class="snow-ledge-bar"></div>
+          <div class="shot-signature" data-shot-tag="2">CAMERA III · WAVELET MIST GORGE</div>
+          <div class="chapter-head">
+            <div class="chapter-numeral" id="pub-num">Chapter II.</div>
+            <div>
+              <h2 class="chapter-title" id="pub-title"></h2>
+              <p class="chapter-lead" id="pub-lead"></p>
+            </div>
+          </div>
+
+          <div class="writings-stack" id="writings-stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Camera IV: Lakeside Pavilion -->
+    <section id="projects" class="chapter reveal" data-cam-idx="3">
+      <div class="container">
+        <div class="chapter-sheet snow-ledge" data-snow-card>
+          <div class="snow-ledge-bar"></div>
+          <div class="shot-signature" data-shot-tag="3">CAMERA IV · LAKESIDE PAVILION</div>
+          <div class="chapter-head">
+            <div class="chapter-numeral" id="proj-num">Chapter III.</div>
+            <div>
+              <h2 class="chapter-title" id="proj-title"></h2>
+              <p class="chapter-lead" id="proj-lead"></p>
+            </div>
+          </div>
+
+          <div class="archive-filters" id="archive-filters"></div>
+          <div class="works-gallery" id="works-gallery"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Camera V: Tracking Through the Snow-Pine Grove -->
+    <section id="experience" class="chapter reveal" data-cam-idx="4">
+      <div class="container">
+        <div class="chapter-sheet snow-ledge" data-snow-card>
+          <div class="snow-ledge-bar"></div>
+          <div class="shot-signature" data-shot-tag="4">CAMERA V · THROUGH THE PINE GROVE</div>
+          <div class="chapter-head">
+            <div class="chapter-numeral" id="exp-num">Chapter IV.</div>
+            <div>
+              <h2 class="chapter-title" id="exp-title"></h2>
+              <p class="chapter-lead" id="exp-lead"></p>
+            </div>
+          </div>
+
+          <div class="chronicle-grid">
+            <div>
+              <div class="chronicle-heading" id="work-heading"></div>
+              <div id="work-chronicle"></div>
+            </div>
+            <div>
+              <div class="chronicle-heading" id="edu-heading"></div>
+              <div id="edu-chronicle"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Camera VI: Moonlit Summit -->
+    <section id="honors" class="chapter reveal" data-cam-idx="5">
+      <div class="container">
+        <div class="chapter-sheet snow-ledge" data-snow-card>
+          <div class="snow-ledge-bar"></div>
+          <div class="shot-signature" data-shot-tag="5">CAMERA VI · MOONLIT SUMMIT</div>
+          <div class="chapter-head">
+            <div class="chapter-numeral" id="honors-num">Chapter V.</div>
+            <div>
+              <h2 class="chapter-title" id="honors-title"></h2>
+              <p class="chapter-lead" id="honors-lead"></p>
+            </div>
+          </div>
+
+          <div class="distinctions-table" id="distinctions-table"></div>
+
+          <div class="certs-strip">
+            <div class="ledger-section-label" id="certs-heading"></div>
+            <div class="certs-grid" id="certs-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Camera VII: Foreground Snowdrift & Hearth -->
+    <section id="contact" class="chapter reveal" data-cam-idx="6">
+      <div class="container">
+        <div class="chapter-sheet snow-ledge" data-snow-card>
+          <div class="snow-ledge-bar"></div>
+          <div class="shot-signature" data-shot-tag="6">CAMERA VII · FOREGROUND SNOWDRIFT</div>
+          <div class="epistle-grid">
+            <div>
+              <div class="chapter-numeral" style="margin-bottom:10px;" id="contact-num">Chapter VI.</div>
+              <h2 class="chapter-title" id="contact-title"></h2>
+              <p class="essay-prose" style="margin-bottom:26px;" id="contact-essay"></p>
+              <div style="display:flex;flex-wrap:wrap;gap:22px;align-items:center;">
+                <a href="mailto:hengyan@shu.edu.cn" class="editorial-btn" id="btn-mail-text"></a>
+                <button class="editorial-link" id="btn-print"><span id="btn-print-text"></span></button>
+              </div>
+            </div>
+
+            <div class="epistle-channels">
+              <a href="#contact" class="channel-item" id="copy-email-row">
+                <span class="channel-lbl" id="ch-email-lbl"></span>
+                <span class="channel-val">hengyan@shu.edu.cn</span>
+              </a>
+              <a href="https://github.com/lawhayee-bit" target="_blank" rel="noopener noreferrer" class="channel-item">
+                <span class="channel-lbl" id="ch-github-lbl"></span>
+                <span class="channel-val">github.com/lawhayee-bit ↗</span>
+              </a>
+              <a href="https://doi.org/10.3390/risks14060129" target="_blank" rel="noopener noreferrer" class="channel-item">
+                <span class="channel-lbl" id="ch-paper-lbl"></span>
+                <span class="channel-val">10.3390/risks14060129 ↗</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <div class="container colophon-inner">
+      <span id="colophon-left"></span>
+      <span style="font-family:var(--font-mono);font-size:0.72rem;letter-spacing:0.12em;" id="colophon-right"></span>
+    </div>
+  </footer>
+
+  <!-- Monograph Reading Sheet Modal -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-kicker">
+    <div class="modal-sheet">
+      <div class="modal-header-bar">
+        <span class="modal-kicker" id="modal-kicker">ARCHIVE DOSSIER</span>
+        <button class="modal-close-btn" id="modal-close-btn">CLOSE [ESC]</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <dialog id="plate-view" aria-labelledby="plate-title">
+    <div class="plate-toolbar"><span id="plate-title"></span><button class="modal-close-btn" id="plate-close">CLOSE [ESC]</button></div>
+    <div class="plate-viewport"><button id="plate-zoom" aria-pressed="false"><img alt="" /></button></div>
+  </dialog>
+
+  <div class="toast-notice" id="toast-notice" role="status" aria-live="polite"></div>
+
+  <script src="data.js?v=96cdf37a81"></script>
+  <script src="app.js?v=769476eb43"></script>
+</body>
+</html>

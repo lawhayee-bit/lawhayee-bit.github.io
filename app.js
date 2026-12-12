@@ -1,7 +1,9 @@
 (function () {
   const DATA = window.PORTFOLIO_DATA;
   let currentLang = localStorage.getItem("hl_lang") || "zh";
-  let currentTheme = localStorage.getItem("hl_theme") || "light";
+  const inkEdition = document.documentElement.dataset.edition === "ink";
+  const themeKey = inkEdition ? "hl_ink_theme" : "hl_theme";
+  let currentTheme = localStorage.getItem(themeKey) || (inkEdition ? "dark" : "light");
   let currentFilter = "all";
   let weatherMode = "snow_sakura"; // "snow_sakura" | "gale" | "sakura"
   let activeShotIdx = 0;
@@ -33,33 +35,31 @@
     byId("scene-no").textContent = "SCENE " + roman[activeShotIdx];
     byId("scene-name").textContent = shot.label.split(" · ")[1];
     document.querySelectorAll("[data-cinema]").forEach(btn => {
-      btn.textContent = cinema ? (zh ? "返回阅读" : "Read") : (zh ? "观景漫游" : "Cinema");
+      btn.textContent = cinema ? (zh ? "返回阅读" : "Read") : (zh ? "只看风景" : "Scenery");
       btn.setAttribute("aria-pressed", String(cinema));
     });
     updateHint();
   }
-  let winterReady=false;
   function toggleCinema() {
-    if (byId("postcard").open || byId("plate-view").open || byId("modal-backdrop").classList.contains("open")) return;
+    if (byId("plate-view").open || byId("modal-backdrop").classList.contains("open")) return;
     cinema = !cinema;
-    document.dispatchEvent(new Event("winterchange"));
-    byId("winter").inert = !cinema;
-    if(cinema && !winterReady) {initSumiInkWorld();winterReady=true;}
     document.body.classList.toggle("cinema", cinema);
     byId("nav-index").classList.remove("open");
     byId("mobile-toggle").setAttribute("aria-expanded","false");
     document.querySelectorAll("main,.colophon,.masthead").forEach(el => el.inert = cinema);
     hotspot = "";
     updateCinemaUI();
-    (cinema ? document.querySelector(".snow-whisper [data-cinema]") : byId("mobile-toggle")).focus({preventScroll:true});
-    if(!cinema) { stopJourney(); window.dispatchEvent(new Event("scroll")); }
+    document.querySelector(".snow-whisper [data-cinema]").focus({preventScroll:true});
     wakeWorld();
     wakeLab();
   }
   function setAtmosphere() {
+    if (!inkEdition) {
+      byId("theme-switch").textContent = currentTheme==="dark" ? tr("浅色阅读","Light mode") : tr("深色阅读","Dark mode");
+      return;
+    }
     const zh = currentLang === "zh";
-    byId("theme-switch").textContent = currentTheme==="dark" ? (zh?"浅色阅读":"Light mode") : (zh?"深色阅读":"Dark mode");
-    byId("ink-theme").textContent = DATA[currentLang].nav[currentTheme === "dark" ? "themeDay" : "themeNight"];
+    byId("theme-switch").textContent = DATA[currentLang].nav[currentTheme === "dark" ? "themeDay" : "themeNight"];
     const weather = {snow_sakura:["雪樱","Snow","雪樱同舞","Snow & petals"],gale:["风雪","Gale","朔风骤雪","Snowstorm"],sakura:["落樱","Sakura","满庭落樱","Falling blossoms"]}[weatherMode];
     const btn = byId("snow-switch");
     btn.textContent = weather[zh ? 0 : 1];
@@ -106,7 +106,7 @@
   const snowLanterns = [];
   const inkBlooms = [];
   const lakeRipples = [];
-
+  const cardSnowLevels = new Map();
 
   function resetSnowBank() {
     for (let i = 0; i < SNOW_COLS; i++) {
@@ -129,7 +129,7 @@
     const fgCtx = fgCanvas ? fgCanvas.getContext("2d") : bgCtx;
     let ctx = bgCtx;
     let prefersReduced = motion.matches;
-    let lastFrame = 0, frame = 0, cameraDirty = true, storm = 0, blossom = 0;
+    let lastFrame = 0, frame = 0, lastLedge = 0, cameraDirty = true, storm = 0, blossom = 0;
     const cursor = byId("ink-cursor");
     const bounds = {lake: 0, pine: 0, cherry: 0, left: 0, right: 0};
     const near = {nx: 0, ny: 0};
@@ -140,7 +140,7 @@
     const sections = [...document.querySelectorAll("[data-cam-idx]")];
     const hud = byId("camera-hud");
     wakeWorld = () => {
-      if (cinema && !frame && !document.hidden) frame = requestAnimationFrame(renderWorld);
+      if (!frame && !document.hidden) frame = requestAnimationFrame(renderWorld);
     };
 
     let W = window.innerWidth;
@@ -436,7 +436,7 @@
     }
     let lastShake = 0;
     window.addEventListener("pointermove", e => {
-      if (!cinema || e.pointerType === "touch" || prefersReduced) return;
+      if (e.pointerType === "touch" || prefersReduced) return;
       const key = pick(e);
       setHot(key);
       cursor.classList.toggle("show",key !== "ui");
@@ -461,7 +461,6 @@
       cursor.classList.remove("show"); setHot(""); pointer.nx = pointer.ny = 0;
     });
     window.addEventListener("click", e => {
-      if (!cinema) return;
       const key = pick(e);
       if (key === "ui" || key === "snow") return;
       const x=e.clientX, y=e.clientY;
@@ -483,6 +482,31 @@
       }
       wakeWorld();
     });
+    /* --- Card Ledge Snow Brush-Off --- */
+    function setupCardSnowLedges() {
+      document.querySelectorAll("[data-snow-card]").forEach((card) => {
+        if (!cardSnowLevels.has(card)) cardSnowLevels.set(card, 3.2);
+        card.addEventListener("mouseenter", () => {
+          const lvl = cardSnowLevels.get(card) || 3;
+          if (lvl <= 2.2) return;
+          cardSnowLevels.set(card, 1.4);
+          card.style.setProperty("--ledge-snow", "1.4px");
+          const rect = card.getBoundingClientRect();
+          if (rect.top > -40 && rect.top < H - 40) {
+            for (let i = 0; i < 20; i++) {
+              snowSpray.push({
+                x: rect.left + 16 + Math.random() * Math.max(40, rect.width - 32),
+                y: Math.max(10, rect.top),
+                vx: (Math.random() - 0.5) * 1.3, vy: 0.4 + Math.random() * 1.4,
+                r: 1.2 + Math.random() * 2.0, alpha: 0.85, deposits: true
+              });
+            }
+          }
+        });
+      });
+    }
+    setupCardSnowLedges();
+
     /* --- Falling Snowflakes Pool --- */
     const flakes = [];
     const counts = W < 760 ? [64, 32, 6] : [118, 60, 12];
@@ -1692,7 +1716,7 @@
     };
     function renderWorld(now) {
       frame=0;
-      if (!cinema || document.hidden) return;
+      if (document.hidden) return;
       const dt=clamp((now-lastFrame)/1000,.001,.05);
       if (!prefersReduced && now < nextFrame - 1) { wakeWorld(); return; }
       nextFrame = (now - nextFrame > 20 ? now : nextFrame) + 1000/60;
@@ -1818,6 +1842,15 @@
       const snowAlphaScale = (.72 + .25*storm)*(1-blossom*.97);
       const petalLevel = 19+blossom*65-storm*18;
       const activePetalCount = Math.ceil(petalLevel);
+      if (!prefersReduced && !cinema && now-lastLedge>850 && blossom<.9) {
+        lastLedge=now;
+        cardSnowLevels.forEach((val,card)=>{
+          const next=Math.min(6,val+.14+storm*.37);
+          if (next===val) return;
+          cardSnowLevels.set(card,next);
+          if (Math.round(val*4)!==Math.round(next*4)) card.style.setProperty("--ledge-snow",next.toFixed(2)+"px");
+        });
+      }
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         if (!prefersReduced) {
@@ -2347,7 +2380,7 @@
 
     const spec = labs[activeLabIdx];
     document.getElementById("lab-title").textContent = spec.title;
-    document.getElementById("lab-caption").textContent = spec.caption;
+    byId("lab-caption").textContent = (inkEdition && spec.inkCaption) || spec.caption;
     document.getElementById("lab-slider-name").textContent = spec.sliderLabel;
     const slider = document.getElementById("lab-slider");
     slider.min = spec.min;
@@ -2377,13 +2410,13 @@
       if (i===idx) btn.setAttribute("aria-current","step");
       else btn.removeAttribute("aria-current");
     });
-
+    document.querySelectorAll(".nav-index a").forEach((a,i)=>a.classList.toggle("active",i+1===idx));
     updateCinemaUI();
   }
 
   let journey = 0;
   function stopJourney() { cancelAnimationFrame(journey); journey=0; }
-  for (const evt of ["wheel","touchstart","pointerdown","keydown"]) window.addEventListener(evt,stopJourney,{passive:true});
+
   function travel(el) {
     stopJourney();
     const from=scrollY, start=performance.now();
@@ -2426,13 +2459,15 @@
   }
 
   let returnFocus;
-  function openModal(kickerText, bodyHtml) {
+  function openModal(kickerText, bodyHtml, film=false) {
     const backdrop = document.getElementById("modal-backdrop");
     const kicker = document.getElementById("modal-kicker");
     const body = document.getElementById("modal-body");
     if (!backdrop || !body) return;
     if (kicker) kicker.textContent = kickerText;
+    backdrop.classList.toggle("film-open",film);
     body.innerHTML = bodyHtml;
+    document.querySelectorAll("main,.masthead,.colophon,.camera-hud,.snow-whisper,#snow-hit-zone").forEach(el=>el.inert=true);
     returnFocus=document.activeElement;
     backdrop.classList.add("open");
     document.querySelector(".modal-sheet").scrollTop=0;
@@ -2486,8 +2521,116 @@
     const backdrop = document.getElementById("modal-backdrop");
     if (!backdrop) return;
     backdrop.classList.remove("open");
+    backdrop.onkeydown=null;
+    document.querySelectorAll("main,.masthead,.colophon,.camera-hud,.snow-whisper,#snow-hit-zone").forEach(el=>el.inert=false);
+    if (playing) {playing.stop();playing=null;soundFilter=null;}
+    setTimeout(()=>{ if(!backdrop.classList.contains("open")) byId("modal-body").replaceChildren(); },340);
     returnFocus?.focus({preventScroll:true});
     document.body.style.overflow = "";
+  }
+
+  // The image and its controls share the same two-to-one coordinate system.
+  function filmMarkup(id) {
+    const film=DATA.films[id], lang=currentLang==="zh"?0:1;
+    const actions={
+      chia:tr(["和人分着吃","带回家吃","趁热吃"],["Share it","Take it home","Eat it hot"]),
+      sync:tr(["留左稿","两份都留","留右稿"],["Keep left","Keep both","Keep right"]),
+      canteen:tr(["查看餐盘","模拟扫描"],["See tray","Simulate scan"])
+    };
+    const tool=actions[id] ? actions[id].map((label,i)=>`<button data-act="${i}" aria-pressed="false">${label}</button>`).join("") :
+      (id==="voice" ? `<button id="film-sound">▷ ${tr("试听合成音","Play tone")}</button>` : `<label for="film-range">${tr("电梯份额","Lift share")}</label>`)+
+      `<input type="range" id="film-range" aria-label="${id==="voice"?tr("截止频率","Cutoff"):tr("电梯份额","Lift share")}" ${id==="voice"?'min="600" max="3200" step="50" value="1200"':'min="0" max="100" value="92"'}>`;
+    return `<section class="feature" data-film="${id}">
+      <div class="film-pan" id="film-pan"><div class="still" id="still">
+        <img src="assets/films/${id}.jpg" width="1774" height="887" alt="${film.title[lang]}" draggable="false">
+        <div class="film-air" aria-hidden="true"></div><i class="cue-light" aria-hidden="true"></i>
+        ${film.points.map(([x,y],i)=>`<button class="film-point" data-point="${i}" style="left:${x}%;top:${y}%" aria-label="${film.points[i][2+lang]}" aria-pressed="false"><span>${film.points[i][2+lang]}</span></button>`).join("")}
+      </div></div>
+      <div class="film-title"><small>0${Object.keys(DATA.films).indexOf(id)+1}　/　05　·　${film.sub[lang]}</small><h2>${film.title[lang]}</h2></div>
+      <div class="film-caption">
+        <p id="subtitle" aria-live="polite">${film.opening[lang]}</p>
+        <div class="film-jumps">${film.points.map((p,i)=>`<button data-jump="${i}" aria-pressed="false">${p[lang+2]}</button>`).join("")}</div>
+      </div>
+    </section>
+    <div class="film-desk">
+      <div class="prism" id="film-tools">${tool}</div>
+      <div class="result" id="film-result" role="status"></div>
+      <button id="to-notes">${tr("翻阅项目档案","Read project notes")} ↓</button>
+    </div>`;
+  }
+
+  function wireFilm(id){
+    const pan=byId("film-pan"), stage=byId("still"), text=byId("subtitle"), tool=byId("film-tools");
+    const film=DATA.films[id], out=byId("film-result"), points=stage.querySelectorAll(".film-point");
+    const center=(x,animate)=>pan.scrollTo({left:x*stage.offsetWidth/100-pan.clientWidth/2,behavior:animate&&!motion.matches?"smooth":"instant"});
+    center(50,false);
+    let currentPoint=-1;
+    function cue(i){
+      currentPoint=i;
+      const point=film.points[i];
+      text.textContent=tr(point[4],point[5]);
+      center(point[0],true);
+      stage.style.setProperty("--x",point[0]+"%");
+      stage.style.setProperty("--y",point[1]+"%");
+      stage.classList.add("lit");
+      points.forEach((el,j)=>el.setAttribute("aria-pressed",String(i===j)));
+      document.querySelectorAll(".film-jumps button").forEach((el,j)=>el.setAttribute("aria-pressed",String(i===j)));
+      if(!motion.matches) text.animate([{opacity:.12,translate:"0 8px"},{opacity:1,translate:"0 0"}],{duration:430});
+    }
+    points.forEach((el,i)=>el.onclick=()=>cue(i));
+    byId("modal-backdrop").onkeydown=e=>{
+      if(e.target.closest("input")||byId("plate-view").open||!["ArrowLeft","ArrowRight"].includes(e.key))return;
+      e.preventDefault();
+      cue(currentPoint<0?(e.key==="ArrowLeft"?2:0):(currentPoint+(e.key==="ArrowLeft"?2:1))%3);
+    };
+    document.querySelectorAll(".film-jumps button").forEach((el,i)=>el.onclick=()=>cue(i));
+    byId("to-notes").onclick=()=>{
+      byId("film-notes").scrollIntoView({block:"start",behavior:motion.matches?"instant":"smooth"});
+      byId("film-notes").focus({preventScroll:true});
+    };
+    const responses={
+      chia:tr(["你选了分享。假如只问口味，这个一起吃的人就从问卷里消失了。","带回家，路程也成了口感的一部分。","趁热吃。原来等待多久，也会改变一份回答。"],["A question about flavour alone would miss the other person.","On the way home, distance becomes part of the taste.","Time spent waiting changes the answer."]),
+      sync:tr(["左稿　「他回来了。」","保留两份　「他回来了。」　「他回来了？」","右稿　「他回来了？」"],["Left · He came back.","Both · He came back. / He came back?","Right · He came back?"]),
+      canteen:tr(["试试扫描，看看系统需要记录什么。","示意识别　米饭、蔬菜。画面只取餐盘区域。"],["Try a scan to see what the system needs.","Illustration · Rice and vegetables. Only the tray is in frame."])
+    };
+    const prompts={
+      chia:tr("如果现在轮到你填这张问卷呢？","Your turn to answer the survey."),
+      sync:tr("两份稿子都改过。你怎样处理这次冲突？","Both copies changed. Which would you keep?"),
+      canteen:responses.canteen[0]
+    };
+    if(responses[id]){
+      out.textContent=prompts[id];
+      const choices=tool.querySelectorAll("button");
+      choices.forEach((b,i)=>b.onclick=()=>{
+        choices.forEach(el=>el.setAttribute("aria-pressed",String(el===b)));
+        cue(id==="canteen"?1:i);
+        stage.classList.toggle("scan",id==="canteen"&&i===1);
+        out.textContent=responses[id][i];
+      });
+    } else {
+      const range=byId("film-range");
+      function adjust(){
+        const n=Number(range.value);
+        if(id==="mcm"){
+          out.textContent=tr(`电梯 ${n}%　火箭 ${100-n}%　·　报告方案为 92% 与 8%`,`Lift ${n}% · Rocket ${100-n}% · Study split 92 / 8`);
+          stage.style.setProperty("--share",n/100);
+        } else {
+          out.textContent=tr("低通截止频率　","Low-pass cutoff　")+n+" Hz";
+          if(soundFilter) soundFilter.frequency.setTargetAtTime(n,audioClock.currentTime,.018);
+        }
+      }
+      range.oninput=adjust;
+      adjust();
+      if(id==="voice") byId("film-sound").onclick=()=>{
+        cue(2);
+        playTone(Number(range.value));
+      };
+    }
+    tool.onpointermove=e=>{
+      if(motion.matches)return;
+      const r=tool.getBoundingClientRect();
+      tool.style.setProperty("--angle-glass",(e.clientX-r.left)/r.width*290+"deg");
+    };
   }
 
   function openWorkModal(id) {
@@ -2541,7 +2684,8 @@
       <div class="modal-subhead">${item.specTitle}</div>
       <pre class="archival-pre">${item.spec}</pre>
     `;
-    openModal(item.index, html);
+    openModal(item.index, filmMarkup(id)+'<article id="film-notes" tabindex="-1">'+html+'</article>',true);
+    wireFilm(id);
 
     document.querySelectorAll(".modal-figure-card").forEach((c) => {
       c.addEventListener("click", () => {
@@ -2582,6 +2726,23 @@
 
   // Coordinates are relative to the image, including when the street can be panned.
   const story = () => DATA[currentLang].story;
+  // The first deliberate choice, never a hover, changes the following paragraph.
+  let firstChoice=-1;
+  function recallStreet(){
+    const c=story();
+    const para=byId("about-essay").querySelector("p");
+    const last=document.querySelector('[data-copy="letter"]');
+    if(firstChoice<0) {
+      para.textContent=DATA[currentLang].about.paragraphs[0];
+      last.textContent=c.letter;
+      return;
+    }
+    const person=c.people[firstChoice][4];
+    para.textContent=firstChoice===3 ?
+      tr("你一下就找到了我。我本来很想把这件事归功于你的好眼力。可是，为什么九个人里，偏偏只有我的书包是亮黄色的？","You picked me. I wanted to credit your sharp eye. Then I remembered that of the nine people on the street, only one had a bright yellow backpack.") :
+      tr(`你最先点了「${person}」。倘若这是一部电影，我很愿意跟着这个人再走一段。可你看，镜头还是回到了我身上。拍这部电影的人，恰好也是那个背黄书包的人。`,`Your first choice was “${person}”. I would have liked to follow that story a little further. Yet here we are, back at the yellow backpack. Its owner also happens to be directing this film.`);
+    last.textContent=tr(`还记得开场前，你选了「${person}」吗？灯亮了。倘若把摄影机交到你手上，下一场戏会在哪里发生？`,`Remember your first choice, “${person}”? The lights are up. If I handed you the camera now, where would the next scene begin?`);
+  }
   let solved = false, revealed = false, currentPerson = -1, pinned = false;
   function writeOpening() {
     const c = story(), answer = solved || revealed;
@@ -2645,6 +2806,7 @@
       b.addEventListener("focus",()=>{if (b.matches(":focus-visible")) showPerson(i);});
       b.addEventListener("blur",()=>{if (i===currentPerson) clearPerson();});
       b.onclick=()=>{
+        if(firstChoice<0) { firstChoice=i; recallStreet(); }
         showPerson(i,true);
         if (i===3) { solved=true; writeOpening(); }
         if(!motion.matches){
@@ -2715,7 +2877,7 @@
     const track=byId("selector");
     let tick=0, tabIndex=-1, lastPush=-1;
     function replay() {
-      solved=false;
+      solved=false; firstChoice=-1; recallStreet();
       clearPerson();
       stage.classList.remove("hinting");
       if (!revealed) writeOpening();
@@ -2763,6 +2925,7 @@
       centerStreet(true);
       stage.classList.add("hinting");
       byId("clue").textContent=story().hint;
+      if(!motion.matches)stageGlow(byId("person-3").getBoundingClientRect().left);
     };
     document.addEventListener("pointerdown",e=>{
       if(!e.target.closest(".masthead")) {
@@ -2840,19 +3003,10 @@
   }
   function showReel(n) {
     const d=DATA[currentLang], el=byId("screen");
-    const stories=tr([
-      ["小酥肉与一座城","795 份问卷 · 正大杯"],
-      ["月球的货运清单","一亿吨物资 · 美赛 B 题"],
-      ["两个文件，哪个算数？","UNIX · 双向文件同步"],
-      ["午饭以后","中法课程设计 · 智慧食堂"],
-      ["三秒钟的陌生人","MATLAB · 语音滤波与变声"]
-    ],[
-      ["A snack and a city","795 questionnaires · Chia Tai Cup"],
-      ["A manifest for the Moon","100 million tonnes · MCM B"],
-      ["Which copy do we keep?","UNIX · Two-way file sync"],
-      ["After lunch","Smart canteen · AIoT"],
-      ["Three seconds of sound","MATLAB · Voice filtering"]
-    ]);
+    const stories=d.projects.items.map(item=>{
+      const film=DATA.films[item.id];
+      return [tr(...film.title),tr(...film.sub)];
+    });
     const dir=n-reel;
     reel=(n+stories.length)%stories.length;
     active("reels",reel);
@@ -2913,6 +3067,12 @@
   }
   function tuneControls(){
     const s=byId("lab-slider"), x=(Number(s.value)-Number(s.min))/(s.max-s.min);
+    if (inkEdition) {
+      byId("listen").hidden=activeLabIdx!==3;
+      byId("listen").textContent=tr("▶ 试听合成音","▶ Play tone");
+      if(soundFilter && activeLabIdx===3) soundFilter.frequency.setTargetAtTime(Number(s.value),audioClock.currentTime,.015);
+      return;
+    }
     byId("tune").style.setProperty("--angle",(x*270-135)+"deg");
     byId("cycle-lab").style.setProperty("--angle",(activeLabIdx*75-112)+"deg");
     byId("listen").textContent=activeLabIdx===3?tr("▶ 试听合成音","▶ Play tone"):tr("切换实验 →","Next experiment →");
@@ -2921,6 +3081,9 @@
   let audioClock,soundFilter,playing;
   async function sound(){
     if(activeLabIdx!==3) return selectMajorLab(activeLabIdx+1);
+    return playTone(Number(byId("lab-slider").value));
+  }
+  async function playTone(cutoff){
     try {
       audioClock ||= new (window.AudioContext||window.webkitAudioContext)();
       await audioClock.resume();
@@ -2928,7 +3091,7 @@
       const osc=audioClock.createOscillator(), gain=audioClock.createGain(), now=audioClock.currentTime;
       soundFilter=audioClock.createBiquadFilter();
       osc.type="sawtooth";osc.frequency.value=196;
-      soundFilter.type="lowpass";soundFilter.frequency.value=Number(byId("lab-slider").value);
+      soundFilter.type="lowpass";soundFilter.frequency.value=cutoff;
       gain.gain.setValueAtTime(.001,now);gain.gain.exponentialRampToValueAtTime(.075,now+.08);
       gain.gain.setTargetAtTime(.001,now+2.35,.12);
       osc.connect(soundFilter).connect(gain).connect(audioClock.destination);
@@ -3049,7 +3212,7 @@
     new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake();}).observe(stage);
     document.addEventListener("visibilitychange",wake);
     motion.addEventListener("change",()=>{ctx.clearRect(0,0,w,h);wake();});
-    document.addEventListener("winterchange",wake);
+
     if(!motion.matches) {
       const shots=new IntersectionObserver(entries=>{
         for(const {target,isIntersecting} of entries)if(isIntersecting) {
@@ -3076,6 +3239,7 @@
           const r=el.getBoundingClientRect();
           el.style.setProperty("--shine",x-r.left+"px");el.style.setProperty("--shine-y",y-r.top+"px");
           el.style.setProperty("--light",100*(x-r.left)/r.width+"%");
+          if(el.classList.contains("glass")) el.style.setProperty("--angle-glass",Math.atan2(y-r.top-r.height/2,x-r.left-r.width/2)*57.3+90+"deg");
         });
       },{passive:true});
       el.addEventListener("pointerdown",e=>{
@@ -3115,6 +3279,79 @@
     tabs.addEventListener("dragstart",e=>e.preventDefault());
   }
 
+  function renderInkWorks(d) {
+    const filterEl = document.getElementById("archive-filters");
+    const galleryEl = document.getElementById("works-gallery");
+    if (!filterEl || !galleryEl) return;
+
+    filterEl.innerHTML = d.projects.filters
+      .map((f) => `<button class="archive-tab ${currentFilter === f.id ? "active" : ""}" data-filter="${f.id}">${f.label}</button>`)
+      .join("");
+
+    filterEl.querySelectorAll(".archive-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.getAttribute("data-filter");
+        renderInkWorks(DATA[currentLang]);
+      });
+    });
+
+    const visible = d.projects.items.filter((it) => currentFilter === "all" || it.category === currentFilter);
+
+    galleryEl.innerHTML = visible
+      .map((wItem) => {
+        const isWide = wItem.wide && currentFilter === "all";
+        const visualBlock = wItem.plateImg
+          ? `<div class="work-real-plate">
+               <img src="${wItem.plateImg}" alt="${wItem.title}" loading="lazy" />
+               <div class="plate-micro-caption">${wItem.plateCaption || ""}</div>
+             </div>`
+          : `<div class="work-diagram">${DATA.projectVisuals[wItem.visual] || ""}</div>`;
+
+        if (isWide) {
+          return `
+            <article class="work-folio folio-wide" data-work-id="${wItem.id}" tabindex="0" role="button">
+              <div>
+                <div class="work-index-row"><span>${wItem.index}</span><span>${wItem.date}</span></div>
+                <h3 class="work-title">${wItem.title}</h3>
+                <p class="work-essay">${wItem.essay}</p>
+                <div class="work-colophon">
+                  <span>${wItem.colophon}</span>
+                  <span class="work-read-more">${d.projects.readMore}</span>
+                </div>
+              </div>
+              ${visualBlock}
+            </article>
+          `;
+        }
+        return `
+          <article class="work-folio" data-work-id="${wItem.id}" tabindex="0" role="button">
+            <div>
+              <div class="work-index-row"><span>${wItem.index}</span><span>${wItem.date}</span></div>
+              ${visualBlock}
+              <h3 class="work-title">${wItem.title}</h3>
+              <p class="work-essay">${wItem.essay}</p>
+            </div>
+            <div class="work-colophon">
+              <span>${wItem.colophon}</span>
+              <span class="work-read-more">${d.projects.readMore}</span>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+
+    galleryEl.querySelectorAll(".work-folio").forEach((card) => {
+      const handler = () => openWorkModal(card.getAttribute("data-work-id"));
+      card.addEventListener("click", handler);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handler();
+        }
+      });
+    });
+  }
+
   function renderWorks(d) {
     const zh=currentLang==="zh";
     const captions=zh?["一包零食，怎么成了情绪解药？","去月球，怎样运送一亿吨物资？","两份文件都改了，留下哪一份？","明天的食堂，今天该做多少饭？","滤掉哪些声音，就听不出是你？"]:
@@ -3137,6 +3374,57 @@
     list.querySelectorAll(".work-folio").forEach(b=>b.onclick=()=>openWorkModal(b.dataset.workId));
   }
 
+  function renderInkPage(d) {
+    byId("snow-hit-zone").title=tips.snow[currentLang==="zh"?0:1];
+    document.querySelectorAll(".chapter-numeral").forEach((el,i)=>{
+      if(i===0)return;
+      el.dataset.seal=["听松","著述","档案","行迹","回响","通信"][i];
+    });
+    if (d.snowHud) {
+      document.getElementById("snow-hint-text").textContent = d.snowHud.hint;
+      document.getElementById("snow-sweep-btn").textContent = d.snowHud.sweep;
+    }
+
+    renderCameraHud(d);
+
+    document.querySelectorAll("[data-nav]").forEach((a) => {
+      const k = a.getAttribute("data-nav");
+      if (d.nav[k]) a.textContent = d.nav[k];
+    });
+
+    // Hero
+    document.getElementById("hero-folio").textContent = d.hero.folio;
+    document.getElementById("hero-name-cn").textContent = d.hero.nameCn;
+    document.getElementById("hero-name-en").textContent = d.hero.nameEn;
+    document.getElementById("hero-epigraph").textContent = d.hero.epigraph;
+    document.getElementById("hero-prose").textContent = d.hero.prose;
+    document.getElementById("hero-cta-primary").textContent = d.hero.ctaPrimary;
+    document.getElementById("hero-cta-secondary").textContent = d.hero.ctaSecondary;
+    document.getElementById("hero-figures").innerHTML = d.hero.figures
+      .map((f) => `<div><div class="figure-num">${f.num}<em>${f.unit}</em></div><div class="figure-caption">${f.cap}</div></div>`)
+      .join("");
+
+
+    byId("mobile-toggle").textContent=tr("目录","Menu");
+    byId("theme-switch").title=tr("切换玄墨与宣纸","Switch ink and paper themes");
+    byId("street-label").textContent=tr("返回街景","Street");
+    document.title=tr("刘恒言 · 霁雪水墨长卷","Hengyan Liu · Winter in Ink");
+    for (const [prefix,chapter] of [["about",d.about],["pub",d.publications],["proj",d.projects],["exp",d.experience],["honors",d.honors],["contact",d.contact]]) {
+      byId(prefix+"-num").textContent=chapter.numeral;
+      byId(prefix+"-title").textContent=chapter.title;
+      if(prefix!=="contact") byId(prefix+"-lead").textContent=chapter.lead;
+    }
+    byId("work-heading").textContent=d.experience.workTitle;
+    byId("edu-heading").textContent=d.experience.eduTitle;
+    byId("colophon-left").textContent=d.contact.colophonLeft;
+    document.getElementById("contact-essay").textContent = d.contact.essay;
+    document.getElementById("btn-mail-text").textContent = d.contact.btnMail;
+    document.getElementById("btn-print-text").textContent = d.contact.btnPrint;
+    document.getElementById("ch-email-lbl").textContent = d.contact.chEmailLbl;
+    document.getElementById("ch-github-lbl").textContent = d.contact.chGithubLbl;
+    document.getElementById("ch-paper-lbl").textContent = d.contact.chPaperLbl;
+  }
+
   function renderPage() {
     const d = DATA[currentLang];
     document.documentElement.lang = currentLang === "zh" ? "zh-CN" : "en";
@@ -3146,17 +3434,18 @@
     byId("modal-close-btn").textContent=byId("plate-close").textContent=currentLang==="zh"?"关闭 [ESC]":"Close [ESC]";
     byId("theme-switch").title=currentLang==="zh"?"切换深浅配色":"Switch theme";
     byId("lang-switch").title=currentLang==="zh"?"切换为英语":"Switch to Chinese";
-    byId("snow-hit-zone").title=tips.snow[currentLang==="zh"?0:1];
-    if (d.snowHud) {
-      document.getElementById("snow-hint-text").textContent = d.snowHud.hint;
-      document.getElementById("snow-sweep-btn").textContent = d.snowHud.sweep;
+    if (inkEdition) renderInkPage(d);
+    else {
+      document.querySelectorAll("[data-ink-link]").forEach(link=>{
+        link.textContent=tr("观景漫游","Ink portfolio");
+        link.title=tr("打开完整水墨版个人网站","Open the full winter ink portfolio");
+      });
+      renderStory();
+      renderSets();
     }
-
-    renderCameraHud(d);
-
-    renderStory();
-    renderSets();
-    document.getElementById("about-essay").innerHTML = d.about.paragraphs.map((p) => `<p>${p}</p>`).join("");
+    const paragraphs=inkEdition ? d.hero.paragraphs : d.about.paragraphs;
+    byId("about-essay").innerHTML=paragraphs.map(p=>`<p>${p}</p>`).join("");
+    if(!inkEdition) recallStreet();
     document.getElementById("about-coords").innerHTML = d.about.coordinates
       .map(
         (c, idx) => `
@@ -3239,7 +3528,7 @@
     byId("paper-inline-thumb").onclick=()=>openImageLightbox("assets/paper-risks.jpg",p.title);
     document.getElementById("btn-copy-bib").addEventListener("click", () => copyText(DATA.bibtex, d.contact.bibCopiedToast));
 
-    renderWorks(d);
+    if (inkEdition) renderInkWorks(d); else renderWorks(d);
 
     const renderChronicle = (arr) =>
       arr
@@ -3311,24 +3600,13 @@
     reveals.forEach((r) => io.observe(r));
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
-    renderPage();
-    initStory();
-    initSets();
-    initAtmosphere();
-    initMajorLab();
-    initScrollAndReveal();
-    initPlate();
-    document.querySelectorAll("[data-cinema]").forEach(btn=>btn.addEventListener("click",toggleCinema));
-    document.addEventListener("keydown",e=>{
-      if(e.repeat || e.metaKey || e.altKey || e.ctrlKey || e.target.closest("input,textarea,select,[contenteditable]")) return;
-      if(e.key.toLowerCase()==="v" || (cinema && e.key==="Escape")) toggleCinema();
-      if(cinema && ["ArrowRight","ArrowLeft"].includes(e.key)) {
-        e.preventDefault();
-        document.querySelectorAll(".cam-node")[clamp(activeShotIdx+(e.key==="ArrowRight"?1:-1),0,6)].click();
-      }
-    });
-
+  function initInkControls() {
+    for (const event of ["wheel","touchstart","pointerdown","keydown"]) {
+      window.addEventListener(event,stopJourney,{passive:true,capture:true});
+    }
+    byId("listen").onclick=sound;
+    byId("lab-slider").addEventListener("input",tuneControls);
+    if (sessionStorage.getItem("hl_street_position")) byId("street-back").href="index.html#return";
     document.getElementById("snow-sweep-btn").addEventListener("click", () => {
       for (let i = 0; i < 45; i++) {
         snowSpray.push({
@@ -3346,6 +3624,60 @@
       weatherMode = order[(order.indexOf(weatherMode) + 1) % order.length];
       setAtmosphere();
     });
+  }
+
+  // Only an explicit return from the ink edition restores the street bookmark.
+  function initStreetLinks() {
+    const key="hl_street_position";
+    const folds=[...document.querySelectorAll("details")];
+    document.querySelectorAll("[data-ink-link]").forEach(link=>link.addEventListener("click",()=>{
+      byId("nav-index").classList.remove("open");
+      byId("mobile-toggle").setAttribute("aria-expanded","false");
+      sessionStorage.setItem(key,JSON.stringify({y:scrollY,open:folds.map(d=>d.open),reel,stop,pin,market,period,brier,firstChoice}));
+    }));
+    if (location.hash!=="#return") return;
+    const bookmark=sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    history.replaceState(null,"",location.pathname);
+    if(!bookmark) return;
+    const saved=JSON.parse(bookmark);
+    folds.forEach((el,i)=>el.open=Boolean(saved.open[i]));
+    ({market,period,brier}=saved);
+    firstChoice=saved.firstChoice??-1; recallStreet();
+    chart();showReel(saved.reel);arrive(saved.stop);exhibit(saved.pin);
+    const restore=()=>scrollTo({top:saved.y,behavior:"instant"});
+    restore();
+    window.addEventListener("load",restore,{once:true});
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    renderPage();
+    if (inkEdition) {
+      initSumiInkWorld();
+      initInkControls();
+    } else {
+      initStory();
+      initSets();
+      initAtmosphere();
+      initStreetLinks();
+    }
+    initMajorLab();
+    initScrollAndReveal();
+    initPlate();
+    document.querySelectorAll("[data-cinema]").forEach(btn=>btn.addEventListener("click",toggleCinema));
+    document.addEventListener("keydown",e=>{
+      if(e.repeat || e.metaKey || e.altKey || e.ctrlKey || e.target.closest("input,textarea,select,[contenteditable]")) return;
+      if(e.key.toLowerCase()==="v" || (cinema && e.key==="Escape")) {
+        if(inkEdition) toggleCinema();
+        else if(!byId("postcard").open && !byId("plate-view").open && !byId("modal-backdrop").classList.contains("open")) {
+          byId("nav-index").querySelector("[data-ink-link]").click();
+        }
+      }
+      if(cinema && ["ArrowRight","ArrowLeft"].includes(e.key)) {
+        e.preventDefault();
+        document.querySelectorAll(".cam-node")[clamp(activeShotIdx+(e.key==="ArrowRight"?1:-1),0,6)].click();
+      }
+    });
 
     document.getElementById("lang-switch").addEventListener("click", () => {
       currentLang = currentLang === "zh" ? "en" : "zh";
@@ -3355,11 +3687,10 @@
 
     // Freeze just the previous landscape. The live canvas keeps animating underneath.
     let previousWash = null;
-    byId("ink-theme").onclick=()=>byId("theme-switch").click();
     byId("theme-switch").addEventListener("click", () => {
       previousWash?.remove();
       previousWash = null;
-      if (cinema && !motion.matches) {
+      if (inkEdition && !motion.matches) {
         const world = byId("world-canvas");
         const veil = document.createElement("canvas");
         veil.width = world.width;
@@ -3378,11 +3709,11 @@
         };
       }
       currentTheme = currentTheme === "dark" ? "light" : "dark";
-      localStorage.setItem("hl_theme", currentTheme);
+      localStorage.setItem(themeKey, currentTheme);
       document.documentElement.dataset.theme = currentTheme;
       setAtmosphere();
-      if(cinema) paintTheme();
-      drawDays();wakeLab();
+      if(inkEdition) paintTheme(); else drawDays();
+      wakeLab();
     });
 
     const mobBtn = document.getElementById("mobile-toggle");
@@ -3391,7 +3722,7 @@
       navIdx.classList.toggle("open",open);
       mobBtn.setAttribute("aria-expanded",String(open));
     }
-    document.querySelector(".brand").onclick=()=>setMenu(false);
+    if (!inkEdition) document.querySelector(".brand").onclick=()=>setMenu(false);
     mobBtn.addEventListener("click",()=>setMenu(!navIdx.classList.contains("open")));
     navIdx.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>setMenu(false)));
     document.addEventListener("keydown",e=>{if(e.key==="Escape") setMenu(false);});
@@ -3413,7 +3744,7 @@
       if (byId("plate-view").open || !byId("modal-backdrop").classList.contains("open")) return;
       if (e.key==="Escape") closeModal();
       if(e.key==="Tab"){
-        const nodes=byId("modal-backdrop").querySelectorAll("button,[tabindex='0'],a[href]");
+        const nodes=byId("modal-backdrop").querySelectorAll("button,input,[tabindex='0'],a[href]");
         const first=nodes[0],last=nodes[nodes.length-1];
         if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}
         else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();}

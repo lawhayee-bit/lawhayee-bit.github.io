@@ -1,4 +1,4 @@
-name: Publish winter portfolio
+name: Publish portfolio editions
 on:
   push:
     branches: [main]
@@ -24,7 +24,11 @@ jobs:
           node --check app.js
           node --check data.js
           mkdir _site
-          cp -R index.html styles.css app.js data.js assets _site/
+          cp -R index.html ink.html styles.css ink.css app.js data.js assets _site/
+          test -s _site/assets/films/screen.css
+          for scene in chia mcm sync canteen voice; do
+            test -s "_site/assets/films/$scene.jpg"
+          done
           for plate in fankuan mayuan sakura cranes; do
             test -s "_site/assets/museum/$plate.jpg"
           done
