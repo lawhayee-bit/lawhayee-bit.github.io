@@ -1898,7 +1898,16 @@ main,.colophon,.masthead,.reading-line { transition: opacity .65s ease, visibili
 }
 .reading-line { width: 100%; transform: scaleX(0); transform-origin: left }
 .wash-veil { position: fixed; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none }
-::view-transition-old(root),::view-transition-new(root) { animation-duration: .8s; animation-timing-function: ease-in-out }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .masthead, .snow-whisper, .chapter-sheet, .hero-floating-essay {
+    transition: background-color .72s ease, color .55s ease, border-color .55s ease,
+                box-shadow .55s ease, opacity .65s ease, visibility .65s;
+  }
+  :is(.hero-title-cn,.hero-title-en,.hero-prose,.hero-epigraph,.chapter-lead,.essay-prose,.figure-num,.figure-caption) {
+    transition: color .55s ease;
+  }
+  .vignette { transition: opacity .72s ease }
+}
 .chapter-numeral[data-seal]::before {
   content: attr(data-seal); writing-mode: vertical-rl; color: #fff1de; background: #af392a;
   box-shadow: inset 0 0 0 2px #a92f22, inset 0 0 0 3px #ffe4bf92;

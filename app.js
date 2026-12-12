@@ -1702,8 +1702,7 @@
       prefersReduced=e.matches; cursor.classList.remove("show"); markDirty();
     });
     let globalWind = .2, lastTheme=currentTheme, cursorX=W*.5, cursorY=H*.5;
-    // The browser suspends animation frames while it captures the new view.
-    // Paint both canvases synchronously so the snapshot includes the new palette.
+    // Paint the new palette under the old frame before starting the fade.
     paintTheme = () => {
       cancelAnimationFrame(frame);
       nextFrame = 0;
@@ -3004,25 +3003,34 @@
       renderPage();
     });
 
-    document.getElementById("theme-switch").addEventListener("click", () => {
-      function changeTheme() {
-        currentTheme=currentTheme==="dark"?"light":"dark";
-        localStorage.setItem("hl_theme", currentTheme);
-        document.documentElement.dataset.theme=currentTheme;
-        setAtmosphere();
-        paintTheme();
+    // Freeze just the previous landscape. The live canvas keeps animating underneath.
+    let previousWash = null;
+    byId("theme-switch").addEventListener("click", () => {
+      previousWash?.remove();
+      previousWash = null;
+      if (!motion.matches) {
+        const world = byId("world-canvas");
+        const veil = document.createElement("canvas");
+        veil.width = world.width;
+        veil.height = world.height;
+        veil.className = "wash-veil";
+        veil.setAttribute("aria-hidden", "true");
+        veil.getContext("2d").drawImage(world, 0, 0);
+        document.body.append(veil);
+        previousWash = veil;
+        const fade = veil.animate([{opacity: 1}, {opacity: 0}], {
+          duration: 760, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards"
+        });
+        fade.onfinish = fade.oncancel = () => {
+          veil.remove();
+          if (previousWash === veil) previousWash = null;
+        };
       }
-      if (motion.matches) changeTheme();
-      else if(document.startViewTransition) document.startViewTransition(changeTheme);
-      else {
-        const veil=document.createElement("canvas");
-        const world=byId("world-canvas");
-        veil.width=world.width;veil.height=world.height;
-        veil.getContext("2d").drawImage(world,0,0);
-        veil.className="wash-veil";document.body.append(veil);
-        changeTheme();
-        veil.animate([{opacity:1},{opacity:0}],{duration:800}).finished.then(()=>veil.remove());
-      }
+      currentTheme = currentTheme === "dark" ? "light" : "dark";
+      localStorage.setItem("hl_theme", currentTheme);
+      document.documentElement.dataset.theme = currentTheme;
+      setAtmosphere();
+      paintTheme();
     });
 
     const mobBtn = document.getElementById("mobile-toggle");
