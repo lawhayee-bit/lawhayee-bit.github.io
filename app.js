@@ -14,6 +14,7 @@
   const smooth = t => t * t * (3 - 2 * t);
   const byId = id => document.getElementById(id);
   let cinema = false, hotspot = "", wakeWorld = () => {}, wakeLab = () => {};
+  let paintTheme = () => {};
   const roman = ["I", "II", "III", "IV", "V", "VI", "VII"];
   const tips = {
     pine: ["拂过松枝，看松鼠跃起", "Brush the pine to wake the squirrel"],
@@ -1701,6 +1702,13 @@
       prefersReduced=e.matches; cursor.classList.remove("show"); markDirty();
     });
     let globalWind = .2, lastTheme=currentTheme, cursorX=W*.5, cursorY=H*.5;
+    // The browser suspends animation frames while it captures the new view.
+    // Paint both canvases synchronously so the snapshot includes the new palette.
+    paintTheme = () => {
+      cancelAnimationFrame(frame);
+      nextFrame = 0;
+      renderWorld(performance.now());
+    };
     function renderWorld(now) {
       frame=0;
       if (document.hidden) return;
@@ -3002,7 +3010,7 @@
         localStorage.setItem("hl_theme", currentTheme);
         document.documentElement.dataset.theme=currentTheme;
         setAtmosphere();
-        return new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+        paintTheme();
       }
       if (motion.matches) changeTheme();
       else if(document.startViewTransition) document.startViewTransition(changeTheme);
