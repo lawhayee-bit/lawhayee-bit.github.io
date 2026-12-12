@@ -93,36 +93,51 @@ window.PORTFOLIO_DATA = {
       hint: "底部积雪可拨雪燃灯唤白熊松鼠 · 点触湖心亭可举杯对酌 · 点击湖面可唤扁舟并荡水纹",
       sweep: "拂雪重积"
     },
-    hero: {
-      folio: "SHANGHAI · INFORMATION ENGINEERING · WINTER MONOGRAPH",
-      nameCn: "刘恒言",
-      nameEn: "Hengyan Liu",
-      epigraph: "“在被算法与金融时间高度编码的景观世界里，拒绝‘后见之明’的叙事幻觉，去辨认信号深处的因果纹理与人的在场。”",
-      prose: "就读于上海大学中欧工程技术学院信息工程专业（综合排名 4/149）。我的研究与实践横跨生成式推荐系统、金融市场的多尺度因果风险建模与底层系统工程。某种意义上，无论是电商汪洋中一次点击的序列生成，还是资本市场剧烈震荡前的微弱溢出，我所叩问的始终是同一个命题：在喧嚣的噪声与高度不确定的现代结构之中，如何建立一种诚实、可检验、且不抹杀复杂性的理性秩序。",
-      ctaPrimary: "披阅作品档案",
-      ctaSecondary: "学术著述与专利",
-      artHeaderLeft: "FIG. 01 — 雪岭苍松与白熊",
-      artHeaderRight: "SYMLET-4 · NOCTURNE",
-      artFooterLeft: "轻触松林或白熊 · 抖落积雪与寒息",
-      artFooterRight: "雪落无声，信号有痕",
-      wildHeaderLeft: "PLATE II — 冬林长卷 · WINTER WILDERNESS DIORAMA",
-      wildHeaderRight: "PINE · SQUIRREL · POLAR BEAR",
-      wildHint: "交互提示：拂过左端苍松惊起觅果松鼠与落雪；轻击右侧雪原呼唤北极熊母子驻足吐息",
-      wildPoem: "“万物在冬夜的静默里各安其位：木松承雪，松鼠跃枝，白熊行于旷野。”",
-      figures: [
-        { num: "3.67", unit: "/ 4.0", cap: "学业绩点 · 算术均分 89.53" },
-        { num: "4", unit: "/ 149", cap: "专业综合排名 (前 2.7%)" },
-        { num: "+12", unit: "%", cap: "Shopee 序列推荐 Recall@20" },
-        { num: "Q1", unit: "1st", cap: "第一作者期刊论文与发明专利" }
-      ]
+    story: {
+      name: "刘恒言",
+      street: "街上",
+      works: "作品",
+      bio: "履历",
+      me: "关于我",
+      lab: "桌上的实验",
+      paper: "论文与专利",
+      awards: "获奖记录",
+      write: "写信",
+      question: "这条街上，有个人在猜<br>你下一次会点什么。",
+      clue: "试着点出那个人",
+      touch: "左右滑动，点一点路人",
+      answer: "是我，刘恒言。<br>刚才，谁在选择谁？",
+      read: "接着读 ↓",
+      hint: "他停在了电影院门口。",
+      credit: "刘恒言　上海大学 · 信息工程",
+      intro: "那个黄书包，是我挑的。",
+      desk: "上海，傍晚。点点桌上的东西。",
+      topics: "四个实验的技术说明",
+      tomorrow: "把明天还给明天。",
+      foresight: "一场暴跌之后，几乎每一条曲线都像是事先给过我们暗示。把时间拨回前一天，遮住曲线的后半截，你还看得见那个征兆吗？",
+      day: " / 2,513 个样本外交易日",
+      past: "每格一天，橙色为此前 1,260 天",
+      future: "拖动预测日 →",
+      projects: "五件作品",
+      work: "实习",
+      edu: "教育",
+      details: "课程、语言与课外生活",
+      end: "散场以后。",
+      letter: "你最先看见的是谁？如果愿意，写信告诉我。也欢迎你谈谈一组没能解释的数据，或一部散场以后还想同人争论的电影。",
+      copy: "复制邮箱",
+      print: "打印履历",
+      back: "↑ 回到街上",
+      cat: "嘘。等它睡醒再说。",
+      people: [[6.2,79,6.6,18,"读报的人","他翻到财经版，先看了昨天的预测。"],[16.5,79.4,5.3,20.5,"遛狗的人","她要去书店。狗另有打算。"],[29.1,77.3,4.3,20,"书店门口","读到第十七页，他还没决定买不买。"],[46.35,78.4,4.3,22,"背黄书包的人","我在等《花样年华》开场。你找到我了。"],[59.1,78.8,4.9,21.5,"红裙子","她在看时间。手机却记下了一次唤醒。"],[69.4,77.3,4.6,20,"花店店员","今天第三个人问，有没有一枝就卖的花。"],[77.3,79.7,5.8,16.5,"长椅上的人","他没有买票，在这里听完了散场的音乐。"],[84.1,77.7,5.2,20,"背琴的人","她背着琴，嘴里哼的是隔壁放的歌。"],[93.3,81.7,8,22,"骑车的人","他抄了近路，错过了这一整条街的橱窗。"]],
+      objects: [[22,69,"courses","课本"],[35,76,"voice","耳机 · 语音变声"],[51,63,"publications","电脑 · 波动率论文"],[70,73,"canteen","电路板 · 智慧食堂"],[87,80,"cat","橘猫"],[48,91,"major-lab","笔记本 · 实验"]]
     },
     about: {
       numeral: "Chapter I.",
       title: "在技术的内部理解技术，在模型的边界保持清醒",
       lead: "技术从来不是悬浮于真空中的中立工具，它是我们时代最深层的语法结构。",
       paragraphs: [
-        "我们正身处一个由推荐序列、风险指标与自动化终端共同编织的日常之中。作为接受严格数理与信息工程训练的实践者，我既着迷于形式逻辑的锋利，也始终对全知全能的“黑箱神话”抱持一份审慎的疏离。在 Shopee 的大规模序列推荐实验里，我观察生成式架构如何重新组织人与物的相遇；在金融波动率的漫长滚动窗口中，我借单侧小波变换剔除一切来自未来的偷窥，只为测试模型在真实风暴前夜的成色。",
-        "与此同时，中欧工程技术学院中、英、法三语交织的智识语境，使我习惯于在不同语言与学科的裂隙间寻找参照系。而在代码与方程的秩序之外——在辩论席上的概念交锋、合唱声部间的呼吸共振、戏剧舞台上的他人生命，乃至岩壁支点间一次具体的发力之中——我得以不断确认那个无法被数据穷尽的、活生生的主体经验。"
+        "我请你在人群里找我。可是，谁能走进这条街，谁站在画面中央，谁背一个醒目的黄书包，甚至谁可以借用电影院门楣上的那一排灯，都是我事先安排的。",
+        "在 Shopee 实习时，我做的工作叫“下一物品预测”。我常常想，我们如此轻易地把一次点击叫作偏好。那么，那些从未获得过出场机会的事物，人们又该怎样表达对它们的喜欢？"
       ],
       coordinates: [
         { roman: "i.", title: "序列推荐与算法景观", desc: "大规模用户交互序列建模、PyTorch OneRec 会话级生成式架构、偏好对齐与解码效率机制。" },
@@ -154,7 +169,7 @@ window.PORTFOLIO_DATA = {
       labs: [
         {
           id: "recsys",
-          tab: "I. 生成式推荐 OneRec",
+          tab: "推荐",
           title: "OneRec 会话级序列生成 vs. 传统级联漏斗",
           caption: "拖动“偏好对齐强度”滑块，实时观察用户历史交互序列注意力权重重组，以及 OneRec 相比级联基线在 Recall@20 上的 12% 增益演进。",
           sliderLabel: "偏好对齐与解码温度 (Alignment Weight)",
@@ -162,7 +177,7 @@ window.PORTFOLIO_DATA = {
         },
         {
           id: "wavelet",
-          tab: "II. 因果小波风险预警",
+          tab: "波动",
           title: "Symlet-4 单侧因果平稳小波（CMWSL）多尺度分解",
           caption: "调节“市场同步尾部冲击”强度，实时分解股指序列的短/中/长周期因果能量（零前视偏差），观察高波动临界期的 PR-AUC 预警跃迁。",
           sliderLabel: "跨市场尾部压力系数 (Market Stress)",
@@ -170,7 +185,7 @@ window.PORTFOLIO_DATA = {
         },
         {
           id: "milp",
-          tab: "III. 地月运筹帕累托前沿",
+          tab: "运输",
           title: "太空电梯 × 重型火箭混合配比（α）多目标权衡",
           caption: "滑动混合配比 α，动态推演 1 亿吨地月运输的总成本与工期帕累托曲线，直观定位 2026 美赛求解出的最优平衡点 α* = 0.92。",
           sliderLabel: "太空电梯主干承担比例 α",
@@ -178,7 +193,7 @@ window.PORTFOLIO_DATA = {
         },
         {
           id: "dsp",
-          tab: "IV. 双线性 IIR 语音谱滤波",
+          tab: "声音",
           title: "巴特沃斯数字低通滤波器 |H(e^jω)| 与共振峰调制",
           caption: "拖动通带截止频率 Fp（实验基准 1200 Hz），实时观测巴特沃斯 IIR 陡峭阻带衰减（60 dB）如何裁剪高频谐波并重塑语音基频频谱。",
           sliderLabel: "低通截止频率 Fp",
@@ -195,13 +210,13 @@ window.PORTFOLIO_DATA = {
         title: "Public-Data Causal Multiscale Wavelet Spillover Learning for Stock Index Volatility Forecasting and Risk Early Warning",
         sub: "基于公开数据的因果多尺度小波溢出学习：股指波动率预测与风险预警",
         authorsHtml: "<strong>Hengyan Liu (刘恒言)</strong>, Yisu Shen, Aiping Jiang*",
-        narrative: "金融叙事最隐秘的诱惑，莫过于在风暴平息之后，不自觉地借用未来的全局统计量去修补历史模型的裂痕。本文所构建的 CMWSL 框架，核心正在于对“前视偏差”（Look-ahead Bias）的彻底祛魅：在 2016 至 2025 年美股三大指数长达 2,513 个样本外交易日的滚动行进中，所有预处理、单侧 Symlet-4 平稳小波分解与预警阈值均被严格锁闭于每一个 1,260 日历史窗口之内。实证表明，跨市场中长周期的小波能量溢出恰恰在市场同步承压的尾部时刻显影出最关键的增量信号。",
+        narrative: "我把 2016 至 2025 年间标普 500、纳斯达克 100 和道琼斯工业平均指数的历史，一天一天地重放。每次只取此前 1,260 个交易日，在这个窗口里完成预处理、单侧 Symlet-4 小波分解和预警阈值估计。2,513 次样本外检验中，几个市场一起承压时，跨市场的中长周期波动传递提供了尤其有用的线索。",
         evidence: [
           { val: "CW = 4.83 (p < 0.001)", lbl: "标普 500 中长期预测显著性 (h=10)" },
           { val: "0.478 → 0.593", lbl: "高波动尾部风险预警 PR-AUC 增益" },
           { val: "2,513 交易日", lbl: "零前视偏差严格前向滚动检验" }
         ],
-        btnModal: "审阅方法论架构与刊发原文首页",
+        btnModal: "方法与原文",
         btnDoi: "DOI 原文链接",
         btnBib: "摘录 BibTeX",
         modalKicker: "MANUSCRIPT DOSSIER · RISKS (MDPI) 2026",
@@ -216,7 +231,7 @@ window.PORTFOLIO_DATA = {
         meta: ["FIRST INVENTOR · 第一发明人", "CNIPA INVENTION PATENT", "CN 202611087108.8"],
         title: "一种公路隧道 TBM 掘进的差异化评价与量化决策方法",
         sub: "国家发明专利申请（2026 年 7 月 21 日获国家知识产权局正式受理）· 申请人：四川省成理智能掘进工程技术研究有限公司",
-        narrative: "当全断面掘进机（TBM）深入不可见的山体腹地，粗放的经验直觉往往在复杂岩层的突变面前失语。作为第一发明人，本项工作试图将多源掘进传感表征转化为一套具有差异化权重的评价坐标系，使幽暗地层中的参数寻优与施工风险分级获得清晰、可复核的量化依据。"
+        narrative: "岩层变了，同一个读数还意味着同一种风险吗？作为第一发明人，我尝试为掘进机不同传感器的读数分配不同的权重，让现场人员能比较掘进参数，复核风险分级。"
       }
     },
     projects: {
@@ -224,9 +239,9 @@ window.PORTFOLIO_DATA = {
       title: "实践档案：从都市症候到系统秩序",
       lead: "五个横跨社会消费调查、行星尺度物流推演、操作系统脚本与信号频谱的具体切片。点击任意档案可展开其内部结构。",
       filters: [
-        { id: "all", label: "全部档案 (五)" },
-        { id: "modeling", label: "算法、统计与运筹 (三)" },
-        { id: "systems", label: "系统与信号解构 (二)" }
+        { id: "all", label: "全部" },
+        { id: "modeling", label: "建模" },
+        { id: "systems", label: "系统" }
       ],
       readMore: "展读内页 →",
       items: [
@@ -245,7 +260,7 @@ window.PORTFOLIO_DATA = {
           index: "ARCHIVE NO. 01 · 全国总决赛一等奖 (全国前十五)",
           date: "2025.09 — 2026.05",
           title: "“情绪解药”的消费症候学：多平台文本测绘与混合统计建模",
-          essay: "当高度原子化的都市青年将一份椒麻小食命名为日常生活的“情绪解药”，食物便逾越了果腹的物理属性，成为某种时代心理的微缩镜像。作为技术建模主力，我没有停留在感性的文化修辞，而是构建了多平台评论的效价—唤醒度（CVAW）情感空间映射，并以覆盖上海十六区的三阶段分层 PPS 抽样（N=795）与 K-Prototypes 混合聚类，将漂浮的情绪诉求锚定为可检验的统计分群与企业采纳方案。",
+          essay: "“情绪解药”是消费者给一份椒麻小食起的名字。一个很具体的问题随之而来，网上最响亮的那种说法，能代表多少人？我把多平台评论投到效价与唤醒度两个维度上，再对照上海十六区三阶段分层 PPS 抽样得到的 795 份问卷，用 K-Prototypes 识别消费群体。方案获企业采纳。",
           colophon: "Python NLP · 分层 PPS 抽样 · K-Prototypes · 企业正式采纳",
           role: "数据分析与技术建模核心执笔与实现",
           archTitle: "从话语景观到统计实证的四重推演",
@@ -277,7 +292,7 @@ Real-World Adoption : Official Enterprise Adoption Letter (New Hope Meihao Food)
           index: "ARCHIVE NO. 02 · 美赛 MCM 国际二等奖 (HM)",
           date: "2026.01 — 2026.02",
           title: "系留未来：十万人月球定居点的地月混合运输多目标规划",
-          essay: "将一亿公吨物资送往月球表面，看似属于科幻叙事的宏大想象，实则是一场冷峻的运筹学极限压力测试。在太空电梯的高吞吐刚性与重型火箭的脉冲式冗余之间，我们建立年度离散混合整数规划（MILP）与 ε-约束帕累托模型，并以三百次蒙特卡洛随机冲击与 CVaR 尾部风险约束，探寻巨型工程在脆弱现实中的最优平衡点（α* = 0.92）。",
+          essay: "把一亿公吨物资送到月球，运输系统发生故障时，谁来承担延误的代价？我们用年度混合整数规划和 ε 约束比较太空电梯与火箭的分工，再做 300 次蒙特卡洛模拟，用 CVaR 估计最坏一批情形中的损失。模型给出的最优比例 α* 为 0.92。",
           colophon: "MILP · Monte Carlo · Sobol 敏感度 · CVaR",
           role: "核心建模与随机仿真编程 (Team #2631909)",
           archTitle: "多目标运筹与极端风险约束体系",
@@ -299,7 +314,7 @@ Risk & Ecology      : 300-run Monte Carlo CVaR + Sobol Variance + 98% Water Loop
           index: "ARCHIVE NO. 03 · 底层系统工程",
           date: "2026.04",
           title: "Synchroniseur v1.0：双向文件秩序与真伪冲突裁决器",
-          essay: "多端协作的日常总是伴随着副本的分裂与时间的错位。为了不把数据安全轻易托付给粗糙的时间戳覆盖，我们回到 UNIX Shell 的原生语法，从零构建了由六个解耦模块组成的双向同步引擎：借二进制内容比对（cmp -s）与历史状态日志构成三维判定矩阵，在静默弥合“伪冲突”的同时，将真正的分歧诚实地交还给人的交互裁决。",
+          essay: "两份文件都改过，时间较晚的那份就该留下吗？我们用六个 UNIX Shell 模块记录上次同步的状态，再用 cmp -s 比对两端内容。两边恰巧改成了一样，程序就安静地通过。真正有了分歧，它停下来，等人决定。",
           colophon: "Bash / UNIX · 三维冲突矩阵 · 跨平台验证",
           role: "核心架构与冲突裁决逻辑实现",
           archTitle: "六模块解耦流水线与真伪冲突分流",
@@ -324,7 +339,7 @@ different   | changed   | changed   | cmp -s -> Auto-heal (pseudo) / Interactive
           index: "ARCHIVE NO. 04 · 中法可持续系统设计",
           date: "2025.12",
           title: "日常饮食景观中的计量与节制：AIoT 智慧食堂一体化终端",
-          essay: "高校食堂高达 18%–22% 的食物损耗，折射出工业化集中供餐与个体弹性需求之间的结构性错配。在中法循环经济与数据隐私（GDPR / 个保法）的双重框架下，本方案将多因子 LSTM 分时备餐预测、回收台“视觉识别 + 称重传感”双模感知与节粮积分激励编织为闭环，试图让技术的介入温和地转化为日常的节制。",
+          essay: "食堂里，每天剩下的饭都能称重。可若要少做一点，该少做哪一餐？面对 18%–22% 的损耗，我们用 LSTM 分时预测备餐量，在回收台结合视觉识别和称重传感，并设计节粮积分机制。方案同时考虑 GDPR 与个人信息保护法的要求。",
           colophon: "AIoT · LSTM 时序预测 · 计算机视觉 · GDPR 合规",
           role: "系统总体架构、LSTM 预测方案与中法双语 PESTEL 论证",
           archTitle: "“预测 — 感知 — 引导”闭环结构",
@@ -346,7 +361,7 @@ Privacy & Carbon    : Anonymized edge processing (GDPR & PIPL) | -12% CO2eq foot
           index: "ARCHIVE NO. 05 · 数字信号处理 (课程 94 分)",
           date: "2025.05",
           title: "声音身份的频谱解构：双线性变换 IIR 滤波与语音变声系统",
-          essay: "人的嗓音之所以成为独特的身份印记，在于基频（音调）与声道共振峰（音色）在频域上的精密耦合。本实验在 MATLAB 中完成了从模拟巴特沃斯原型到数字域双线性变换（S→Z 映射）的完整推导，借陡峭的低通滤波剥离高频谐波，再辅以多采样率重采样拉伸时频尺度，直观呈现了声音特征被数学算子重塑的全过程。",
+          essay: "我们究竟是凭什么听出一个熟人的？我在 MATLAB 里用双线性变换把模拟巴特沃斯原型变成数字 IIR 滤波器，逐步滤去高频谐波，再用重采样改变音调，对照基频与共振峰的变化，听那种熟悉感在什么时候消失。",
           colophon: "MATLAB · 巴特沃斯 IIR · 双线性变换 · FFT 幅相谱",
           role: "核心成员 · 滤波算子推导、频谱对比诊断与报告统稿",
           archTitle: "时频双域语音重塑管线",
@@ -374,9 +389,9 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
           time: "2026.05 — 2026.07",
           role: "推荐算法实习生 · Recommendation Algorithm Intern",
           notes: [
-            "置身于大规模电商真实交互序列的洪流之中，围绕“下一物品预测”（Next-Item Prediction）核心命题，系统拆解并对比了传统级联式推荐漏斗与生成式推荐范式的结构性分野。",
-            "以 Python 构建支撑高吞吐训练的“历史序列—目标物品”数据管线（动态批处理、Padding 与因果 Masking），在 PyTorch 框架下落地并调优 OneRec 生成式序列推荐模型。",
-            "引入会话级生成（Session-wise Generation）、用户偏好对齐与解码效率优化机制，使离线核心指标 Recall@20 取得 12% 的显著跃升，并在线上真实流量实验中兑现了统计显著的正向业务收益。"
+            "比较传统级联推荐和生成式推荐，任务是根据用户此前的行为，预测下一次点击。",
+            "用 Python 处理变长序列、动态批次、填充和因果掩码，在 PyTorch 中训练和调优 OneRec。",
+            "围绕会话级生成、偏好对齐和解码效率做实验，离线 Recall@20 提升 12%，线上流量实验得到统计显著的正向收益。"
           ]
         },
         {
@@ -417,7 +432,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
         { year: "2025", scope: "INNOVATION · 创新与科普", name: "中国国际大学生创新大赛校赛铜奖 · “可持续，码上 go”科普创意赛二等奖", grantor: "上海大学" },
         { year: "2024–2026", scope: "SPECIAL MERIT · 单项表彰", name: "创新创业奖、文艺体育奖、公益爱心奖 及 本科生军训优秀学员", grantor: "上海大学" }
       ],
-      certsHeading: "ARCHIVAL CERTIFICATES · 实证荣誉证书影印（点击放大审阅）",
+      certsHeading: "查看证书原件",
       certificates: [
         { img: "assets/figures/cert_chia.jpg", title: "“正大杯”第十六届全国总决赛一等奖（全国前十五名）" },
         { img: "assets/figures/cert_mcm.jpg", title: "2026 美国大学生数学建模竞赛 Honorable Mention" },
@@ -436,7 +451,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       copiedToast: "信箱地址已收入剪贴板：hengyan@shu.edu.cn",
       bibCopiedToast: "BibTeX 文献题录已收入剪贴板",
       colophonLeft: "© MMXXVI 刘恒言 (Hengyan Liu) · 霁雪落樱水墨长卷",
-      colophonRight: "公版名画气韵致敬：范宽·马远·宋徽宗·歌川广重 (Wikimedia / MET CC0)"
+      colophonRight: "水墨漫游取材于范宽、马远、宋徽宗与歌川广重的画作 · Wikimedia / The Met"
     }
   },
 
@@ -464,36 +479,51 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       hint: "Drag snow to plow · Click snow for lanterns & bears · Click pavilion to toast · Click lake to guide skiff",
       sweep: "Sweep Snow"
     },
-    hero: {
-      folio: "SHANGHAI · INFORMATION ENGINEERING · WINTER MONOGRAPH",
-      nameCn: "Hengyan Liu",
-      nameEn: "刘恒言",
-      epigraph: "“In an epoch densely encoded by algorithmic feeds and financialized time, to refuse the illusion of hindsight—and to trace causal textures and human presence beneath the noise.”",
-      prose: "Undergraduate researcher and engineer in Information Engineering at the Sino-European School of Technology, Shanghai University (Comprehensive Rank 4/149). Across generative recommendation architectures, causal multiscale financial risk modeling, and UNIX systems craftsmanship, my inquiry circles a shared question: how might we construct honest, falsifiable rational order without flattening the irreducible complexity of lived reality?",
-      ctaPrimary: "Read the Archive",
-      ctaSecondary: "Writings & Patent",
-      artHeaderLeft: "FIG. 01 — ARCTIC PINES",
-      artHeaderRight: "SYMLET-4 · NOCTURNE",
-      artFooterLeft: "Touch pines or polar bear · Stir snow & frost breath",
-      artFooterRight: "Silent snowfall, legible signals",
-      wildHeaderLeft: "PLATE II — WINTER WILDERNESS SCROLL",
-      wildHeaderRight: "WOOD-PINE · SQUIRREL · POLAR BEARS",
-      wildHint: "Interactive Plate: Brush the left snow-pine bough to startle the foraging squirrel; click the snowfield to pause the polar bears",
-      wildPoem: "“Each creature keeps its quiet measure in the winter night: pines bearing snow, squirrel upon the bough, white bears across the vast drift.”",
-      figures: [
-        { num: "3.67", unit: "/ 4.0", cap: "Cumulative GPA · Avg 89.53" },
-        { num: "4", unit: "/ 149", cap: "Comprehensive Rank (Top 2.7%)" },
-        { num: "+12", unit: "%", cap: "Shopee OneRec Recall@20 Lift" },
-        { num: "Q1", unit: "1st", cap: "First-Author Paper & Patent" }
-      ]
+    story: {
+      name: "Hengyan Liu",
+      street: "Street",
+      works: "Work",
+      bio: "CV",
+      me: "About",
+      lab: "On the workbench",
+      paper: "Paper & patent",
+      awards: "Awards",
+      write: "Contact",
+      question: "Someone here is trying to predict<br><em>what you’ll click next.</em>",
+      clue: "Can you spot him?",
+      touch: "Swipe the street and tap a passerby",
+      answer: "It’s me, Hengyan Liu.<br><em>Who chose whom?</em>",
+      read: "Read on ↓",
+      hint: "He stopped outside the cinema.",
+      credit: "Hengyan Liu　Information Engineering, Shanghai University",
+      intro: "I chose the yellow bag.",
+      desk: "Shanghai at dusk. Pick something on the desk.",
+      topics: "Technical notes on the four experiments",
+      tomorrow: "Leave tomorrow out of it.",
+      foresight: "After a crash, almost every line on the chart looks like a warning. Cover up the right side and go back one day. Can you still see it?",
+      day: " / 2,513 out-of-sample days",
+      past: "One square per day. Orange marks the previous 1,260.",
+      future: "Move the forecast date →",
+      projects: "Five projects",
+      work: "Internships",
+      edu: "Education",
+      details: "Courses, languages & life outside class",
+      end: "After the credits.",
+      letter: "Who did you notice first? Tell me about them. Or write about a result you can’t explain, or a film you still want to argue about on the way home.",
+      copy: "Copy email",
+      print: "Print CV",
+      back: "↑ Back to the street",
+      cat: "Shh. Let the cat sleep.",
+      people: [[6.2,79,6.6,18,"Newspaper reader","He checks yesterday’s forecast first."],[16.5,79.4,5.3,20.5,"Dog walker","She wants the bookshop. The dog has other plans."],[29.1,77.3,4.3,20,"Reader","Seventeen pages in, he still hasn’t decided."],[46.35,78.4,4.3,22,"Student with the yellow bag","You found me. I’m waiting for In the Mood for Love."],[59.1,78.8,4.9,21.5,"Woman in red","She checks the time. The phone records a wake."],[69.4,77.3,4.6,20,"Florist","A third customer asks if she sells single stems."],[77.3,79.7,5.8,16.5,"Man on the bench","No ticket. He hears the closing score from here."],[84.1,77.7,5.2,20,"Musician","She carries a guitar but hums the tune from next door."],[93.3,81.7,8,22,"Cyclist","A shortcut costs him a street of shop windows."]],
+      objects: [[22,69,"courses","Courses"],[35,76,"voice","Headphones · Voice filter"],[51,63,"publications","Laptop · Research"],[70,73,"canteen","Breadboard · Smart canteen"],[87,80,"cat","Cat"],[48,91,"major-lab","Notebook · Lab"]]
     },
     about: {
       numeral: "Chapter I.",
       title: "Understanding Technology from Within, Staying Lucid at the Edge of Models",
       lead: "Technology is never a neutral instrument suspended in a vacuum; it is the deep syntax of our contemporary condition.",
       paragraphs: [
-        "We inhabit a daily landscape woven together by sequential recommenders, volatility indices, and automated terminals. Trained in rigorous mathematics and information engineering, I am drawn to the precision of formal systems while remaining skeptical of omniscient 'black-box mythologies.' At Shopee, I examined how generative sequence paradigms reconfigure the encounter between users and objects; in financial risk research, I locked every wavelet filter inside strictly causal windows so no whisper of the future could contaminate historical judgment.",
-        "Educated within a trilingual Sino-French curriculum (Mandarin, English, French), I have learned to think across disciplinary and linguistic fault lines. Beyond equations and terminals—on the debate floor, inside the polyphony of a university choir, on the theatre stage, and against the tactile holds of a bouldering wall—I return continually to embodied experiences that data alone cannot exhaust."
+        "You could choose anyone on the street. I had already chosen the nine people you could see, given one of them a yellow bag, and put him under the lights of a cinema.",
+        "At Shopee I trained a model to predict the next item someone would click. It left me with another question. If we call a click a preference, what do we call the things a person never got to see?"
       ],
       coordinates: [
         { roman: "i.", title: "Generative Sequential Recommendation", desc: "Large-scale user interaction sequences, PyTorch OneRec session-wise generation, preference alignment, and decoding efficiency." },
@@ -525,7 +555,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       labs: [
         {
           id: "recsys",
-          tab: "I. Generative OneRec",
+          tab: "Recommendation",
           title: "OneRec Session-Wise Generation vs. Cascaded Funnel",
           caption: "Drag the preference alignment slider to inspect live sequence attention re-weighting and the +12% Recall@20 lift over traditional cascaded baselines.",
           sliderLabel: "Preference Alignment Weight",
@@ -533,7 +563,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
         },
         {
           id: "wavelet",
-          tab: "II. Causal Wavelet SWT",
+          tab: "Volatility",
           title: "One-Sided Symlet-4 Causal Wavelet Decomposition (CMWSL)",
           caption: "Adjust market tail stress to watch live short/medium/long-horizon causal wavelet energy spillovers and auditable early-warning PR-AUC shifts (0.478 → 0.593).",
           sliderLabel: "Synchronized Market Stress",
@@ -541,7 +571,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
         },
         {
           id: "milp",
-          tab: "III. Earth–Moon MILP",
+          tab: "Transport",
           title: "Space Elevator × Heavy Rocket Hybrid Pareto Frontier (α)",
           caption: "Slide the hybrid split α to trace total cost vs. makespan for 100M metric tons, highlighting the 2026 MCM optimal backbone α* = 0.92.",
           sliderLabel: "Space Elevator Backbone Share α",
@@ -549,7 +579,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
         },
         {
           id: "dsp",
-          tab: "IV. Bilinear IIR DSP",
+          tab: "Speech",
           title: "Butterworth Digital Low-Pass |H(e^jω)| & Spectral Shaping",
           caption: "Sweep passband cutoff Fp (baseline 1200 Hz) to observe steep 60 dB stopband attenuation suppressing vocal harmonics in real time.",
           sliderLabel: "Passband Cutoff Frequency Fp",
@@ -566,13 +596,13 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
         title: "Public-Data Causal Multiscale Wavelet Spillover Learning for Stock Index Volatility Forecasting and Risk Early Warning",
         sub: "Published June 4, 2026 in Risks (Open Access) · DOI: 10.3390/risks14060129",
         authorsHtml: "<strong>Hengyan Liu</strong>, Yisu Shen, Aiping Jiang*",
-        narrative: "The most seductive trap in financial modeling lies in explaining past collapses with subtle leaks of future information. Our CMWSL framework enforces strict walk-forward causality across 2,513 out-of-sample trading days (2016–2025) for the S&P 500, Nasdaq-100, and DJIA: every normalization rule, one-sided Symlet-4 stationary wavelet decomposition, and alert threshold is re-estimated inside each 1,260-day rolling window. Empirical diagnostics reveal that medium- and long-scale cross-index wavelet spillovers emerge most decisively precisely during synchronized tail-risk episodes.",
+        narrative: "I tested forecasts for the S&P 500, Nasdaq-100 and Dow over 2,513 out-of-sample days in 2016–2025. Each step uses only the preceding 1,260 trading days for preprocessing, one-sided Symlet-4 wavelet decomposition and alert thresholds. The clearest extra signal from slower cross-market spillovers emerged when markets were under stress together.",
         evidence: [
           { val: "CW = 4.83 (p < 0.001)", lbl: "Clark–West Significance (S&P 500, h=10)" },
           { val: "0.478 → 0.593", lbl: "Tail-Risk Warning PR-AUC Gain" },
           { val: "2,513 Trading Days", lbl: "Zero Look-Ahead Walk-Forward Audit" }
         ],
-        btnModal: "Inspect Methodology & Published Facsimile",
+        btnModal: "Read the paper notes",
         btnDoi: "Read via DOI",
         btnBib: "Copy BibTeX",
         modalKicker: "MANUSCRIPT DOSSIER · RISKS (MDPI) 2026",
@@ -587,7 +617,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
         meta: ["FIRST INVENTOR", "CNIPA INVENTION PATENT", "CN 202611087108.8"],
         title: "A Differentiated Evaluation and Quantitative Decision-Making Method for Highway Tunnel TBM Excavation",
         sub: "Accepted by CNIPA on July 21, 2026 · Applicant: Sichuan Chengli Intelligent TBM Engineering Tech Co., Ltd.",
-        narrative: "When a Tunnel Boring Machine advances into opaque geological strata, uncalibrated intuition falters before sudden rock transitions. As First Inventor, I formulated a differentiated multi-criteria evaluation coordinate system that translates raw excavation telemetry into verifiable operational grading."
+        narrative: "As first inventor, I worked on a method that gives different weights to sensor readings as rock conditions change, so that crews can compare operating parameters and assess risk."
       }
     },
     projects: {
@@ -595,9 +625,9 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
       title: "Archive of Works: From Urban Symptoms to System Order",
       lead: "Five studies spanning consumer sentiment cartography, planetary logistics optimization, UNIX synchronization, and spectral speech modulation. Select any folio to read its inner structure.",
       filters: [
-        { id: "all", label: "Complete Archive (V)" },
-        { id: "modeling", label: "Algorithms, Statistics & OR (III)" },
-        { id: "systems", label: "Systems & Signal Deconstruction (II)" }
+        { id: "all", label: "All" },
+        { id: "modeling", label: "Models" },
+        { id: "systems", label: "Systems" }
       ],
       readMore: "Open Folio →",
       items: [
@@ -788,7 +818,7 @@ Operator Pipeline   : [bz, az] = bilinear(b, a, 0.5) -> filter -> resample(alpha
         { year: "2025", scope: "INNOVATION", name: "CICSIC Campus Bronze Award · 'Sustainable Code Go' Creative Contest 2nd Prize", grantor: "Shanghai University" },
         { year: "2024–2026", scope: "SPECIAL MERIT", name: "Innovation, Arts & Sports, Public Welfare Awards & Outstanding Cadet", grantor: "Shanghai University" }
       ],
-      certsHeading: "ARCHIVAL CERTIFICATES · CLICK TO INSPECT FULL FACSIMILE",
+      certsHeading: "View certificates",
       certificates: [
         { img: "assets/figures/cert_chia.jpg", title: "16th 'Chia Tai Cup' National First Prize (Top 15 Nationwide)" },
         { img: "assets/figures/cert_mcm.jpg", title: "2026 MCM Honorable Mention Certificate (COMAP)" },

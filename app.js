@@ -1,7 +1,7 @@
 (function () {
   const DATA = window.PORTFOLIO_DATA;
   let currentLang = localStorage.getItem("hl_lang") || "zh";
-  let currentTheme = localStorage.getItem("hl_theme") || "dark";
+  let currentTheme = localStorage.getItem("hl_theme") || "light";
   let currentFilter = "all";
   let weatherMode = "snow_sakura"; // "snow_sakura" | "gale" | "sakura"
   let activeShotIdx = 0;
@@ -38,22 +38,27 @@
     });
     updateHint();
   }
+  let winterReady=false;
   function toggleCinema() {
     if (byId("plate-view").open || byId("modal-backdrop").classList.contains("open")) return;
     cinema = !cinema;
+    byId("winter").inert = !cinema;
+    if(cinema && !winterReady) {initSumiInkWorld();winterReady=true;}
     document.body.classList.toggle("cinema", cinema);
     byId("nav-index").classList.remove("open");
     byId("mobile-toggle").setAttribute("aria-expanded","false");
     document.querySelectorAll("main,.colophon,.masthead").forEach(el => el.inert = cinema);
     hotspot = "";
     updateCinemaUI();
-    document.querySelector(".snow-whisper [data-cinema]").focus({preventScroll:true});
+    (cinema ? document.querySelector(".snow-whisper [data-cinema]") : byId("mobile-toggle")).focus({preventScroll:true});
+    if(!cinema) { stopJourney(); window.dispatchEvent(new Event("scroll")); }
     wakeWorld();
     wakeLab();
   }
   function setAtmosphere() {
     const zh = currentLang === "zh";
-    byId("theme-switch").textContent = DATA[currentLang].nav[currentTheme === "dark" ? "themeDay" : "themeNight"];
+    byId("theme-switch").textContent = currentTheme==="dark" ? (zh?"浅色阅读":"Light mode") : (zh?"深色阅读":"Dark mode");
+    byId("ink-theme").textContent = DATA[currentLang].nav[currentTheme === "dark" ? "themeDay" : "themeNight"];
     const weather = {snow_sakura:["雪樱","Snow","雪樱同舞","Snow & petals"],gale:["风雪","Gale","朔风骤雪","Snowstorm"],sakura:["落樱","Sakura","满庭落樱","Falling blossoms"]}[weatherMode];
     const btn = byId("snow-switch");
     btn.textContent = weather[zh ? 0 : 1];
@@ -100,7 +105,7 @@
   const snowLanterns = [];
   const inkBlooms = [];
   const lakeRipples = [];
-  const cardSnowLevels = new Map();
+
 
   function resetSnowBank() {
     for (let i = 0; i < SNOW_COLS; i++) {
@@ -123,7 +128,7 @@
     const fgCtx = fgCanvas ? fgCanvas.getContext("2d") : bgCtx;
     let ctx = bgCtx;
     let prefersReduced = motion.matches;
-    let lastFrame = 0, frame = 0, lastLedge = 0, cameraDirty = true, storm = 0, blossom = 0;
+    let lastFrame = 0, frame = 0, cameraDirty = true, storm = 0, blossom = 0;
     const cursor = byId("ink-cursor");
     const bounds = {lake: 0, pine: 0, cherry: 0, left: 0, right: 0};
     const near = {nx: 0, ny: 0};
@@ -134,7 +139,7 @@
     const sections = [...document.querySelectorAll("[data-cam-idx]")];
     const hud = byId("camera-hud");
     wakeWorld = () => {
-      if (!frame && !document.hidden) frame = requestAnimationFrame(renderWorld);
+      if (cinema && !frame && !document.hidden) frame = requestAnimationFrame(renderWorld);
     };
 
     let W = window.innerWidth;
@@ -430,7 +435,7 @@
     }
     let lastShake = 0;
     window.addEventListener("pointermove", e => {
-      if (e.pointerType === "touch" || prefersReduced) return;
+      if (!cinema || e.pointerType === "touch" || prefersReduced) return;
       const key = pick(e);
       setHot(key);
       cursor.classList.toggle("show",key !== "ui");
@@ -455,6 +460,7 @@
       cursor.classList.remove("show"); setHot(""); pointer.nx = pointer.ny = 0;
     });
     window.addEventListener("click", e => {
+      if (!cinema) return;
       const key = pick(e);
       if (key === "ui" || key === "snow") return;
       const x=e.clientX, y=e.clientY;
@@ -476,31 +482,6 @@
       }
       wakeWorld();
     });
-    /* --- Card Ledge Snow Brush-Off --- */
-    function setupCardSnowLedges() {
-      document.querySelectorAll("[data-snow-card]").forEach((card) => {
-        if (!cardSnowLevels.has(card)) cardSnowLevels.set(card, 3.2);
-        card.addEventListener("mouseenter", () => {
-          const lvl = cardSnowLevels.get(card) || 3;
-          if (lvl <= 2.2) return;
-          cardSnowLevels.set(card, 1.4);
-          card.style.setProperty("--ledge-snow", "1.4px");
-          const rect = card.getBoundingClientRect();
-          if (rect.top > -40 && rect.top < H - 40) {
-            for (let i = 0; i < 20; i++) {
-              snowSpray.push({
-                x: rect.left + 16 + Math.random() * Math.max(40, rect.width - 32),
-                y: Math.max(10, rect.top),
-                vx: (Math.random() - 0.5) * 1.3, vy: 0.4 + Math.random() * 1.4,
-                r: 1.2 + Math.random() * 2.0, alpha: 0.85, deposits: true
-              });
-            }
-          }
-        });
-      });
-    }
-    setupCardSnowLedges();
-
     /* --- Falling Snowflakes Pool --- */
     const flakes = [];
     const counts = W < 760 ? [64, 32, 6] : [118, 60, 12];
@@ -1710,7 +1691,7 @@
     };
     function renderWorld(now) {
       frame=0;
-      if (document.hidden) return;
+      if (!cinema || document.hidden) return;
       const dt=clamp((now-lastFrame)/1000,.001,.05);
       if (!prefersReduced && now < nextFrame - 1) { wakeWorld(); return; }
       nextFrame = (now - nextFrame > 20 ? now : nextFrame) + 1000/60;
@@ -1836,15 +1817,6 @@
       const snowAlphaScale = (.72 + .25*storm)*(1-blossom*.97);
       const petalLevel = 19+blossom*65-storm*18;
       const activePetalCount = Math.ceil(petalLevel);
-      if (!prefersReduced && !cinema && now-lastLedge>850 && blossom<.9) {
-        lastLedge=now;
-        cardSnowLevels.forEach((val,card)=>{
-          const next=Math.min(6,val+.14+storm*.37);
-          if (next===val) return;
-          cardSnowLevels.set(card,next);
-          if (Math.round(val*4)!==Math.round(next*4)) card.style.setProperty("--ledge-snow",next.toFixed(2)+"px");
-        });
-      }
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         if (!prefersReduced) {
@@ -2460,7 +2432,7 @@
       if (i===idx) btn.setAttribute("aria-current","step");
       else btn.removeAttribute("aria-current");
     });
-    document.querySelectorAll(".nav-index a").forEach((a,i)=>a.classList.toggle("active",i+1===idx));
+
     updateCinemaUI();
   }
 
@@ -2581,7 +2553,7 @@
     const galleryHtml =
       item.gallery && item.gallery.length
         ? `
-      <div class="modal-subhead">EMPIRICAL FIGURES · 项目原始实证图表（点击放大）</div>
+      <div class="modal-subhead">${currentLang==="zh"?"项目图表 · 点击放大":"Figures · Click to enlarge"}</div>
       <div class="modal-figures-grid">
         ${item.gallery
           .map(
@@ -2603,6 +2575,7 @@
       <p style="font-family:var(--font-display);font-style:italic;color:var(--accent-bronze);margin-bottom:18px;">${item.role}</p>
       <p class="manuscript-narrative" style="margin-bottom:10px;">${item.essay}</p>
 
+      ${item.plateCaption ? '<p class="plate-micro-caption">'+item.plateCaption+'</p>' : ''}
       ${galleryHtml}
 
       <div class="modal-subhead">${item.archTitle}</div>
@@ -2662,77 +2635,220 @@
     openModal(p.modalKicker, html);
   }
 
+  // Coordinates are relative to the image, including when the street can be panned.
+  const story = () => DATA[currentLang].story;
+  let solved = false, revealed = false, currentPerson = -1, pinned = false;
+  function writeOpening() {
+    const c = story(), answer = solved || revealed;
+    byId("opening").innerHTML = answer ? c.answer : c.question;
+    byId("clue").textContent = answer ? c.read : (finePointer.matches ? c.clue : c.touch);
+    byId("stage").classList.toggle("answer", answer);
+    if (!motion.matches) byId("opening").animate(
+      [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+      { duration: 480, easing: "ease-out" });
+  }
+  function clearPerson() {
+    currentPerson = -1;
+    pinned = false;
+    byId("speech").hidden = true;
+    document.querySelectorAll(".actor.selected").forEach(b=>b.classList.remove("selected"));
+  }
+  function positionSpeech() {
+    if (currentPerson < 0) return;
+    const el = byId("person-"+currentPerson), bubble = byId("speech");
+    const box = el.getBoundingClientRect(), stage = byId("stage").getBoundingClientRect();
+    const mid = box.left + box.width/2;
+    bubble.hidden = mid<0 || mid>innerWidth;
+    if (bubble.hidden) return;
+    const x = clamp(mid-bubble.offsetWidth/2,12,innerWidth-bubble.offsetWidth-12);
+    bubble.style.left = x+"px";
+    bubble.style.top = box.top-stage.top-14+"px";
+    bubble.style.setProperty("--tip",clamp(mid-x,20,bubble.offsetWidth-20)+"px");
+  }
+  function showPerson(i, lock=false) {
+    clearPerson();
+    currentPerson=i;
+    pinned=lock;
+    const row=story().people[i];
+    byId("person-"+i).classList.add("selected");
+    byId("speech").innerHTML='<b>'+ (i===3 ? story().name : row[4]) +'</b>'+row[5];
+    positionSpeech();
+  }
+  function centerStreet(smoothly) {
+    const scroller=byId("street-scroll");
+    scroller.scrollTo({left:byId("panorama").offsetWidth*.4635-scroller.clientWidth/2,
+      behavior:smoothly&&!motion.matches?"smooth":"instant"});
+  }
+  function renderStory() {
+    const c=story(), zh=currentLang==="zh";
+    document.title=c.name+(zh?" · 电影院门口":" · Outside the Cinema");
+    document.querySelectorAll("[data-copy]").forEach(el=>el.textContent=c[el.dataset.copy]);
+    document.querySelector(".down").setAttribute("aria-label",c.read);
+    for (const id of ["mobile-toggle","nav-index"]) byId(id).setAttribute("aria-label",zh?"目录":"Menu");
+    clearPerson();
+    byId("cast").innerHTML=c.people.map(([x,y,w,h,label],i)=>
+      `<button class="actor" id="person-${i}" aria-label="${label}"
+        style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></button>`).join("");
+    document.querySelectorAll(".actor").forEach((b,i)=>{
+      b.addEventListener("pointerenter",e=>{ if (e.pointerType==="mouse" && !cinema) showPerson(i); });
+      b.addEventListener("pointerleave",()=>{ if (!pinned && i===currentPerson) clearPerson(); });
+      b.addEventListener("focus",()=>{if (b.matches(":focus-visible")) showPerson(i);});
+      b.addEventListener("blur",()=>{if (i===currentPerson) clearPerson();});
+      b.onclick=()=>{
+        showPerson(i,true);
+        if (i===3) { solved=true; writeOpening(); }
+      };
+    });
+    byId("objects").innerHTML=c.objects.map(([x,y,id,label])=>
+      `<button class="object" style="left:${x}%;top:${y}%" data-item="${id}" aria-label="${label}"><span>${label}</span></button>`).join("");
+    document.querySelectorAll(".object").forEach(b=>b.onclick=()=>{
+      const id=b.dataset.item;
+      if(id==="cat") {showToast(c.cat); return;}
+      if(id==="voice"||id==="canteen") {openWorkModal(id);return;}
+      if(id==="courses") byId(id).open=true;
+      byId(id).scrollIntoView({block:"start"});
+    });
+    byId("day-range").setAttribute("aria-label",c.future);
+    writeOpening();
+    drawDays();
+  }
+
+  // A trading day is one square. No invented prices or interpolated forecasts.
+  function drawDays() {
+    const el=byId("days"), day=Number(byId("day-range").value);
+    const cols=el.clientWidth<520?65:115, history=1260, total=2513+history;
+    const size=10;
+    el.width=cols*size;
+    el.height=Math.ceil(total/cols)*size;
+    const ctx=el.getContext("2d");
+    byId("day-no").textContent=day.toLocaleString("en-US");
+    const dark=currentTheme==="dark";
+    for(let i=0;i<total;i++) {
+      const today=i===day-1+history;
+      ctx.fillStyle=today?(dark?"#fff":"#0f1727"):i<day-1?(dark?"#625a64":"#ccc1b7"):
+        i<day-1+history?(dark?"#ff9964":"#cc502b"):(dark?"#374455":"#d6dadd");
+      ctx.fillRect((i%cols)*size,Math.floor(i/cols)*size,today?10:7,today?10:7);
+    }
+  }
+
+  // The bevel bends the sampled backdrop inwards near the capsule edge.
+  function mapGlass() {
+    const dock=byId("dock"), w=dock.offsetWidth,h=dock.offsetHeight;
+    if (!w || !h || !window.CSS?.supports("backdrop-filter","url(#lens)") ||
+        !window.SVGFEDisplacementMapElement) return;
+    const canvas=document.createElement("canvas");
+    canvas.width=w; canvas.height=h;
+    const ctx=canvas.getContext("2d"), pixels=ctx.createImageData(w,h), r=h/2;
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+      const dx=x-clamp(x,r,w-r),dy=y-r,dist=Math.hypot(dx,dy);
+      const bend=clamp((dist-r+11)/11)**2*112/Math.max(1,dist);
+      const k=4*(y*w+x);
+      pixels.data[k]=128-bend*dx;
+      pixels.data[k+1]=128-bend*dy;
+      pixels.data[k+3]=255;
+    }
+    ctx.putImageData(pixels,0,0);
+    byId("lens-map").setAttribute("href",canvas.toDataURL());
+    dock.classList.add("refracting");
+  }
+  function initStory() {
+    const stage=byId("stage"), scroller=byId("street-scroll"), dock=byId("dock");
+    const menu=byId("nav-index"), tabs=[...document.querySelectorAll("#tabs a")];
+    const track=byId("selector");
+    let tick=0, tabIndex=-1, lastPush=-1;
+    function replay() {
+      solved=false;
+      clearPerson();
+      stage.classList.remove("hinting");
+      if (!revealed) writeOpening();
+      centerStreet(false);
+    }
+    document.querySelectorAll('a[href="#top"]').forEach(a=>a.addEventListener("click",replay));
+    function selectTab(index) {
+      const tab=tabs[index];
+      if (!tab) return;
+      tabs.forEach((t,i)=>i===index?t.setAttribute("aria-current","location"):t.removeAttribute("aria-current"));
+      track.style.width=tab.offsetWidth+"px";
+      track.style.transform="translateX("+tab.offsetLeft+"px)";
+      tabIndex=index;
+    }
+    function scrollStory() {
+      tick=0;
+      if (cinema) return;
+      const height=stage.offsetHeight;
+      const top=byId("top"), run=top.offsetHeight-height;
+      const p=clamp(scrollY/Math.max(1,run));
+      const focus=scrollY+innerHeight*.38;
+      const idx=focus>=byId("experience").offsetTop?2:focus>=byId("workbench").offsetTop?1:0;
+      if(idx!==tabIndex) selectTab(idx);
+      const next=run>0 && p>.44;
+      if(next!==revealed) {
+        revealed=next;
+        if(!solved) writeOpening();
+        if(next && scrollY<height) {centerStreet(true);showPerson(3,true);}
+        else clearPerson();
+      }
+      if(scrollY<height+run) {
+        const push=motion.matches?1:1+smooth(p)*.085;
+        if(push!==lastPush) {
+          byId("panorama").style.setProperty("--push",push);
+          lastPush=push;
+        }
+        positionSpeech();
+      }
+    }
+    const schedule=()=>{ if(!tick) tick=requestAnimationFrame(scrollStory); };
+    window.addEventListener("scroll",schedule,{passive:true});
+    scroller.addEventListener("scroll",positionSpeech,{passive:true});
+    byId("clue").onclick=()=>{
+      if(solved||revealed) {byId("about").scrollIntoView();return;}
+      centerStreet(true);
+      stage.classList.add("hinting");
+      byId("clue").textContent=story().hint;
+    };
+    document.addEventListener("pointerdown",e=>{
+      if(!e.target.closest(".masthead")) {
+        menu.classList.remove("open");
+        byId("mobile-toggle").setAttribute("aria-expanded","false");
+      }
+      if(!e.target.closest(".actor")) clearPerson();
+    },{passive:true});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape") clearPerson();});
+    for(const el of [dock,menu]) el.addEventListener("pointermove",e=>{
+      if(!finePointer.matches||motion.matches) return;
+      const rect=el.getBoundingClientRect();
+      el.style.setProperty("--shine",e.clientX-rect.left+"px");
+      el.style.setProperty("--shine-y",e.clientY-rect.top+"px");
+    },{passive:true});
+    new ResizeObserver(()=>{mapGlass();selectTab(Math.max(tabIndex,0));}).observe(dock);
+    new ResizeObserver(()=>{centerStreet(false);schedule();}).observe(scroller);
+    new ResizeObserver(drawDays).observe(byId("days").parentElement);
+    byId("day-range").addEventListener("input",drawDays);
+    motion.addEventListener("change",schedule);
+    centerStreet(false);
+    scrollStory();
+  }
+
   function renderWorks(d) {
-    const filterEl = document.getElementById("archive-filters");
-    const galleryEl = document.getElementById("works-gallery");
-    if (!filterEl || !galleryEl) return;
-
-    filterEl.innerHTML = d.projects.filters
-      .map((f) => `<button class="archive-tab ${currentFilter === f.id ? "active" : ""}" data-filter="${f.id}">${f.label}</button>`)
-      .join("");
-
-    filterEl.querySelectorAll(".archive-tab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentFilter = btn.getAttribute("data-filter");
-        renderWorks(DATA[currentLang]);
-      });
+    const zh=currentLang==="zh";
+    const captions=zh?["一包零食，怎么成了情绪解药？","去月球，怎样运送一亿吨物资？","两份文件都改了，留下哪一份？","明天的食堂，今天该做多少饭？","滤掉哪些声音，就听不出是你？"]:
+      ["When did a snack become a remedy?","How do we ship 100 million tonnes to the Moon?","Two files changed. Which one survives?","How many meals should we cook tomorrow?","When does a voice stop sounding like you?"];
+    const filters=byId("archive-filters"), list=byId("works-gallery");
+    filters.innerHTML=d.projects.filters.map(f=>
+      `<button class="archive-tab" aria-pressed="${currentFilter===f.id}" data-filter="${f.id}">${f.label}</button>`).join("");
+    filters.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+      currentFilter=b.dataset.filter;renderWorks(d);
+      filters.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
     });
-
-    const visible = d.projects.items.filter((it) => currentFilter === "all" || it.category === currentFilter);
-
-    galleryEl.innerHTML = visible
-      .map((wItem) => {
-        const isWide = wItem.wide && currentFilter === "all";
-        const visualBlock = wItem.plateImg
-          ? `<div class="work-real-plate">
-               <img src="${wItem.plateImg}" alt="${wItem.title}" loading="lazy" />
-               <div class="plate-micro-caption">${wItem.plateCaption || ""}</div>
-             </div>`
-          : `<div class="work-diagram">${DATA.projectVisuals[wItem.visual] || ""}</div>`;
-
-        if (isWide) {
-          return `
-            <article class="work-folio folio-wide" data-work-id="${wItem.id}" tabindex="0" role="button">
-              <div>
-                <div class="work-index-row"><span>${wItem.index}</span><span>${wItem.date}</span></div>
-                <h3 class="work-title">${wItem.title}</h3>
-                <p class="work-essay">${wItem.essay}</p>
-                <div class="work-colophon">
-                  <span>${wItem.colophon}</span>
-                  <span class="work-read-more">${d.projects.readMore}</span>
-                </div>
-              </div>
-              ${visualBlock}
-            </article>
-          `;
-        }
-        return `
-          <article class="work-folio" data-work-id="${wItem.id}" tabindex="0" role="button">
-            <div>
-              <div class="work-index-row"><span>${wItem.index}</span><span>${wItem.date}</span></div>
-              ${visualBlock}
-              <h3 class="work-title">${wItem.title}</h3>
-              <p class="work-essay">${wItem.essay}</p>
-            </div>
-            <div class="work-colophon">
-              <span>${wItem.colophon}</span>
-              <span class="work-read-more">${d.projects.readMore}</span>
-            </div>
-          </article>
-        `;
-      })
-      .join("");
-
-    galleryEl.querySelectorAll(".work-folio").forEach((card) => {
-      const handler = () => openWorkModal(card.getAttribute("data-work-id"));
-      card.addEventListener("click", handler);
-      card.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          handler();
-        }
-      });
-    });
+    list.innerHTML=d.projects.items.map((w,i)=>{
+      if(currentFilter!=="all" && w.category!==currentFilter) return "";
+      const img=w.plateImg?`<img loading="lazy" src="${w.plateImg}" alt="">`:DATA.projectVisuals[w.visual];
+      return `<button class="work-folio" data-work-id="${w.id}">
+        <small>0${i+1}</small><span class="work-plate">${img}</span>
+        <span><strong>${captions[i]}</strong><small>${w.colophon}</small></span><span class="arrow">↗</span>
+      </button>`;
+    }).join("");
+    list.querySelectorAll(".work-folio").forEach(b=>b.onclick=()=>openWorkModal(b.dataset.workId));
   }
 
   function renderPage() {
@@ -2741,15 +2857,10 @@
 
     document.getElementById("lang-switch").textContent = currentLang === "zh" ? "EN" : "中文";
     setAtmosphere();
-    byId("mobile-toggle").textContent=currentLang==="zh"?"目录":"Menu";
     byId("modal-close-btn").textContent=byId("plate-close").textContent=currentLang==="zh"?"关闭 [ESC]":"Close [ESC]";
-    byId("theme-switch").title=currentLang==="zh"?"切换玄墨与宣纸":"Switch ink and paper themes";
+    byId("theme-switch").title=currentLang==="zh"?"切换深浅配色":"Switch theme";
     byId("lang-switch").title=currentLang==="zh"?"切换为英语":"Switch to Chinese";
     byId("snow-hit-zone").title=tips.snow[currentLang==="zh"?0:1];
-    document.querySelectorAll(".chapter-numeral").forEach((el,i)=>{
-      if(i===0)return;
-      el.dataset.seal=["听松","著述","档案","行迹","回响","通信"][i];
-    });
     if (d.snowHud) {
       document.getElementById("snow-hint-text").textContent = d.snowHud.hint;
       document.getElementById("snow-sweep-btn").textContent = d.snowHud.sweep;
@@ -2757,27 +2868,7 @@
 
     renderCameraHud(d);
 
-    document.querySelectorAll("[data-nav]").forEach((a) => {
-      const k = a.getAttribute("data-nav");
-      if (d.nav[k]) a.textContent = d.nav[k];
-    });
-
-    // Hero
-    document.getElementById("hero-folio").textContent = d.hero.folio;
-    document.getElementById("hero-name-cn").textContent = d.hero.nameCn;
-    document.getElementById("hero-name-en").textContent = d.hero.nameEn;
-    document.getElementById("hero-epigraph").textContent = d.hero.epigraph;
-    document.getElementById("hero-prose").textContent = d.hero.prose;
-    document.getElementById("hero-cta-primary").textContent = d.hero.ctaPrimary;
-    document.getElementById("hero-cta-secondary").textContent = d.hero.ctaSecondary;
-    document.getElementById("hero-figures").innerHTML = d.hero.figures
-      .map((f) => `<div><div class="figure-num">${f.num}<em>${f.unit}</em></div><div class="figure-caption">${f.cap}</div></div>`)
-      .join("");
-
-    // Chapter I + Interactive Major Coordinates linked to Lab
-    document.getElementById("about-num").textContent = d.about.numeral;
-    document.getElementById("about-title").textContent = d.about.title;
-    document.getElementById("about-lead").textContent = d.about.lead;
+    renderStory();
     document.getElementById("about-essay").innerHTML = d.about.paragraphs.map((p) => `<p>${p}</p>`).join("");
     document.getElementById("about-coords").innerHTML = d.about.coordinates
       .map(
@@ -2822,11 +2913,6 @@
     document.getElementById("ledger-life-note").textContent = d.about.lifeNote;
     document.getElementById("life-lexicon").innerHTML = d.about.interests.map((i) => `<span>${i}</span>`).join("");
 
-    // Chapter II: Publications with Inline Real Published First Page Facsimile
-    document.getElementById("pub-num").textContent = d.publications.numeral;
-    document.getElementById("pub-title").textContent = d.publications.title;
-    document.getElementById("pub-lead").textContent = d.publications.lead;
-
     const p = d.publications.paper;
     const pat = d.publications.patent;
     document.getElementById("writings-stack").innerHTML = `
@@ -2847,7 +2933,7 @@
               <button class="editorial-link" id="btn-copy-bib">${p.btnBib}</button>
             </div>
           </div>
-          <div class="paper-thumb-card" id="paper-inline-thumb" title="点击审阅论文详情与原件影印">
+          <div class="paper-thumb-card" id="paper-inline-thumb" title="${currentLang==="zh"?"放大首页":"Enlarge first page"}">
             <img src="assets/paper-risks.jpg" alt="Risks 2026 First Page" loading="lazy" />
             <div class="plate-micro-caption">Risks 2026, 14(6), 129 · Published First Page</div>
           </div>
@@ -2863,21 +2949,10 @@
     `;
 
     document.getElementById("btn-open-paper").addEventListener("click", openPaperModal);
-    document.getElementById("paper-inline-thumb").addEventListener("click", openPaperModal);
+    byId("paper-inline-thumb").onclick=()=>openImageLightbox("assets/paper-risks.jpg",p.title);
     document.getElementById("btn-copy-bib").addEventListener("click", () => copyText(DATA.bibtex, d.contact.bibCopiedToast));
 
-    // Chapter III
-    document.getElementById("proj-num").textContent = d.projects.numeral;
-    document.getElementById("proj-title").textContent = d.projects.title;
-    document.getElementById("proj-lead").textContent = d.projects.lead;
     renderWorks(d);
-
-    // Chapter IV
-    document.getElementById("exp-num").textContent = d.experience.numeral;
-    document.getElementById("exp-title").textContent = d.experience.title;
-    document.getElementById("exp-lead").textContent = d.experience.lead;
-    document.getElementById("work-heading").textContent = d.experience.workTitle;
-    document.getElementById("edu-heading").textContent = d.experience.eduTitle;
 
     const renderChronicle = (arr) =>
       arr
@@ -2894,10 +2969,6 @@
     document.getElementById("work-chronicle").innerHTML = renderChronicle(d.experience.work);
     document.getElementById("edu-chronicle").innerHTML = renderChronicle(d.experience.edu);
 
-    // Chapter V + Official Archival Certificates Strip
-    document.getElementById("honors-num").textContent = d.honors.numeral;
-    document.getElementById("honors-title").textContent = d.honors.title;
-    document.getElementById("honors-lead").textContent = d.honors.lead;
     document.getElementById("distinctions-table").innerHTML = d.honors.list
       .map(
         (hItem) => `
@@ -2929,17 +3000,7 @@
       });
     }
 
-    // Chapter VI
-    document.getElementById("contact-num").textContent = d.contact.numeral;
-    document.getElementById("contact-title").textContent = d.contact.title;
-    document.getElementById("contact-essay").textContent = d.contact.essay;
-    document.getElementById("btn-mail-text").textContent = d.contact.btnMail;
-    document.getElementById("btn-print-text").textContent = d.contact.btnPrint;
-    document.getElementById("ch-email-lbl").textContent = d.contact.chEmailLbl;
-    document.getElementById("ch-github-lbl").textContent = d.contact.chGithubLbl;
-    document.getElementById("ch-paper-lbl").textContent = d.contact.chPaperLbl;
     document.querySelectorAll(".cert-frame,.paper-thumb-card,.coord-row").forEach(keyboardCard);
-    document.getElementById("colophon-left").textContent = d.contact.colophonLeft;
     document.getElementById("colophon-right").textContent = d.contact.colophonRight;
   }
 
@@ -2965,7 +3026,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     renderPage();
-    initSumiInkWorld();
+    initStory();
     initMajorLab();
     initScrollAndReveal();
     initPlate();
@@ -3005,10 +3066,11 @@
 
     // Freeze just the previous landscape. The live canvas keeps animating underneath.
     let previousWash = null;
+    byId("ink-theme").onclick=()=>byId("theme-switch").click();
     byId("theme-switch").addEventListener("click", () => {
       previousWash?.remove();
       previousWash = null;
-      if (!motion.matches) {
+      if (cinema && !motion.matches) {
         const world = byId("world-canvas");
         const veil = document.createElement("canvas");
         veil.width = world.width;
@@ -3030,7 +3092,8 @@
       localStorage.setItem("hl_theme", currentTheme);
       document.documentElement.dataset.theme = currentTheme;
       setAtmosphere();
-      paintTheme();
+      if(cinema) paintTheme();
+      drawDays();wakeLab();
     });
 
     const mobBtn = document.getElementById("mobile-toggle");
@@ -3039,6 +3102,7 @@
       navIdx.classList.toggle("open",open);
       mobBtn.setAttribute("aria-expanded",String(open));
     }
+    document.querySelector(".brand").onclick=()=>setMenu(false);
     mobBtn.addEventListener("click",()=>setMenu(!navIdx.classList.contains("open")));
     navIdx.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>setMenu(false)));
     document.addEventListener("keydown",e=>{if(e.key==="Escape") setMenu(false);});
@@ -3049,6 +3113,9 @@
     });
 
     document.getElementById("btn-print").addEventListener("click", () => window.print());
+    let closed=[];
+    window.addEventListener("beforeprint",()=>{closed=[...document.querySelectorAll("details:not([open])")];closed.forEach(d=>d.open=true);});
+    window.addEventListener("afterprint",()=>closed.forEach(d=>d.open=false));
     document.getElementById("modal-close-btn").addEventListener("click", closeModal);
     document.getElementById("modal-backdrop").addEventListener("click", (e) => {
       if (e.target.id === "modal-backdrop") closeModal();
