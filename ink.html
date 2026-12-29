@@ -2,24 +2,50 @@
 <html lang="zh-CN" data-theme="dark" data-edition="ink">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>刘恒言 · Hengyan Liu — 霁雪水墨长卷 | Sumi-Ink Winter Monograph</title>
-  <meta name="description" content="刘恒言 (Hengyan Liu) — 上海大学中欧工程技术学院信息工程。生成式序列推荐、因果多尺度金融风险学习与系统工程实践档案。" />
+  <meta name="description" content="刘恒言，上海大学信息工程本科生。在七幅水墨山水中阅读我的研究、工程项目和实习经历。" />
   <meta property="og:title" content="刘恒言 · Hengyan Liu — Sumi-Ink Winter Monograph" />
   <meta property="og:description" content="刘恒言的水墨长卷，收录论文、工程作品、实习与学习经历。" />
   <meta property="og:type" content="website" />
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="preload" as="font" type="font/woff" href="assets/type/titles.woff?v=63eeccc53a" crossorigin />
-  <link rel="stylesheet" href="ink.css?v=fafc0e4bfd" />
-  <link rel="stylesheet" href="assets/films/screen.css?v=d2558bdc29" />
+  <meta property="og:url" content="https://lawhayee-bit.github.io/ink.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/monogram.svg" />
+  <link rel="canonical" href="https://lawhayee-bit.github.io/ink.html" />
+  <meta name="theme-color" content="#122033" />
+  <script>
+    try {
+      if (localStorage.getItem('hl_ink_theme') === 'light') document.documentElement.dataset.theme = 'light';
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const font=document.createElement('link');
+      Object.assign(font,{rel:'preload',as:'font',type:'font/woff2',crossOrigin:'anonymous',href:'assets/type/titles.woff2'});
+      document.head.appendChild(font);
+    }
+  </script>
+  <link rel="stylesheet" href="ink.css?v=5b6dd126b6" />
+  <link rel="stylesheet" href="assets/films/screen.css?v=b7b3f47f4c" />
+  <link rel="stylesheet" href="assets/print.css?v=cd998971e5">
+  <link rel="alternate" hreflang="zh-CN" href="https://lawhayee-bit.github.io/ink.html">
+  <link rel="alternate" hreflang="en" href="https://lawhayee-bit.github.io/ink.html?lang=en">
+  <meta property="og:image" content="https://lawhayee-bit.github.io/assets/views/preview-ink.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="刘恒言的水墨长卷，月下群山与江边小亭">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","url":"https://lawhayee-bit.github.io/ink.html","mainEntity":{"@type":"Person","name":"Hengyan Liu","alternateName":"刘恒言","url":"https://lawhayee-bit.github.io/","sameAs":["https://github.com/lawhayee-bit"],"affiliation":{"@type":"CollegeOrUniversity","name":"Shanghai University"},"knowsAbout":["Information engineering","Recommender systems","Time series forecasting"]}}</script>
+  <noscript><style id="ink-fallback">.masthead,.reveal:not(#about,#publications,#projects,#contact),#snow-hit-zone,canvas,.camera-hud,.snow-whisper,.major-lab,.ledger-box,.hero-actions,#copy-email-row,button,.chapter-numeral{display:none!important}.reveal{opacity:1;visibility:visible;transform:none}.chapter,.hero{padding-block:40px;min-height:0}.chapter-head{display:block}.works-gallery{display:block}.fold,#writings-stack{padding:20px;background:var(--sheet-bg);margin-top:10px}summary{cursor:pointer}.skip{transform:none;display:none}</style></noscript>
 </head>
 <body>
+  <a class="skip" href="#about">跳到正文</a>
   <div class="reading-line" id="reading-line"></div>
 
   <!-- Background 3D Chinese Sumi-Ink Mountains, Mist, Grove & Falling Snow (Behind Essay Sheets) -->
   <canvas id="world-canvas" aria-hidden="true"></canvas>
   <div class="vignette" aria-hidden="true"></div>
   <div class="xuan-texture" aria-hidden="true"></div>
+
+  <!-- Lightweight WebGL Liquid-Glass Refraction & Fluid smin Layer (Samples #world-canvas) -->
+  <canvas id="glass-gl-canvas" aria-hidden="true"></canvas>
 
   <!-- True Foreground Physical Accumulated Snowbank, Lanterns, Polar Bears & Squirrel (In Front of Sheets!) -->
   <canvas id="fg-snow-canvas" aria-hidden="true"></canvas>
@@ -29,84 +55,105 @@
 
   <div id="ink-cursor" aria-hidden="true"></div>
   <div class="film-bars" aria-hidden="true"></div>
-  <div class="scene-caption" aria-live="polite"><span id="scene-no"></span><span id="scene-name"></span></div>
+  <div class="scene-caption" aria-live="polite" aria-hidden="true"><span id="scene-no"></span><span id="scene-name" role="heading" aria-level="1"></span></div>
 
   <!-- Floating Camera Viewpoint Director HUD (视角机位转换) -->
   <nav class="camera-hud" id="camera-hud" aria-label="Camera Viewpoints"></nav>
 
-  <!-- Bottom Snowbank Interactive Status Bar -->
-  <div class="snow-whisper">
+  <!-- Bottom Snowbank Interactive Status Bar (Single-Layer Liquid Glass HUD Capsule) -->
+  <div class="snow-whisper lg-surface lg-pill" data-lg="hud" role="region" aria-label="画面控制">
     <span class="cinnabar-seal seal-solid" aria-hidden="true">霁雪</span>
-    <span id="snow-hint-text">底部积雪可交互：划过拨雪溅沫 · 点击堆砌雪灯并唤来白熊与松鼠</span>
-    <button class="snow-action-btn" data-cinema aria-pressed="false" aria-keyshortcuts="V">只看风景</button>
-    <button class="snow-action-btn" id="snow-sweep-btn">拂雪重积</button>
+    <span id="snow-hint-text" data-first-en="Tap the sky to stir the cranes">轻点月下，惊起一行鹤</span>
+    <button class="snow-action-btn lg-spring-btn" data-cinema aria-pressed="false" aria-keyshortcuts="V" data-first-en="Scenery">只看风景</button>
+    <button class="snow-action-btn lg-spring-btn" id="snow-sweep-btn" data-first-en="Sweep Snow">拂雪重积</button>
   </div>
 
-  <!-- Editorial Masthead -->
+  <!-- Floating Capsule Editorial Masthead (Adjacent Capsules Merge via WebGL smin) -->
   <header class="masthead">
-    <div class="masthead-inner">
-      <a href="index.html" class="signature" id="street-back">
-        <span class="cinnabar-seal" aria-hidden="true">恒言</span>
-        <span class="signature-cn" id="street-label">返回街景</span>
+    <div class="masthead-cluster">
+      <div class="masthead-main-capsule lg-surface lg-pill" data-lg="nav">
+        <a href="index.html" class="signature" id="street-back">
+          <span class="cinnabar-seal" aria-hidden="true">恒言</span>
+          <span class="signature-cn" id="street-label" data-first-en="Shanghai">回到上海</span>
+        </a>
 
-      </a>
+        <ul class="nav-index" id="nav-index">
+          <li class="nav-glaze-indicator" id="nav-glaze-indicator" aria-hidden="true"></li>
+          <li><a href="#about" data-nav="about" data-first-en="About">关于</a></li>
+          <li><a href="#publications" data-nav="publications" data-first-en="Research">研究</a></li>
+          <li><a href="#projects" data-nav="projects" data-first-en="Work">作品</a></li>
+          <li><a href="#experience" data-nav="experience" data-first-en="CV">履历</a></li>
+          <li><a href="#honors" data-nav="honors" data-first-en="Awards">荣誉</a></li>
+          <li><a href="#contact" data-nav="contact" data-first-en="Contact">联系</a></li>
+        </ul>
 
-      <ul class="nav-index" id="nav-index">
-        <li><a href="#about" data-nav="about">命题</a></li>
-        <li><a href="#publications" data-nav="publications">著述</a></li>
-        <li><a href="#projects" data-nav="projects">档案</a></li>
-        <li><a href="#experience" data-nav="experience">行迹</a></li>
-        <li><a href="#honors" data-nav="honors">回响</a></li>
-        <li><a href="#contact" data-nav="contact">通信</a></li>
-      </ul>
-
-      <div class="masthead-controls">
-        <button class="text-control" data-cinema aria-pressed="false" aria-keyshortcuts="V">只看风景</button>
-        <button class="text-control" id="snow-switch" title="切换雪樱天象：雪樱同舞 / 风雪 / 满庭落樱">雪樱</button>
-        <span class="control-sep">/</span>
-        <button class="text-control" id="theme-switch" title="切换玄墨夜雪与宣纸水墨">宣纸</button>
-        <span class="control-sep">/</span>
-        <button class="text-control" id="lang-switch" title="中英切换">EN</button>
-        <span class="control-sep">/</span>
-        <a href="https://github.com/lawhayee-bit" target="_blank" rel="noopener noreferrer" class="text-control">GitHub ↗</a>
-        <button class="text-control mobile-toggle" id="mobile-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-index">目录</button>
+        <button class="text-control mobile-toggle lg-spring-btn" id="mobile-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-index" data-first-en="Menu">目录</button>
       </div>
+
+      <div class="masthead-ctrl-capsule lg-surface lg-pill" data-lg="nav">
+        <button class="text-control lg-spring-btn" data-cinema aria-pressed="false" aria-keyshortcuts="V" data-first-en="Scenery">只看风景</button>
+        <button class="text-control lg-spring-btn" id="snow-switch" title="切换雪樱天象：雪樱同舞 / 风雪 / 满庭落樱" data-first-en="Snow">雪樱</button>
+        <span class="control-sep">/</span>
+        <button class="text-control lg-spring-btn" id="theme-switch" title="切换玄墨夜雪与宣纸水墨" data-first-en="Paper">宣纸</button>
+        <span class="control-sep">/</span>
+        <button class="text-control lg-spring-btn" id="lang-switch" title="切换为英语" data-first-en="中文">EN</button>
+        <span class="control-sep">/</span>
+        <a href="https://github.com/lawhayee-bit" target="_blank" rel="noopener noreferrer" class="text-control lg-spring-btn">GitHub ↗</a>
+      </div>
+
+      <button class="back-top-droplet lg-surface lg-pill lg-spring-btn" id="back-top-droplet" inert data-lg="nav" title="归卷 · 返回顶部" aria-label="返回顶部">
+        <span aria-hidden="true">↑</span>
+      </button>
     </div>
   </header>
 
   <main id="top">
-    <!-- Camera I: High Ink Overlook (Hero Floating Left, Right Opens to 3D Ink Mountains, Moon, Pines & Bears) -->
+    <noscript><p class="container"><a href="./">← 上海版 · Shanghai</a>　<a href="mailto:hengyan@shu.edu.cn">hengyan@shu.edu.cn</a></p></noscript>
+    <!-- Camera I: High Ink Overlook (Single-Layer Glaze Paperweight Over Ink Landscape) -->
     <section class="hero" data-cam-idx="0">
       <div class="container">
-        <div class="hero-floating-essay snow-ledge" data-snow-card>
+        <div class="hero-floating-essay snow-ledge lg-surface lg-card" data-lg="card" data-snow-card>
           <div class="snow-ledge-bar"></div>
           <div class="hero-folio">
-            <span id="hero-folio"></span>
+            <span id="hero-folio">SHANGHAI   /   INFORMATION ENGINEERING</span>
           </div>
 
           <div class="hero-name-row">
-            <h1 class="hero-title-cn" id="hero-name-cn">刘恒言</h1>
+            <h1 class="hero-title-cn" id="hero-name-cn" data-first-en="Hengyan Liu">刘恒言</h1>
             <span class="cinnabar-seal" title="格物致知" aria-hidden="true">格物</span>
           </div>
-          <div class="hero-title-en" id="hero-name-en">Hengyan Liu</div>
+          <div class="hero-title-en" id="hero-name-en" data-first-en="刘恒言">Hengyan Liu</div>
 
-          <blockquote class="hero-epigraph" id="hero-epigraph"></blockquote>
-          <p class="hero-prose" id="hero-prose"></p>
+          <blockquote class="hero-epigraph" id="hero-epigraph" data-first-en="Snow falls on the mountain and on the path someone has just taken. By morning we say that no one has ever been here.">雪落在山上，也落在那条刚刚有人走过的路上。等到天明，我们说，这里从没有人来过。</blockquote>
+          <p class="hero-prose" id="hero-prose" data-first-en="I study Information Engineering at Shanghai University. I work on recommendations and market volatility. I also wrote a program that lets two computers compare notes.">我叫刘恒言，在上海大学读信息工程。我研究推荐系统和市场波动，也写过一个让两台电脑核对彼此记忆的程序。</p>
 
           <div class="hero-actions">
             <a href="#projects" class="editorial-btn">
-              <span id="hero-cta-primary">披阅作品档案</span>
+              <span id="hero-cta-primary" data-first-en="Explore the works">翻阅作品</span>
               <span>→</span>
             </a>
-            <a href="#publications" class="editorial-link" id="hero-cta-secondary">学术著述与专利</a>
+            <a href="#publications" class="editorial-link" id="hero-cta-secondary" data-first-en="Paper and patent">论文与专利</a>
           </div>
 
-          <div class="hero-figures" id="hero-figures"></div>
+          <div class="hero-figures" id="hero-figures"><div><div class="figure-num">3.67<em> / 4.0</em></div><div class="figure-caption" data-first-en="GPA · Average 89.53">学业绩点 · 均分 89.53</div></div><div><div class="figure-num">4<em> / 149</em></div><div class="figure-caption" data-first-en="Graduate recommendation rank">推免综合排名</div></div><div><div class="figure-num">+12<em>%</em></div><div class="figure-caption" data-first-en="Dalian Logic · Offline Recall@20">Dalian Logic · 离线 Recall@20</div></div><div><div class="figure-num">2,513<em data-first-en=" days"> 日</em></div><div class="figure-caption" data-first-en="Out-of-sample trading days">一作论文 · 样本外交易日</div></div></div>
         </div>
       </div>
     </section>
 
     <!-- Camera II: Pine Canopy & Squirrel Close-Up -->
+    <script>
+      // Paint the selected language before the interactive readers are loaded.
+      {
+        const root = document.documentElement;
+        let language = new URLSearchParams(location.search).get('lang');
+        try { language = language || localStorage.getItem('hl_lang'); } catch {}
+        if (language === 'en') {
+          root.lang = 'en';
+          document.querySelectorAll('[data-first-en]').forEach(node => node.textContent = node.dataset.firstEn);
+        }
+        if (root.dataset.theme === 'light') document.getElementById('theme-switch').textContent = root.lang === 'en' ? 'Ink' : '玄墨';
+      }
+    </script>
     <section id="about" class="chapter reveal" data-cam-idx="1">
       <div class="container">
         <div class="chapter-sheet snow-ledge" data-snow-card>
@@ -118,18 +165,18 @@
               <span class="cinnabar-seal" aria-hidden="true">听松</span>
             </div>
             <div>
-              <h2 class="chapter-title" id="about-title"></h2>
-              <p class="chapter-lead" id="about-lead"></p>
+              <h2 class="chapter-title" id="about-title">一格空白的来历</h2>
+              <p class="chapter-lead" id="about-lead">一个人没点开的东西，在记录里是什么样子？</p>
             </div>
           </div>
 
           <div class="essay-grid">
             <div>
-              <div class="essay-prose" id="about-essay"></div>
+              <div class="essay-prose" id="about-essay"><p>画一场雪，画家可以在纸上留白。轮到我面对一张表格，空白却成了一件颇为棘手的事。一个人没有点开一件商品。他看了，不喜欢，还是那件商品压根儿就没能出现在他的屏幕上？</p><p>在 Dalian Logic 做推荐算法实习时，我学着沿一串点击向后推算。可每当我把这串数字从头读起，那个没有留下记录的人，又回到了我的问题里。</p></div>
               <div class="coordinates-list" id="about-coords"></div>
             </div>
 
-            <aside class="ledger-box">
+            <div class="ledger-box">
               <div>
                 <div class="ledger-section-label" id="ledger-course-lbl"></div>
                 <p class="ledger-note" id="ledger-course-note"></p>
@@ -151,7 +198,7 @@
                 <p class="ledger-note" id="ledger-life-note"></p>
                 <div class="lexicon-tags" id="life-lexicon"></div>
               </div>
-            </aside>
+            </div>
           </div>
 
           <!-- Interactive Discipline Visualization Laboratory (信息工程与算法方向交互实验台) -->
@@ -181,41 +228,48 @@
       </div>
     </section>
 
-    <!-- Camera III: Wavelet Mist Gorge -->
+    <!-- Camera III: Wavelet Mist Gorge (Open Canvas Layout so Inner Manuscript Cards Are Single-Layer Glaze Paperweights) -->
     <section id="publications" class="chapter reveal" data-cam-idx="2">
       <div class="container">
-        <div class="chapter-sheet snow-ledge" data-snow-card>
-          <div class="snow-ledge-bar"></div>
+        <div class="chapter-sheet chapter-sheet--open">
+          <div class="ink-chapter-heading">
           <div class="shot-signature" data-shot-tag="2">CAMERA III · WAVELET MIST GORGE</div>
           <div class="chapter-head">
             <div class="chapter-numeral" id="pub-num">Chapter II.</div>
             <div>
-              <h2 class="chapter-title" id="pub-title"></h2>
-              <p class="chapter-lead" id="pub-lead"></p>
+              <h2 class="chapter-title" id="pub-title">明天还没到</h2>
+              <p class="chapter-lead" id="pub-lead">在交易日结束时，把此后的数据全部遮住。只用那天以前能拿到的资料，能把风险看清多少？</p>
             </div>
           </div>
 
-          <div class="writings-stack" id="writings-stack"></div>
+          </div>
+          <div class="writings-stack" id="writings-stack"><article><h3>Public-Data Causal Multiscale Wavelet Spillover Learning for Stock Index Volatility Forecasting and Risk Early Warning</h3><p><strong>Hengyan Liu (刘恒言)</strong>, Yisu Shen, Aiping Jiang* · Risks, 2026, 14(6), 129.</p><p>我在 2,513 个样本外交易日逐日预测标普 500、纳斯达克 100 和道琼斯工业平均指数的波动率。每次只用此前 1,260 个交易日的数据训练模型。在三个指数与三个期限组成的九组检验中，跨市场信号为其中五组带来显著的预测改善。另一个任务是识别高波动事件，平均 PR-AUC 从 0.478 提升到 0.528，加入宏观风险数据后达到 0.593。</p></article>
+          <article><h3>一种公路隧道 TBM 掘进的差异化评价与量化决策方法</h3><p>国家发明专利申请（2026 年 7 月 21 日获国家知识产权局正式受理）· 申请人：四川省成理智能掘进工程技术研究有限公司</p></article></div>
         </div>
       </div>
     </section>
 
-    <!-- Camera IV: Lakeside Pavilion -->
+    <!-- Camera IV: Lakeside Pavilion (Open Canvas Layout so Inner Work Folios Are Single-Layer Glaze Paperweights) -->
     <section id="projects" class="chapter reveal" data-cam-idx="3">
       <div class="container">
-        <div class="chapter-sheet snow-ledge" data-snow-card>
-          <div class="snow-ledge-bar"></div>
+        <div class="chapter-sheet chapter-sheet--open">
+          <div class="ink-chapter-heading">
           <div class="shot-signature" data-shot-tag="3">CAMERA IV · LAKESIDE PAVILION</div>
           <div class="chapter-head">
             <div class="chapter-numeral" id="proj-num">Chapter III.</div>
             <div>
-              <h2 class="chapter-title" id="proj-title"></h2>
-              <p class="chapter-lead" id="proj-lead"></p>
+              <h2 class="chapter-title" id="proj-title">五件作品，五个现场</h2>
+              <p class="chapter-lead" id="proj-lead">从上海的街头到地月之间。每件作品都可以走进去看看，也能直接翻到我和队友的工作记录。</p>
             </div>
           </div>
 
           <div class="archive-filters" id="archive-filters"></div>
-          <div class="works-gallery" id="works-gallery"></div>
+          </div>
+          <div class="works-gallery" id="works-gallery"><details class="fold"><summary>美好农家小酥肉 · 上海消费者调查</summary><p>数据分析负责人 · 2025.09 — 2026.05</p><p>一条评论里写着「解压」。我想知道，吃的是同一种小酥肉，什么人会在什么场合用这个词？我负责把消费评论与上海 16 个区的 795 份有效问卷放在一起分析。我们识别了三类消费群体，企业采纳了团队提出的市场细分与产品策略。</p></details>
+          <details class="fold"><summary>运往月球的一亿吨物资</summary><p>核心队员 · 建模与仿真编程 · 2026.01 — 2026.02</p><p>给十万人建一座月球定居点，电梯和火箭各运多少？我参与建模并编写模拟程序。我们把成本、工期和运力放进同一张表，再让运输系统经历 300 次随机扰动。在报告的假设下，混合方案把 92% 的货物交给太空电梯，其余交给火箭。</p></details>
+          <details class="fold"><summary>Synchroniseur · 两个目录的双向同步</summary><p>项目负责人 · 系统设计与冲突处理 · 2026.04</p><p>两份文件都改过，就该留下时间较晚的那份吗？我带队写了一个 Bash 工具，递归扫描两个目录，取出上次同步的记录，再逐字节比对。两边改成了一样，程序就安静地通过。遇到真正的分歧，它停下来，等人决定。</p></details>
+          <details class="fold"><summary>智慧食堂的备餐预测与余量测量</summary><p>项目负责人 · 需求预测与决策支持 · 2025.11 — 2026.01</p><p>回收台能称出今天剩了多少饭。可下一餐该少煮哪一锅？我带队把餐盘图像和称重读数配对，区分剩下的食物种类和重量，再用 LSTM 预测各时段的需求，把结果放到备餐人员能查看的图表里。</p></details>
+          <details class="fold"><summary>录下三秒钟的声音 · IIR 滤波与变声</summary><p>项目负责人 · MATLAB 实现与技术报告 · 2025.05</p><p>电话里只听见一声「喂」，我们就知道是谁。试着滤去一点高频，再把音调移低，还听得出来吗？我和队友在 MATLAB 里录制并处理语音，用 FFT 对照前后的频谱。我负责技术报告，记录了滤波、清晰度和时长之间的取舍。</p></details></div>
         </div>
       </div>
     </section>
@@ -229,19 +283,19 @@
           <div class="chapter-head">
             <div class="chapter-numeral" id="exp-num">Chapter IV.</div>
             <div>
-              <h2 class="chapter-title" id="exp-title"></h2>
-              <p class="chapter-lead" id="exp-lead"></p>
+              <h2 class="chapter-title" id="exp-title">从课堂到实习</h2>
+              <p class="chapter-lead" id="exp-lead">在实验室，我可以重放一段信号。在车控应用的测试现场，我得先找出一条没有抵达的指令。</p>
             </div>
           </div>
 
           <div class="chronicle-grid">
             <div>
               <div class="chronicle-heading" id="work-heading"></div>
-              <div id="work-chronicle"></div>
+              <div id="work-chronicle"><div class="chronicle-entry"><h3>Dalian Logic Information Technology Co., Ltd.</h3><p>推荐算法实习生 · 2025.07 — 2025.09</p><p>比较级联推荐和生成式推荐，任务是用此前的浏览记录预测下一件商品。</p></div><div class="chronicle-entry"><h3>上研智联</h3><p>AI 智能体开发与软件测试实习生 · 2026.07</p><p>搭建车控应用的自动化测试环境，编写可复用脚本。用 AI 智能体探索界面、生成测试用例，并在界面变化后重新定位控件。</p></div></div>
             </div>
             <div>
               <div class="chronicle-heading" id="edu-heading"></div>
-              <div id="edu-chronicle"></div>
+              <div id="edu-chronicle"><div class="chronicle-entry"><h3>上海大学 · 中欧工程技术学院</h3><p>信息工程 · 工学学士在读 · 2023.09 — 预计 2027.06</p><p>绩点 3.67 / 4.00，平均成绩 89.53，推免综合排名 4 / 149。87 门计入绩点的课程中，49 门为满绩。已获中山大学推免录取。</p></div></div>
             </div>
           </div>
         </div>
@@ -257,12 +311,20 @@
           <div class="chapter-head">
             <div class="chapter-numeral" id="honors-num">Chapter V.</div>
             <div>
-              <h2 class="chapter-title" id="honors-title"></h2>
-              <p class="chapter-lead" id="honors-lead"></p>
+              <h2 class="chapter-title" id="honors-title">证书的背面</h2>
+              <p class="chapter-lead" id="honors-lead">纸上有个名次，纸外还有 795 份问卷、300 次模拟，和一群一起改报告的人。</p>
             </div>
           </div>
 
-          <div class="distinctions-table" id="distinctions-table"></div>
+          <div class="distinctions-table" id="distinctions-table"><p>2026 · 国家励志奖学金</p>
+          <p>2026.05 · “正大杯”第十六届全国大学生市场调查与分析大赛 全国总决赛一等奖</p>
+          <p>2026 · 比亚迪奖学金</p>
+          <p>2026 · 美国大学生数学建模竞赛 (MCM) Honorable Mention</p>
+          <p>2025–2026 · 上海大学“优秀学生”称号</p>
+          <p>2023–2024 · 上海大学“品学兼优”一等奖学金</p>
+          <p>2024–2026 · 上海大学学业优秀奖学金二等奖 (×2) 及 自强不息奖学金 (×2)</p>
+          <p>2025 · 中国国际大学生创新大赛校赛铜奖 · “可持续，码上 go”科普创意赛二等奖</p>
+          <p>2024–2026 · 创新创业奖、文艺体育奖、公益爱心奖及 2024 年本科生军训优秀学员</p></div>
 
           <div class="certs-strip">
             <div class="ledger-section-label" id="certs-heading"></div>
@@ -281,10 +343,10 @@
           <div class="epistle-grid">
             <div>
               <div class="chapter-numeral" style="margin-bottom:10px;" id="contact-num">Chapter VI.</div>
-              <h2 class="chapter-title" id="contact-title"></h2>
-              <p class="essay-prose" style="margin-bottom:26px;" id="contact-essay"></p>
+              <h2 class="chapter-title" id="contact-title">见字如面</h2>
+              <p class="essay-prose" style="margin-bottom:26px;" id="contact-essay">如果你也在做推荐、时间序列或信号处理，欢迎把遇到的难题写给我。附一段波形、一张图，或一句没想通的话，就很好。</p>
               <div style="display:flex;flex-wrap:wrap;gap:22px;align-items:center;">
-                <a href="mailto:hengyan@shu.edu.cn" class="editorial-btn" id="btn-mail-text"></a>
+                <a href="mailto:hengyan@shu.edu.cn" class="editorial-btn" id="btn-mail-text">致信 · hengyan@shu.edu.cn</a>
                 <button class="editorial-link" id="btn-print"><span id="btn-print-text"></span></button>
               </div>
             </div>
@@ -295,11 +357,11 @@
                 <span class="channel-val">hengyan@shu.edu.cn</span>
               </a>
               <a href="https://github.com/lawhayee-bit" target="_blank" rel="noopener noreferrer" class="channel-item">
-                <span class="channel-lbl" id="ch-github-lbl"></span>
+                <span class="channel-lbl" id="ch-github-lbl">代码仓库</span>
                 <span class="channel-val">github.com/lawhayee-bit ↗</span>
               </a>
               <a href="https://doi.org/10.3390/risks14060129" target="_blank" rel="noopener noreferrer" class="channel-item">
-                <span class="channel-lbl" id="ch-paper-lbl"></span>
+                <span class="channel-lbl" id="ch-paper-lbl">代表论文 DOI</span>
                 <span class="channel-val">10.3390/risks14060129 ↗</span>
               </a>
             </div>
@@ -321,7 +383,10 @@
     <div class="modal-sheet">
       <div class="modal-header-bar">
         <span class="modal-kicker" id="modal-kicker">ARCHIVE DOSSIER</span>
-        <button class="modal-close-btn" id="modal-close-btn">CLOSE [ESC]</button>
+        <div class="reader-tools">
+          <button id="reader-share" aria-label="复制链接"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 .5l4-4a4.25 4.25 0 0 0-6-6L11.5 6M14 11a4 4 0 0 0-6-.5l-4 4a4.25 4.25 0 0 0 6 6l2.5-2.5"/></svg></button>
+          <button class="modal-close-btn" id="modal-close-btn" aria-label="关闭"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+        </div>
       </div>
       <div id="modal-body"></div>
     </div>
@@ -334,7 +399,7 @@
 
   <div class="toast-notice" id="toast-notice" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=96cdf37a81"></script>
-  <script src="app.js?v=769476eb43"></script>
+  <script src="data.js?v=efd10e2d17"></script>
+  <script src="app.js?v=f1d33c4890"></script>
 </body>
 </html>

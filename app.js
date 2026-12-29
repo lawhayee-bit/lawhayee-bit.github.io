@@ -1,9 +1,49 @@
 (function () {
+  /* =========================================================================
+     0. APPLE LIQUID GLASS 顶部集中可调参数表 (上海街景版 + 霁雪水墨版共用)
+        与 styles.css / ink.css :root 中的 --lg-* CSS 变量自动双向同步
+     ========================================================================= */
+  const LIQUID_GLASS_CONFIG = {
+    ior: 1.45,              // 斯涅尔定律折射率 (~1.33 水珠 - 1.52 光学琉璃)
+    refractStrength: 22.0,  // 边缘弧面透镜折射偏移强度 (px)
+    bevelWidth: 24.0,       // 边缘超椭圆倒角宽度 (px)
+    sminK: 16.0,            // 相邻悬浮胶囊流体平滑并集融合半径 (px)
+    fresnelAlpha: 0.38,     // 边缘菲涅尔掠射亮边强度 (0 ~ 1)
+    pointerGlow: 0.28,      // 鼠标跟随流转水光强度 (0 ~ 1)
+    innerShadow: 0.16,      // 内阴影玻璃厚度感 (0 ~ 1)
+    dispersion: 0.0012,     // 微色散系数 (设为 0 即纯零色散水滴)
+    interiorBlur: 2.2,      // 内部平坦区柔雾采样半径 (px)
+    tintAlpha: 0.64,        // 自适应底色浓度 (0 ~ 1)
+    pillRadius: 999.0,      // 悬浮胶囊圆角 (px)
+    cardRadius: 16.0        // 核心琉璃镇纸卡片圆角 (px)
+  };
+  window.LIQUID_GLASS_CONFIG = LIQUID_GLASS_CONFIG;
+
+  let lgSyncConfig = null;
+  let lgRefreshTargets = null;
+  let lgRenderFrame = null;
+  let lgSyncNavIndicator = null;
+
   const DATA = window.PORTFOLIO_DATA;
-  let currentLang = localStorage.getItem("hl_lang") || "zh";
+  // Browsers in private mode may reject storage access, including on file URLs.
+  function storage(type) {
+    const fallback = new Map();
+    return {
+      getItem(key){try{return window[type].getItem(key);}catch{return fallback.get(key);}},
+      setItem(key,value){try{window[type].setItem(key,value);}catch{fallback.set(key,value);}},
+      removeItem(key){try{window[type].removeItem(key);}catch{fallback.delete(key);}}
+    };
+  }
+  const local=storage("localStorage"), session=storage("sessionStorage");
+  const requestedLang=new URLSearchParams(location.search).get("lang");
+  let currentLang=(requestedLang || local.getItem("hl_lang"))==="en" ? "en" : "zh";
+  let cover;
+  const labValues=[];
   const inkEdition = document.documentElement.dataset.edition === "ink";
   const themeKey = inkEdition ? "hl_ink_theme" : "hl_theme";
-  let currentTheme = localStorage.getItem(themeKey) || (inkEdition ? "dark" : "light");
+  const storedTheme=local.getItem(themeKey);
+  let currentTheme = ["dark","light"].includes(storedTheme) ? storedTheme : (inkEdition ? "dark" : "light");
+  document.documentElement.dataset.theme=currentTheme;
   let currentFilter = "all";
   let weatherMode = "snow_sakura"; // "snow_sakura" | "gale" | "sakura"
   let activeShotIdx = 0;
@@ -40,25 +80,40 @@
     });
     updateHint();
   }
+  let cinemaSource;
   function toggleCinema() {
     if (byId("plate-view").open || byId("modal-backdrop").classList.contains("open")) return;
+    if(!cinema)cinemaSource=document.activeElement;
     cinema = !cinema;
     document.body.classList.toggle("cinema", cinema);
     byId("nav-index").classList.remove("open");
     byId("mobile-toggle").setAttribute("aria-expanded","false");
-    document.querySelectorAll("main,.colophon,.masthead").forEach(el => el.inert = cinema);
+    document.querySelectorAll("main,.colophon,.masthead,.skip").forEach(el => el.inert = cinema);
+    const caption=document.querySelector(".scene-caption");
+    caption.setAttribute("aria-hidden",String(!cinema));
+    if(cinema) caption.setAttribute("role","main");
+    else caption.removeAttribute("role");
     hotspot = "";
     updateCinemaUI();
-    document.querySelector(".snow-whisper [data-cinema]").focus({preventScroll:true});
+    const home=document.querySelector(".masthead [data-cinema]");
+    const back=cinemaSource?.isConnected&&cinemaSource!==document.body?cinemaSource:home;
+    (cinema?document.querySelector(".snow-whisper [data-cinema]"):back).focus({preventScroll:true});
+    document.body.classList.remove("menu-open");
     wakeWorld();
     wakeLab();
   }
   function setAtmosphere() {
     if (!inkEdition) {
-      byId("theme-switch").textContent = currentTheme==="dark" ? tr("浅色阅读","Light mode") : tr("深色阅读","Dark mode");
+      const toggle=byId("theme-switch");
+      toggle.querySelector("use").setAttribute("href",currentTheme==="dark"?"#sun":"#moon");
+      toggle.title=currentTheme==="dark"?tr("切换到暮色与浅色阅读","Dusk and light mode"):tr("切换到夜景与深色阅读","Night and dark mode");
+      toggle.setAttribute("aria-label",toggle.title);
+      document.querySelector('meta[name="theme-color"]').content=currentTheme==="dark"?"#061734":"#164272";
+      cover?.update();
       return;
     }
     const zh = currentLang === "zh";
+    document.querySelector('meta[name="theme-color"]').content=currentTheme==="dark"?"#122033":"#e6dfd1";
     byId("theme-switch").textContent = DATA[currentLang].nav[currentTheme === "dark" ? "themeDay" : "themeNight"];
     const weather = {snow_sakura:["雪樱","Snow","雪樱同舞","Snow & petals"],gale:["风雪","Gale","朔风骤雪","Snowstorm"],sakura:["落樱","Sakura","满庭落樱","Falling blossoms"]}[weatherMode];
     const btn = byId("snow-switch");
@@ -79,17 +134,22 @@
     window.__hlToast = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
-  function copyText(text, msg) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => showToast(msg));
-    } else {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
+  async function copyText(text,msg){
+    try{
+      await navigator.clipboard.writeText(text);
       showToast(msg);
+    }catch{
+      const focus=document.activeElement;
+      const ta=document.createElement("textarea");
+      ta.value=text;ta.readOnly=true;
+      ta.style.cssText="position:fixed;left:0;top:0;opacity:0;font-size:16px";
+      document.body.append(ta);ta.select();
+      let copied=false;
+      try{copied=document.execCommand("copy");}catch{}
+      ta.remove();
+      focus?.focus({preventScroll:true});
+      if(copied)showToast(msg);
+      else window.prompt(tr("请手动复制","Copy this text"),text);
     }
   }
 
@@ -178,17 +238,17 @@
     window.addEventListener("resize", resize);
     resize();
 
-    /* --- Preload Curated Open-Access Museum Masterpiece Scroll Backdrops --- */
-    const museumImgs = {};
-    ["fankuan", "mayuan", "sakura", "cranes"].forEach((k) => {
-      const im = new Image();
-      im.onload = () => {
-        museumImgs[k] = im;
-        landscapeKey = "";
-        wakeWorld();
-      };
-      im.src = `assets/museum/${k}.jpg`;
-    });
+    const museumImgs={}, requested=new Set();
+    function loadPainting(key){
+      if(requested.has(key))return;
+      requested.add(key);
+      const img=new Image();
+      img.decoding="async";
+      img.onload=()=>{museumImgs[key]=img;landscapeKey="";wakeWorld();};
+      img.onerror=()=>requested.delete(key);
+      img.src="assets/views/"+key+".webp";
+    }
+    loadPainting("fankuan");
 
     /* --- 7 Cinematic Camera Keyframes (视角机位转换 — Sea of Memory style) --- */
     // x/y/z are world units. Composition anchors are fractions of the viewport.
@@ -1692,10 +1752,18 @@
       hud.style.setProperty("--progress", (i+blend)/6);
       const from = CAMERA_SHOTS[i], to = CAMERA_SHOTS[j];
       firstPlate=from.museum; secondPlate=to.museum;
+      loadPainting(firstPlate);
+      if(blend>0 || scrollY>35)loadPainting(secondPlate);
       for (const key of fields) target[key]=mix(from[key],to[key],blend);
       const reading = clamp((mid-sections[i].offsetTop)/sections[i].offsetHeight);
       if (!prefersReduced) target.zoom += Math.sin(Math.PI*reading)*.065*(1-blend);
       byId("reading-line").style.transform = "scaleX("+clamp(scrollY/Math.max(total,1))+")";
+      const backTop = byId("back-top-droplet");
+      if (backTop){
+        backTop.classList.toggle("visible", scrollY>220);
+        backTop.inert=scrollY<=220;
+      }
+      if (lgSyncNavIndicator) lgSyncNavIndicator();
     }
     function markDirty() { cameraDirty=true; wakeWorld(); }
     // When the visual viewport changes without a page resize, retarget the camera.
@@ -1714,9 +1782,9 @@
       nextFrame = 0;
       renderWorld(performance.now());
     };
-    function renderWorld(now) {
+    function renderWorld(now, poster=false) {
       frame=0;
-      if (document.hidden) return;
+      if ((!poster && document.hidden) || activeReader) return;
       const dt=clamp((now-lastFrame)/1000,.001,.05);
       if (!prefersReduced && now < nextFrame - 1) { wakeWorld(); return; }
       nextFrame = (now - nextFrame > 20 ? now : nextFrame) + 1000/60;
@@ -2109,9 +2177,13 @@
         }
       }
 
+      if (lgRenderFrame) lgRenderFrame(canvas, isLight);
+
       if (!prefersReduced) wakeWorld();
     }
-    wakeWorld();
+    // A background tab can be snapshotted before the browser allows animation frames.
+    if (document.hidden) renderWorld(performance.now(), true);
+    else wakeWorld();
   }
 
   /* =========================================================================
@@ -2153,7 +2225,7 @@
     canvas.addEventListener("pointerleave",()=>{probe=null;wakeLab();});
     function drawLabFrame(now) {
       raf=0;
-      if (!inView || cinema || document.hidden) return;
+      if (!inView || cinema || document.hidden || activeReader) return;
       const dt=clamp((now-last)/1000,0,.04);
       last=now;
       if (motion.matches || previous!==activeLabIdx) {
@@ -2359,7 +2431,9 @@
     }
     slider.addEventListener("input", () => {
       labSliderValue=Number(slider.value);
+      labValues[activeLabIdx]=labSliderValue;
       byId("lab-slider-val").textContent=labSliderValue+DATA[currentLang].about.labs[activeLabIdx].unit;
+      slider.setAttribute("aria-valuetext",byId("lab-slider-val").textContent);
       wakeLab();
     });
     wakeLab();
@@ -2371,7 +2445,7 @@
     document.getElementById("lab-heading").textContent = d.about.labHeading;
     const tabsEl = document.getElementById("lab-tabs");
     tabsEl.innerHTML = labs
-      .map((l, idx) => `<button class="lab-tab-btn ${idx === activeLabIdx ? "active" : ""}" data-lab-idx="${idx}">${l.tab}</button>`)
+      .map((l, idx) => `<button class="lab-tab-btn ${idx === activeLabIdx ? "active" : ""}" aria-pressed="${idx===activeLabIdx}" data-lab-idx="${idx}">${l.tab}</button>`)
       .join("");
 
     tabsEl.querySelectorAll(".lab-tab-btn").forEach((btn) => {
@@ -2385,20 +2459,31 @@
     const slider = document.getElementById("lab-slider");
     slider.min = spec.min;
     slider.max = spec.max;
-    slider.value = spec.val;
-    labSliderValue = spec.val;
+    slider.value = labValues[activeLabIdx] ?? spec.val;
+    labSliderValue=Number(slider.value);
+    slider.setAttribute("aria-valuetext", labSliderValue+spec.unit);
+    if(!inkEdition){
+      byId("lab-number").textContent="0"+(activeLabIdx+1)+" / 04";
+      byId("reset-lab").textContent=tr("复位","Reset");
+      byId("lab-source").textContent=tr(["推荐系统实习 ↓","论文方法 ↗","月球运输项目 ↗","语音处理项目 ↗"],
+        ["Recommendation internship ↓","Research methods ↗","Lunar logistics ↗","Voice processing ↗"])[activeLabIdx];
+    }
     tuneControls();
-    document.getElementById("lab-slider-val").textContent = `${spec.val}${spec.unit}`;
+    document.getElementById("lab-slider-val").textContent = `${labSliderValue}${spec.unit}`;
 
     wakeLab();
     document.querySelectorAll(".coord-row").forEach((row, idx) => {
       row.classList.toggle("active", idx === activeLabIdx);
+      row.setAttribute("aria-pressed",String(idx === activeLabIdx));
     });
   }
 
   function selectMajorLab(idx) {
+    const restore=byId("lab-tabs").contains(document.activeElement);
+    if (idx!==3 && playing) {playing.stop();playing=null;soundFilter=null;}
     activeLabIdx = idx;
     renderMajorLabUI(DATA[currentLang]);
+    if(restore) byId("lab-tabs").children[idx].focus({preventScroll:true});
   }
 
   /* =========================================================
@@ -2410,7 +2495,12 @@
       if (i===idx) btn.setAttribute("aria-current","step");
       else btn.removeAttribute("aria-current");
     });
-    document.querySelectorAll(".nav-index a").forEach((a,i)=>a.classList.toggle("active",i+1===idx));
+    document.querySelectorAll(".nav-index a").forEach((a,i)=>{
+      a.classList.toggle("active",i+1===idx);
+      if(i+1===idx)a.setAttribute("aria-current","location");
+      else a.removeAttribute("aria-current");
+    });
+    if (lgSyncNavIndicator) lgSyncNavIndicator();
     updateCinemaUI();
   }
 
@@ -2458,26 +2548,125 @@
     });
   }
 
-  let returnFocus;
-  function openModal(kickerText, bodyHtml, film=false) {
-    const backdrop = document.getElementById("modal-backdrop");
-    const kicker = document.getElementById("modal-kicker");
-    const body = document.getElementById("modal-body");
-    if (!backdrop || !body) return;
-    if (kicker) kicker.textContent = kickerText;
+  // One history entry for the reader, including when following “next project”.
+  let returnFocus, readerOrigin, lastControl, turnFilm, activeReader="", background=[];
+  // WebKit does not focus every button on pointer activation.
+  document.addEventListener("click",event=>{
+    if(activeReader)return;
+    const button=event.target.closest("button,[role=button]");
+    if(!button)return;
+    lastControl=button;
+    setTimeout(()=>{if(lastControl===button)lastControl=null;},0);
+  },true);
+  const parentSection=key=>key==="paper"?"publications":"projects";
+  function markReader(key) {
+    if(location.hash!=="#"+key){
+      const state={portfolioReader:true,canReturn:!activeReader || !!history.state?.canReturn};
+      try{history[activeReader?"replaceState":"pushState"](state,"","#"+key);}catch{}
+    }
+    activeReader=key;
+  }
+  function syncReader(){
+    const key=location.hash.slice(1);
+    if(activeReader===key)return;
+    const item=DATA[currentLang].projects.items.find(w=>"project-"+w.id===key);
+    if(!item && key!=="paper") {
+      if(activeReader)hideReader();
+      return;
+    }
+    if(!activeReader && !history.state?.canReturn){
+      const section=byId(parentSection(key));
+      if(section)section.scrollIntoView({behavior:"instant",block:"start"});
+      if(item&&!inkEdition)showReel(DATA[currentLang].projects.items.indexOf(item));
+    }
+    if(item)openWorkModal(item.id);
+    else openPaperModal();
+  }
+  function openModal(kickerText, bodyHtml, key) {
+    const backdrop=byId("modal-backdrop"), body=byId("modal-body"), film=key!=="paper";
+    if(!backdrop||!body)return;
+    if (!activeReader) {
+      if(!history.state?.portfolioReader||!readerOrigin){
+        returnFocus=lastControl || document.activeElement;
+        readerOrigin={y:scrollY,url:location.href};
+      }
+      background=[...document.querySelectorAll("main,.masthead,.colophon,.camera-hud,.snow-whisper,#snow-hit-zone,.skip,#street-top-droplet")].filter(el=>!el.inert);
+      background.forEach(el=>el.inert=true);
+    }
+    if(playing){playing.stop();playing=null;soundFilter=null;}
+    markReader(key);
+    byId("modal-kicker").textContent=kickerText;
     backdrop.classList.toggle("film-open",film);
-    body.innerHTML = bodyHtml;
-    document.querySelectorAll("main,.masthead,.colophon,.camera-hud,.snow-whisper,#snow-hit-zone").forEach(el=>el.inert=true);
-    returnFocus=document.activeElement;
+    turnFilm=null;
+    body.innerHTML=bodyHtml;
+    backdrop.inert=false;
     backdrop.classList.add("open");
-    document.querySelector(".modal-sheet").scrollTop=0;
+    document.body.style.overflow="hidden";
+    document.querySelector(".modal-sheet").scrollTo({top:0,behavior:"instant"});
     byId("modal-close-btn").focus({preventScroll:true});
+    const heading=body.querySelector("h2");
+    heading.id="reader-title";
+    backdrop.setAttribute("aria-labelledby","reader-title");
     body.querySelectorAll(".modal-figure-card,.paper-facsimile").forEach(keyboardCard);
     const paper=body.querySelector(".paper-facsimile");
     if (paper) paper.onclick=()=>openImageLightbox(paper.src,paper.alt);
-    document.body.style.overflow = "hidden";
+    byId("reader-share").onclick=()=>{
+      const url=new URL(location.protocol==="file:"?"https://lawhayee-bit.github.io/"+(inkEdition?"ink.html":""):location.href);
+      url.search="";
+      url.searchParams.set("lang",currentLang);
+      url.hash=key;
+      copyText(url.href,tr("已复制本页链接","Link copied"));
+    };
   }
-
+  function hideReader() {
+    const backdrop=byId("modal-backdrop");
+    if(!activeReader)return;
+    const section=parentSection(activeReader);
+    activeReader="";
+    wakeWorld();wakeLab();
+    if(byId("plate-view").open)byId("plate-view").close();
+    backdrop.inert=true;
+    backdrop.classList.remove("open");
+    backdrop.setAttribute("aria-labelledby","modal-kicker");
+    turnFilm=null;
+    background.forEach(el=>el.inert=false);
+    background=[];
+    if (playing){playing.stop();playing=null;soundFilter=null;}
+    setTimeout(()=>{if(!activeReader)byId("modal-body").replaceChildren();},340);
+    document.body.style.overflow="";
+    // A fragment navigation may run its own scroll/focus steps after popstate.
+    const origin=readerOrigin;
+    const trigger=returnFocus;
+    const reposition=origin&&origin.url===location.href;
+    const root=document.documentElement;
+    if(reposition)root.classList.add("resuming");
+    const restore=()=>{
+      if(activeReader||origin!==readerOrigin)return;
+      if(reposition&&location.href===origin.url)scrollTo({top:origin.y,behavior:"instant"});
+      if(trigger&&trigger.isConnected&&trigger!==document.body){
+        trigger.focus({preventScroll:true});
+      }else{
+        const target=byId(section);
+        if(target){target.tabIndex=-1;target.focus({preventScroll:true});}
+      }
+    };
+    restore();
+    requestAnimationFrame(()=>{
+      restore();
+      root.classList.remove("resuming");
+    });
+  }
+  function closeModal() {
+    if(!activeReader)return;
+    if(history.state?.portfolioReader && history.state.canReturn){
+      history.back();
+      return;
+    }
+    const section=parentSection(activeReader);
+    try{history.replaceState(null,"","#"+section);}catch{}
+    hideReader();
+    byId(section)?.scrollIntoView({block:"start",behavior:"instant"});
+  }
   function openImageLightbox(src, title) {
     const dialog=byId("plate-view"), zoom=byId("plate-zoom");
     byId("plate-title").textContent=title;
@@ -2517,18 +2706,6 @@
     };
   }
 
-  function closeModal() {
-    const backdrop = document.getElementById("modal-backdrop");
-    if (!backdrop) return;
-    backdrop.classList.remove("open");
-    backdrop.onkeydown=null;
-    document.querySelectorAll("main,.masthead,.colophon,.camera-hud,.snow-whisper,#snow-hit-zone").forEach(el=>el.inert=false);
-    if (playing) {playing.stop();playing=null;soundFilter=null;}
-    setTimeout(()=>{ if(!backdrop.classList.contains("open")) byId("modal-body").replaceChildren(); },340);
-    returnFocus?.focus({preventScroll:true});
-    document.body.style.overflow = "";
-  }
-
   // The image and its controls share the same two-to-one coordinate system.
   function filmMarkup(id) {
     const film=DATA.films[id], lang=currentLang==="zh"?0:1;
@@ -2542,7 +2719,7 @@
       `<input type="range" id="film-range" aria-label="${id==="voice"?tr("截止频率","Cutoff"):tr("电梯份额","Lift share")}" ${id==="voice"?'min="600" max="3200" step="50" value="1200"':'min="0" max="100" value="92"'}>`;
     return `<section class="feature" data-film="${id}">
       <div class="film-pan" id="film-pan"><div class="still" id="still">
-        <img src="assets/films/${id}.jpg" width="1774" height="887" alt="${film.title[lang]}" draggable="false">
+        <img src="assets/views/${id}.webp" width="1774" height="887" alt="${film.title[lang]}" draggable="false">
         <div class="film-air" aria-hidden="true"></div><i class="cue-light" aria-hidden="true"></i>
         ${film.points.map(([x,y],i)=>`<button class="film-point" data-point="${i}" style="left:${x}%;top:${y}%" aria-label="${film.points[i][2+lang]}" aria-pressed="false"><span>${film.points[i][2+lang]}</span></button>`).join("")}
       </div></div>
@@ -2578,11 +2755,7 @@
       if(!motion.matches) text.animate([{opacity:.12,translate:"0 8px"},{opacity:1,translate:"0 0"}],{duration:430});
     }
     points.forEach((el,i)=>el.onclick=()=>cue(i));
-    byId("modal-backdrop").onkeydown=e=>{
-      if(e.target.closest("input")||byId("plate-view").open||!["ArrowLeft","ArrowRight"].includes(e.key))return;
-      e.preventDefault();
-      cue(currentPoint<0?(e.key==="ArrowLeft"?2:0):(currentPoint+(e.key==="ArrowLeft"?2:1))%3);
-    };
+    turnFilm=direction=>cue(currentPoint<0?(direction<0?2:0):(currentPoint+direction+3)%3);
     document.querySelectorAll(".film-jumps button").forEach((el,i)=>el.onclick=()=>cue(i));
     byId("to-notes").onclick=()=>{
       byId("film-notes").scrollIntoView({block:"start",behavior:motion.matches?"instant":"smooth"});
@@ -2647,7 +2820,7 @@
           .map(
             (g) => `
           <div class="modal-figure-card" data-zoom-src="${g.img}" data-zoom-title="${g.cap}">
-            <img src="${g.img}" alt="${g.cap}" loading="lazy" />
+            <img src="${g.img}" alt="" loading="lazy" />
             <div class="plate-micro-caption">${g.cap}</div>
           </div>
         `
@@ -2666,7 +2839,7 @@
       ${item.plateCaption ? '<p class="plate-micro-caption">'+item.plateCaption+'</p>' : ''}
       ${galleryHtml}
 
-      <div class="modal-subhead">${item.archTitle}</div>
+      <h3 class="modal-subhead">${item.archTitle}</h3>
       <div class="modal-stages">
         ${item.stages
           .map(
@@ -2681,10 +2854,20 @@
           .join("")}
       </div>
 
-      <div class="modal-subhead">${item.specTitle}</div>
-      <pre class="archival-pre">${item.spec}</pre>
+      <h3 class="modal-subhead">${item.specTitle}</h3>
+      <dl class="specs">
+        ${item.spec.map(([key,value])=>`<div><dt>${key}</dt><dd>${value}</dd></div>`).join("")}
+      </dl>
     `;
-    openModal(item.index, filmMarkup(id)+'<article id="film-notes" tabindex="-1">'+html+'</article>',true);
+    const next=d.projects.items[(d.projects.items.indexOf(item)+1)%d.projects.items.length];
+    const controls=`<div class="reader-end"><button id="read-again">${tr("回到场景 ↑","Back to scene ↑")}</button>
+        <button id="read-next">${tr("下一件作品","Next project")} · ${tr(...DATA.films[next.id].title)} →</button></div>`;
+    openModal(item.index, filmMarkup(id)+'<article id="film-notes" tabindex="-1">'+html+controls+'</article>',"project-"+id);
+    byId("read-next").onclick=()=>openWorkModal(next.id);
+    byId("read-again").onclick=()=>{
+      document.querySelector(".modal-sheet").scrollTo({top:0,behavior:motion.matches?"instant":"smooth"});
+      byId("modal-close-btn").focus({preventScroll:true});
+    };
     wireFilm(id);
 
     document.querySelectorAll(".modal-figure-card").forEach((c) => {
@@ -2701,6 +2884,7 @@
       <h2 class="manuscript-title">${p.title}</h2>
       <p class="manuscript-sub">${p.sub}</p>
       <p class="manuscript-authors">${p.authorsHtml}</p>
+      <div class="reader-links"><a href="https://doi.org/10.3390/risks14060129" target="_blank" rel="noopener noreferrer">${tr("期刊原文","Publisher page")} ↗</a><button id="reader-bib">${p.btnBib}</button></div>
       <p class="manuscript-narrative">${p.narrative}</p>
       <div class="modal-subhead">${p.modalSubhead}</div>
       <div class="modal-stages">
@@ -2716,12 +2900,13 @@
           )
           .join("")}
       </div>
-      <div class="modal-subhead">BIBTEX CITATION</div>
+      <div class="modal-subhead">${tr("引用格式 · BibTeX","BibTeX citation")}</div>
       <pre class="archival-pre">${DATA.bibtex}</pre>
-      <div class="modal-subhead">PUBLISHED FACSIMILE · RISKS 2026, 14(6), 129</div>
+      <div class="modal-subhead">${tr("论文首页","First page")} · Risks 2026, 14(6), 129</div>
       <img src="assets/paper-risks.jpg" alt="Risks 2026 Published First Page" class="paper-facsimile" loading="lazy" />
     `;
-    openModal(p.modalKicker, html);
+    openModal(p.modalKicker, html,"paper");
+    byId("reader-bib").onclick=()=>copyText(DATA.bibtex,d.contact.bibCopiedToast);
   }
 
   // Coordinates are relative to the image, including when the street can be panned.
@@ -2743,9 +2928,9 @@
       tr(`你最先点了「${person}」。倘若这是一部电影，我很愿意跟着这个人再走一段。可你看，镜头还是回到了我身上。拍这部电影的人，恰好也是那个背黄书包的人。`,`Your first choice was “${person}”. I would have liked to follow that story a little further. Yet here we are, back at the yellow backpack. Its owner also happens to be directing this film.`);
     last.textContent=tr(`还记得开场前，你选了「${person}」吗？灯亮了。倘若把摄影机交到你手上，下一场戏会在哪里发生？`,`Remember your first choice, “${person}”? The lights are up. If I handed you the camera now, where would the next scene begin?`);
   }
-  let solved = false, revealed = false, currentPerson = -1, pinned = false;
+  let solved = false, currentPerson = -1, pinned = false;
   function writeOpening() {
-    const c = story(), answer = solved || revealed;
+    const c = story(), answer=solved;
     byId("opening").innerHTML = answer ? c.answer : c.question;
     byId("clue").textContent = answer ? c.read : (finePointer.matches ? c.clue : c.touch);
     byId("stage").classList.toggle("answer", answer);
@@ -2792,11 +2977,13 @@
   }
   function renderStory() {
     const c=story(), zh=currentLang==="zh";
-    document.title=c.name+(zh?" · 电影院门口":" · Outside the Cinema");
+    document.title=tr("刘恒言 · Hengyan Liu — 研究与作品","Hengyan Liu · 刘恒言 — Research & Projects");
     document.querySelectorAll("[data-copy]").forEach(el=>el.textContent=c[el.dataset.copy]);
-    document.querySelector(".down").setAttribute("aria-label",c.read);
+    document.querySelector(".down").setAttribute("aria-label",tr("向下阅读","Scroll to read"));
     for (const id of ["mobile-toggle","nav-index"]) byId(id).setAttribute("aria-label",zh?"目录":"Menu");
     clearPerson();
+    byId("stage").classList.remove("hinting");
+    byId("opening").setAttribute("aria-live","polite");
     byId("cast").innerHTML=c.people.map(([x,y,w,h,label],i)=>
       `<button class="actor" id="person-${i}" aria-label="${label}"
         style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></button>`).join("");
@@ -2808,7 +2995,7 @@
       b.onclick=()=>{
         if(firstChoice<0) { firstChoice=i; recallStreet(); }
         showPerson(i,true);
-        if (i===3) { solved=true; writeOpening(); }
+        if (i===3) { solved=true; byId("stage").classList.remove("hinting"); writeOpening(); }
         if(!motion.matches){
           const x=b.getBoundingClientRect().left+b.offsetWidth/2;
           stageGlow(x);
@@ -2851,77 +3038,133 @@
     }
   }
 
-  // The bevel bends the sampled backdrop inwards near the capsule edge.
-  function mapGlass() {
-    const dock=byId("dock"), w=dock.offsetWidth,h=dock.offsetHeight;
-    if (!w || !h || !window.CSS?.supports("backdrop-filter","url(#lens)") ||
-        !window.SVGFEDisplacementMapElement) return;
-    const canvas=document.createElement("canvas");
-    canvas.width=w; canvas.height=h;
-    const ctx=canvas.getContext("2d"), pixels=ctx.createImageData(w,h), r=h/2;
-    for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
-      const dx=x-clamp(x,r,w-r),dy=y-r,dist=Math.hypot(dx,dy);
-      const bend=clamp((dist-r+15)/15)**1.45*125/Math.max(1,dist);
-      const k=4*(y*w+x);
-      pixels.data[k]=128-bend*dx;
-      pixels.data[k+1]=128-bend*dy;
-      pixels.data[k+3]=255;
+  // Super-elliptic 3D bevel normal + Snell's Law optical displacement map for Shanghai Street capsules
+  function buildCapsuleDisplacementURL(w, h, bevelPx, ior) {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    const pixels = ctx.createImageData(w, h);
+    const r = h / 2;
+    const bev = Math.max(4, Math.min(bevelPx, r));
+    const eta = 1 / Math.max(1.02, ior);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const cx = clamp(x, r, w - r);
+        const dx = x - cx;
+        const dy = y - r;
+        const dist = Math.hypot(dx, dy);
+        const edgeDepth = Math.max(0, r - dist);
+        const t = clamp(1 - edgeDepth / bev, 0, 1);
+        let offX = 0;
+        let offY = 0;
+        if (t > 0.001 && dist > 0.001) {
+          const nx2 = dx / dist;
+          const ny2 = dy / dist;
+          const sinT = Math.pow(t, 1.45) * 0.84;
+          const cosT = Math.sqrt(Math.max(0.04, 1 - sinT * sinT));
+          const k = Math.max(0, 1 - eta * eta * (1 - cosT * cosT));
+          const refractMag = (eta * cosT - Math.sqrt(k)) * sinT;
+          const amp = clamp(-refractMag * 255, -124, 124);
+          offX = nx2 * amp;
+          offY = ny2 * amp;
+        }
+        const idx = 4 * (y * w + x);
+        pixels.data[idx] = clamp(Math.round(128 - offX), 1, 254);
+        pixels.data[idx + 1] = clamp(Math.round(128 - offY), 1, 254);
+        pixels.data[idx + 3] = 255;
+      }
     }
-    ctx.putImageData(pixels,0,0);
-    byId("lens-map").setAttribute("href",canvas.toDataURL());
+    ctx.putImageData(pixels, 0, 0);
+    return canvas.toDataURL();
+  }
+
+  function mapGlass() {
+    const dock = byId("dock");
+    if (!dock) return;
+    if (lgSyncConfig) lgSyncConfig();
+    const w = dock.offsetWidth, h = dock.offsetHeight;
+    if (matchMedia("(prefers-reduced-transparency: reduce)").matches ||
+        !window.CSS?.supports("backdrop-filter", "url(#lens)") ||
+        !window.SVGFEDisplacementMapElement) return;
+    const scale = LIQUID_GLASS_CONFIG.refractStrength;
+    const disp = clamp(LIQUID_GLASS_CONFIG.dispersion, 0, 0.25);
+    const dr = byId("lens-disp-r"), dg = byId("lens-disp-g"), db = byId("lens-disp-b");
+    if (dr && dg && db) {
+      dr.setAttribute("scale", (scale * (1 + disp)).toFixed(2));
+      dg.setAttribute("scale", scale.toFixed(2));
+      db.setAttribute("scale", (scale * (1 - disp)).toFixed(2));
+    }
+    if(w&&h)byId("lens-map").setAttribute(
+      "href",
+      buildCapsuleDisplacementURL(w, h, LIQUID_GLASS_CONFIG.bevelWidth, LIQUID_GLASS_CONFIG.ior)
+    );
     dock.classList.add("refracting");
+
+    const stripMap = byId("lens-strip-map"), stripDisp = byId("lens-strip-disp");
+    const sampleStrip = byId("scene-frames");
+    if (stripMap && stripDisp && sampleStrip && sampleStrip.offsetWidth > 20 && sampleStrip.offsetHeight > 16) {
+      stripDisp.setAttribute("scale", (scale * 0.82).toFixed(2));
+      stripMap.setAttribute(
+        "href",
+        buildCapsuleDisplacementURL(
+          Math.min(sampleStrip.offsetWidth, 520),
+          sampleStrip.offsetHeight,
+          Math.min(LIQUID_GLASS_CONFIG.bevelWidth, 16),
+          LIQUID_GLASS_CONFIG.ior
+        )
+      );
+      document.querySelectorAll("#scene-frames,#reels").forEach((el) => el.classList.add("refracting-strip"));
+    }
   }
   function initStory() {
     const stage=byId("stage"), scroller=byId("street-scroll"), dock=byId("dock");
+    const topDroplet=byId("street-top-droplet");
     const menu=byId("nav-index"), tabs=[...document.querySelectorAll("#tabs a")];
     const track=byId("selector");
-    let tick=0, tabIndex=-1, lastPush=-1;
-    function replay() {
-      solved=false; firstChoice=-1; recallStreet();
-      clearPerson();
-      stage.classList.remove("hinting");
-      if (!revealed) writeOpening();
-      centerStreet(false);
+    let tick=0, tabIndex=-1, stretchTimer=0;
+    if (topDroplet) {
+      topDroplet.addEventListener("click", () => {
+        scrollTo({ top: 0, behavior: motion.matches ? "instant" : "smooth" });
+      });
     }
-    document.querySelectorAll('a[href="#top"]').forEach(a=>a.addEventListener("click",replay));
+    const sections=tabs.map(link=>byId(link.hash.slice(1)));
+    const masthead=document.querySelector(".masthead");
     function selectTab(index) {
       const tab=tabs[index];
       if (!tab) return;
+      const changed = tabIndex !== -1 && tabIndex !== index && !motion.matches;
       tabs.forEach((t,i)=>i===index?t.setAttribute("aria-current","location"):t.removeAttribute("aria-current"));
       track.style.width=tab.offsetWidth+"px";
+      track.style.setProperty("--sel-x", tab.offsetLeft+"px");
       track.style.transform="translateX("+tab.offsetLeft+"px)";
+      if (changed) {
+        track.classList.add("stretching");
+        clearTimeout(stretchTimer);
+        stretchTimer = setTimeout(() => track.classList.remove("stretching"), 190);
+      }
       tabIndex=index;
     }
     function scrollStory() {
       tick=0;
       if (cinema) return;
-      const height=stage.offsetHeight;
-      const top=byId("top"), run=top.offsetHeight-height;
-      const p=clamp(scrollY/Math.max(1,run));
-      const focus=scrollY+innerHeight*.38;
-      const idx=focus>=byId("experience").offsetTop?2:focus>=byId("workbench").offsetTop?1:0;
-      if(idx!==tabIndex) selectTab(idx);
-      const next=run>0 && p>.44;
-      if(next!==revealed) {
-        revealed=next;
-        if(!solved) writeOpening();
-        if(next && scrollY<height) {centerStreet(true);showPerson(3,true);}
-        else clearPerson();
+      if (topDroplet) {
+        topDroplet.classList.toggle("visible", scrollY > 360);
+        topDroplet.inert=scrollY<=360;
       }
-      if(scrollY<height+run) {
-        const push=motion.matches?1:1+smooth(p)*.085;
-        if(push!==lastPush) {
-          byId("panorama").style.setProperty("--push",push);
-          lastPush=push;
-        }
-        positionSpeech();
-      }
+      masthead.classList.toggle("compact", scrollY>Math.min(180,innerHeight*.19));
+      let current=0;
+      sections.forEach((el,i)=>{if(el.getBoundingClientRect().top<innerHeight*.38)current=i;});
+      if(scrollY+innerHeight>=document.documentElement.scrollHeight-8)current=sections.length-1;
+      if(current!==tabIndex)selectTab(current);
+      if(scrollY<innerHeight)positionSpeech();
     }
     const schedule=()=>{ if(!tick) tick=requestAnimationFrame(scrollStory); };
     window.addEventListener("scroll",schedule,{passive:true});
     scroller.addEventListener("scroll",positionSpeech,{passive:true});
     byId("clue").onclick=()=>{
-      if(solved||revealed) {byId("about").scrollIntoView();return;}
+      if(solved) {byId("about").scrollIntoView();return;}
+      if(stage.classList.contains("hinting")){byId("person-3").click();return;}
       centerStreet(true);
       stage.classList.add("hinting");
       byId("clue").textContent=story().hint;
@@ -2930,12 +3173,18 @@
     document.addEventListener("pointerdown",e=>{
       if(!e.target.closest(".masthead")) {
         menu.classList.remove("open");
+        menu.inert=true;
+        document.body.classList.remove("menu-open");
         byId("mobile-toggle").setAttribute("aria-expanded","false");
       }
       if(!e.target.closest(".actor")) clearPerson();
     },{passive:true});
     document.addEventListener("keydown",e=>{if(e.key==="Escape") clearPerson();});
-    new ResizeObserver(()=>{mapGlass();selectTab(Math.max(tabIndex,0));}).observe(dock);
+    const navigation=new ResizeObserver(()=>{mapGlass();selectTab(Math.max(tabIndex,0));schedule();});
+    navigation.observe(dock);
+    navigation.observe(byId("scene-frames"));
+    tabs.forEach(tab=>navigation.observe(tab));
+    navigation.observe(document.querySelector("main"));
     new ResizeObserver(()=>{centerStreet(false);schedule();}).observe(scroller);
     new ResizeObserver(drawDays).observe(byId("days").parentElement);
     byId("day-range").addEventListener("input",drawDays);
@@ -2946,12 +3195,30 @@
 
   const tr=(zh,en)=>currentLang==="zh"?zh:en;
   const lines={
+    skip:["跳到正文","Skip to content"],
+    city:["上海","Shanghai"],
+    aboutShort:["关于","About"],
+    ink:["水墨版","Ink edition"],
+    inkFull:["霁雪 · 水墨漫游","Winter in Ink"],
+    research:["论文与专利","Research & patent"],
+    explore:["浏览作品","View projects"],
+    quickStudy:["论文与专利","Research"],
+    deskIntro:["上海 · 夜读","Shanghai · After hours"],
+    atDesk:["窗前的书桌","By the window"],
+    readOn:["向下阅读","Scroll to read"],
+    streetLink:["去电影院门口找我","Find me outside the cinema"],
+    paperSynopsis:["用过去五年的数据，能提前几天察觉市场异动？我在三个美国股指上逐日回测，比较同一段行情里两种预警方法的表现。","How much warning can five years of data give us? I tested two ways to flag high volatility, moving one day at a time across three US stock indices."],
+    paperRead:["读研究方法 ↗","Explore the study ↗"],
+    selected:["精选作品","Selected work"],
+    projectTitle:["五个现场","Five scenes"],
+    toIndex:["项目索引","Project index"],
+    awardLink:["查看荣誉 ↓","Awards ↓"],
     rolling:["向前挪一天，哪些数据还能用？","Move the forecast forward one day"],
-    paperNotes:["读论文、看原件与专利申请","Paper, facsimile and patent application"],
+    paperNotes:["论文原件与专利申请","Paper and patent application"],
     allFilms:["五件作品 · 图表与方法","Five projects · figures and methods"],
-    stops:["下一站，在哪里？","Where do we get off?"],
+    stops:["沿途几站","Along the way"],
     ride:["一份履历有一种奇特的剪辑术。它让上一站和下一站紧挨着，略去了候车的时间，也略去了那些我们几乎就要登上的、开往别处的车。","A CV makes a curious cut. One station follows the next, with no time spent waiting, no trace of the trains we almost took elsewhere."],
-    fullCV:["展开完整履历","Education and work history"],
+    fullCV:["教育与实习经历","Education and work history"],
     proof:["证书的背面","On the reverse"],
     offscreen:["纸上写的是一个名次。我记得的却是另外一些数目。上海的十六个区，七百九十五份问卷，还有我们把一亿吨物资送往月球的那三百次模拟。","The certificate gives a rank. I remember other numbers. Sixteen districts of Shanghai. Seven hundred and ninety-five questionnaires. Three hundred simulated journeys to the Moon."],
     compose:["给我写封信 ↗","Write a letter ↗"],
@@ -2996,24 +3263,44 @@
       <span>${diff>0?"+":""}${diff.toFixed(4)}</span>`;
     const note=!preferred ? tr("这一次，简单的阈值规则反而更好。","Here the simple threshold wins.") :
       tr("这组数据中，逻辑回归的表现更好。","Logistic regression scores higher in this comparison.");
+    const day=horizons[period]+tr(" 日",horizons[period]===1?" day":" days");
+    const bars=tr(["阈值规则","逻辑回归"],["Threshold","Logistic"]);
     byId("finding").innerHTML=`<small>Risks · 2026 &nbsp; / &nbsp; ${tr("表 7　风险预警","Table 7 · Early warning")}</small>
-      <p>${markets[market]} · ${horizons[period]}${tr(" 日"," days")}　${tr("阈值基线","Threshold")} ${a.toFixed(4)}　${tr("逻辑回归","Logistic")} ${b.toFixed(4)}</p>
+      <div class="metric-header"><span>${markets[market]} · ${day}</span><b>${measure} ${brier?"↓":"↑"}</b></div>
+      ${[a,b].map((v,i)=>`<div class="metric-row ${i?"logistic":""}"><span>${bars[i]}</span><i aria-hidden="true" style="--n:${v/scale*100}%"></i><b>${v.toFixed(4)}</b></div>`).join("")}
       <strong>${note}</strong><p class="reason">${brier?tr("Brier 分数衡量预测概率与实际结果的误差，越低越好。","Brier measures squared probability error. Lower is better."):tr("PR-AUC 衡量模型识别高波动事件的能力，越高越好。","PR-AUC measures how well a model ranks high-volatility events. Higher is better.")}</p>`;
     pulse(byId("finding"));
   }
-  function showReel(n) {
-    const d=DATA[currentLang], el=byId("screen");
-    const stories=d.projects.items.map(item=>{
-      const film=DATA.films[item.id];
-      return [tr(...film.title),tr(...film.sub)];
-    });
-    const dir=n-reel;
-    reel=(n+stories.length)%stories.length;
+  function loadStill(){
+    const panel=byId("film-pictures");
+    const id=DATA[currentLang].projects.items[reel].id;
+    let image=panel.querySelector('[data-still="'+id+'"]');
+    if(!image) {
+      image=new Image();
+      image.alt="";
+      image.dataset.still=id;
+      image.src="assets/views/"+id+".webp";
+      panel.append(image);
+    }
+    function reveal(){
+      if(DATA[currentLang].projects.items[reel].id!==id)return;
+      for(const img of panel.children)img.classList.toggle("show",img===image);
+    }
+    if(image.complete)reveal();
+    else image.onload=reveal;
+  }
+  function showReel(n){
+    const items=DATA[currentLang].projects.items, el=byId("screen");
+    const old=reel;
+    reel=(n+items.length)%items.length;
+    const item=items[reel],film=DATA.films[item.id];
     active("reels",reel);
-    const [name,description]=stories[reel];
-    el.innerHTML=`<small>0${reel+1}　/　05</small><strong>${name}</strong><span>${description}</span><u>${tr("进入作品","View project")} ↗</u>`;
-    el.onclick=()=>openWorkModal(d.projects.items[reel].id);
-    if(dir && !motion.matches) el.animate([{opacity:.2,clipPath:'inset(48% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:390,easing:"ease-out"});
+    if(el.closest(".auditorium").classList.contains("ready"))loadStill();
+    el.innerHTML=`<small>0${reel+1}　/　05　 ·　${tr(...film.sub)}</small>
+      <strong>${tr(...film.title)}</strong><span>${item.title}</span>
+      <u>${tr("进入作品","Open project")} <svg class="ico" aria-hidden="true"><use href="#arrow-up-right"/></svg></u>`;
+    el.onclick=()=>openWorkModal(item.id);
+    if(old!==reel && !motion.matches)pulse(el,n<old?-22:22);
   }
   function arrive(n) {
     const e=DATA[currentLang].experience;
@@ -3021,15 +3308,15 @@
     byId("doorways").parentElement.style.setProperty("--stop",[20,52,84.4][stop]+"%");
     active("route",stop);active("doorways",stop);
     const item=[e.edu[0],...e.work][stop];
-    const dest=tr(["上海大学","Dalian Logic","上研智联"],["Shanghai University","Dalian Logic","上研智联"]);
+    const dest=tr(["上海大学","Dalian Logic","上研智联"],["Shanghai University","Dalian Logic","Shangyan Zhilian"]);
     const copy=tr([
       "上海大学中欧工程技术学院信息工程专业。推免综合排名 4 / 149，已获中山大学推免录取。",
       "把浏览记录按时间展开，预测下一次点击。用 PyTorch 实现 OneRec，离线 Recall@20 提升 12%。",
-      "手机上显示操作完成，车端就真的执行了吗？我在车控应用测试中对照两端日志，追查连接中断和状态不同步。"
+      "手机说车门已锁，车端收到指令了吗？在上研智联，我参与智能体开发与车控软件测试，对照两端日志排查状态不同步的问题。"
     ],[
       "Information Engineering, Sino-European School of Technology. Ranked 4/149 in the graduate recommendation assessment. Admitted to Sun Yat-sen University by recommendation.",
       "Next-item prediction with OneRec in PyTorch. Offline Recall@20 improved by 12%.",
-      "When the app says done, has the car responded? I compared device logs to investigate disconnections and stale interface states."
+      "Did the car receive the command? I worked on AI agents and compared app and vehicle logs to trace connectivity and state mismatches."
     ]);
     byId("ticket").innerHTML=`<small>${item.time}</small><strong>${dest[stop]}</strong><p>${copy[stop]}</p>`;
     pulse(byId("ticket"),20);
@@ -3057,9 +3344,16 @@
     });
     buttons("markets",markets,i=>{market=i;chart();});
     buttons("horizons",horizons.map(h=>h+tr(" 日","d")),i=>{period=i;chart();});
-    buttons("reels",["01","02","03","04","05"],showReel);
-    buttons("route",tr(["上大","Dalian Logic","上研智联"],["SHU","Dalian Logic","上研智联"]),arrive);
+    const items=DATA[currentLang].projects.items;
+    buttons("reels",items.map(w=>`<img src="assets/views/small-${w.id}.webp" alt="" loading="lazy" width="76" height="48">`),showReel);
+    [...byId("reels").children].forEach((el,i)=>{
+      el.dataset.label="0"+(i+1);
+      el.title=tr(...DATA.films[items[i].id].title);
+      el.setAttribute("aria-label",el.dataset.label+" · "+el.title);
+    });
+    buttons("route",tr(["上大","Dalian Logic","上研智联"],["SHU","Dalian Logic","Shangyan"]),arrive);
     buttons("doorways",["01","02","03"],arrive);
+    [...byId("doorways").children].forEach((node,i)=>node.setAttribute("aria-label",byId("route").children[i].textContent));
     byId("board").innerHTML=DATA[currentLang].honors.certificates.map(c=>
       `<button><img src="${c.img}" alt="" loading="lazy"></button>`).join("");
     chart();showReel(reel);arrive(stop);exhibit(pin);
@@ -3102,6 +3396,15 @@
   }
   function initSets(){
     const click=(id,f)=>byId(id).onclick=f;
+    click("print-early",()=>window.print());
+    click("paper-direct",openPaperModal);
+    click("reset-lab",()=>{slider.value=DATA[currentLang].about.labs[activeLabIdx].val;slider.dispatchEvent(new Event("input"));});
+    click("lab-source",()=>{
+      if(!activeLabIdx){
+        arrive(1);byId("resume").open=true;byId("work-chronicle").scrollIntoView({block:"center"});
+      }else if(activeLabIdx===1)openPaperModal();
+      else openWorkModal(activeLabIdx===2?"mcm":"voice");
+    });
     for(const [id,scene] of [["lamp","window"],["study-lamp","board"]])click(id,()=>{
       byId(id).setAttribute("aria-pressed",String(byId(scene).classList.toggle("dim")));
     });
@@ -3180,11 +3483,11 @@
       wake();
     }
     function wake(){
-      if(!raf&&visible&&!document.hidden&&!cinema&&!motion.matches)raf=requestAnimationFrame(paint);
+      if(!raf&&visible&&stage.classList.contains("is-active")&&!document.hidden&&!cinema&&!motion.matches)raf=requestAnimationFrame(paint);
     }
     function paint(now){
       raf=0;
-      if(!visible||document.hidden||cinema||motion.matches)return;
+      if(!visible||document.hidden||cinema||motion.matches||activeReader)return;
       const dt=clamp((now-last)*.001,0,.05);last=now;
       ctx.clearRect(0,0,w,h);
       gust.speed*=Math.exp(-3*dt);
@@ -3209,10 +3512,21 @@
       gust.x=e.clientX;gust.y=e.clientY;
     },{passive:true});
     new ResizeObserver(fit).observe(stage);
+    const leavesVisibility=new MutationObserver(wake);
+    leavesVisibility.observe(stage,{attributes:true,attributeFilter:["class"]});
+    leavesVisibility.observe(stage.closest("main"),{attributes:true,attributeFilter:["inert"]});
     new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake();}).observe(stage);
     document.addEventListener("visibilitychange",wake);
     motion.addEventListener("change",()=>{ctx.clearRect(0,0,w,h);wake();});
 
+    const loadSets=new IntersectionObserver(entries=>{
+      for(const entry of entries) if(entry.isIntersecting){
+        loadSets.unobserve(entry.target);
+        entry.target.classList.add("ready");
+        if(entry.target.classList.contains("auditorium")) loadStill();
+      }
+    },{rootMargin:"260px 0px"});
+    document.querySelectorAll(".set,.auditorium").forEach(el=>loadSets.observe(el));
     if(!motion.matches) {
       const shots=new IntersectionObserver(entries=>{
         for(const {target,isIntersecting} of entries)if(isIntersecting) {
@@ -3237,7 +3551,9 @@
         if(!queued)queued=requestAnimationFrame(()=>{
           queued=0;
           const r=el.getBoundingClientRect();
-          el.style.setProperty("--shine",x-r.left+"px");el.style.setProperty("--shine-y",y-r.top+"px");
+          const lx=(x-r.left).toFixed(1)+"px", ly=(y-r.top).toFixed(1)+"px";
+          el.style.setProperty("--shine",lx);el.style.setProperty("--shine-y",ly);
+          el.style.setProperty("--mouse-x",lx);el.style.setProperty("--mouse-y",ly);
           el.style.setProperty("--light",100*(x-r.left)/r.width+"%");
           if(el.classList.contains("glass")) el.style.setProperty("--angle-glass",Math.atan2(y-r.top-r.height/2,x-r.left-r.width/2)*57.3+90+"deg");
         });
@@ -3285,13 +3601,14 @@
     if (!filterEl || !galleryEl) return;
 
     filterEl.innerHTML = d.projects.filters
-      .map((f) => `<button class="archive-tab ${currentFilter === f.id ? "active" : ""}" data-filter="${f.id}">${f.label}</button>`)
+      .map((f) => `<button class="archive-tab ${currentFilter === f.id ? "active" : ""}" aria-pressed="${currentFilter===f.id}" data-filter="${f.id}">${f.label}</button>`)
       .join("");
 
     filterEl.querySelectorAll(".archive-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
         currentFilter = btn.getAttribute("data-filter");
         renderInkWorks(DATA[currentLang]);
+        filterEl.querySelector(".active").focus({preventScroll:true});
       });
     });
 
@@ -3302,14 +3619,14 @@
         const isWide = wItem.wide && currentFilter === "all";
         const visualBlock = wItem.plateImg
           ? `<div class="work-real-plate">
-               <img src="${wItem.plateImg}" alt="${wItem.title}" loading="lazy" />
+               <img src="${wItem.plateImg}" alt="" loading="lazy" />
                <div class="plate-micro-caption">${wItem.plateCaption || ""}</div>
              </div>`
           : `<div class="work-diagram">${DATA.projectVisuals[wItem.visual] || ""}</div>`;
 
         if (isWide) {
           return `
-            <article class="work-folio folio-wide" data-work-id="${wItem.id}" tabindex="0" role="button">
+            <div class="work-folio folio-wide lg-surface lg-card" data-lg="card" data-work-id="${wItem.id}" tabindex="0" role="button">
               <div>
                 <div class="work-index-row"><span>${wItem.index}</span><span>${wItem.date}</span></div>
                 <h3 class="work-title">${wItem.title}</h3>
@@ -3320,11 +3637,11 @@
                 </div>
               </div>
               ${visualBlock}
-            </article>
+            </div>
           `;
         }
         return `
-          <article class="work-folio" data-work-id="${wItem.id}" tabindex="0" role="button">
+          <div class="work-folio lg-surface lg-card" data-lg="card" data-work-id="${wItem.id}" tabindex="0" role="button">
             <div>
               <div class="work-index-row"><span>${wItem.index}</span><span>${wItem.date}</span></div>
               ${visualBlock}
@@ -3335,7 +3652,7 @@
               <span>${wItem.colophon}</span>
               <span class="work-read-more">${d.projects.readMore}</span>
             </div>
-          </article>
+          </div>
         `;
       })
       .join("");
@@ -3350,30 +3667,34 @@
         }
       });
     });
+
+    if (lgRefreshTargets) lgRefreshTargets();
+    wakeWorld();
   }
 
   function renderWorks(d) {
-    const zh=currentLang==="zh";
-    const captions=zh?["一包零食，怎么成了情绪解药？","去月球，怎样运送一亿吨物资？","两份文件都改了，留下哪一份？","明天的食堂，今天该做多少饭？","滤掉哪些声音，就听不出是你？"]:
-      ["When did a snack become a remedy?","How do we ship 100 million tonnes to the Moon?","Two files changed. Which one survives?","How many meals should we cook tomorrow?","When does a voice stop sounding like you?"];
-    const filters=byId("archive-filters"), list=byId("works-gallery");
+    const filters=byId("archive-filters"), list=byId("works-gallery"), items=d.projects.items;
+    const count=f=>items.filter(w=>f==="all"||w.category===f).length;
     filters.innerHTML=d.projects.filters.map(f=>
-      `<button class="archive-tab" aria-pressed="${currentFilter===f.id}" data-filter="${f.id}">${f.label}</button>`).join("");
+      `<button class="archive-tab" aria-pressed="${currentFilter===f.id}" data-filter="${f.id}">${f.label} <sup>${count(f.id)}</sup></button>`).join("");
     filters.querySelectorAll("button").forEach(b=>b.onclick=()=>{
-      currentFilter=b.dataset.filter;renderWorks(d);
+      if(currentFilter===b.dataset.filter)return;
+      currentFilter=b.dataset.filter;
+      renderWorks(d);
       filters.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+      pulse(list);
     });
-    list.innerHTML=d.projects.items.map((w,i)=>{
+    list.innerHTML=items.map((w,i)=>{
       if(currentFilter!=="all" && w.category!==currentFilter) return "";
-      const img=w.plateImg?`<img loading="lazy" src="${w.plateImg}" alt="">`:DATA.projectVisuals[w.visual];
       return `<button class="work-folio" data-work-id="${w.id}">
-        <small>0${i+1}</small><span class="work-plate">${img}</span>
-        <span><strong>${captions[i]}</strong><small>${w.colophon}</small></span><span class="arrow">↗</span>
+        <span class="index-number">0${i+1}</span>
+        <span class="work-plate"><img src="assets/views/small-${w.id}.webp" alt="" loading="lazy" width="200" height="100"></span>
+        <span><strong>${w.title}</strong><small>${w.impact}</small></span>
+        <small class="index-date">${w.date}</small><svg class="ico" aria-hidden="true"><use href="#arrow-up-right"/></svg>
       </button>`;
     }).join("");
     list.querySelectorAll(".work-folio").forEach(b=>b.onclick=()=>openWorkModal(b.dataset.workId));
   }
-
   function renderInkPage(d) {
     byId("snow-hit-zone").title=tips.snow[currentLang==="zh"?0:1];
     document.querySelectorAll(".chapter-numeral").forEach((el,i)=>{
@@ -3407,7 +3728,14 @@
 
     byId("mobile-toggle").textContent=tr("目录","Menu");
     byId("theme-switch").title=tr("切换玄墨与宣纸","Switch ink and paper themes");
-    byId("street-label").textContent=tr("返回街景","Street");
+    byId("street-label").textContent=tr("回到上海","Shanghai");
+    byId("street-back").setAttribute("aria-label",tr("返回上海版个人网站","Back to Shanghai edition"));
+    byId("mobile-toggle").setAttribute("aria-label",tr("目录","Menu"));
+    byId("camera-hud").setAttribute("aria-label",tr("七个观景视角","Seven viewpoints"));
+    document.querySelector(".snow-whisper").setAttribute("aria-label",tr("画面控制","Scenery controls"));
+    document.querySelector(".skip").textContent=tr("跳到正文","Skip to content");
+    byId("back-top-droplet").title=tr("返回顶部","Back to top");
+    byId("back-top-droplet").setAttribute("aria-label",byId("back-top-droplet").title);
     document.title=tr("刘恒言 · 霁雪水墨长卷","Hengyan Liu · Winter in Ink");
     for (const [prefix,chapter] of [["about",d.about],["pub",d.publications],["proj",d.projects],["exp",d.experience],["honors",d.honors],["contact",d.contact]]) {
       byId(prefix+"-num").textContent=chapter.numeral;
@@ -3425,19 +3753,87 @@
     document.getElementById("ch-paper-lbl").textContent = d.contact.chPaperLbl;
   }
 
+  // A single page for visitors. No application-specific details, phone number or draft.
+  function renderPrintCV(d) {
+    let cv=byId("cv-print");
+    if(!cv){
+      cv=document.createElement("article");
+      cv.id="cv-print";
+      document.body.append(cv);
+    }
+    const {paper,patent}=d.publications, [school]=d.experience.edu;
+    const [logic,shangyan]=d.experience.work;
+    const site="https://lawhayee-bit.github.io/"+tr("","?lang=en");
+    const highlights=tr({
+      chia:"分析上海 16 区的 795 份有效问卷与消费评论，以 K-Prototypes 识别三类人群。企业采纳细分策略，获正大杯全国总决赛一等奖（前 15 名）。",
+      mcm:"结合混合整数线性规划与 300 次蒙特卡洛模拟，对比成本、工期与风险。报告方案为太空电梯 92%、火箭 8%，获 MCM Honorable Mention。",
+      sync:"用 Bash 递归比对文件内容与版本记录，识别双端修改，保留操作日志并支持回退。",
+      canteen:"用 LSTM 预测分时段用餐需求，将餐盘图像与称重读数配对，为备餐和余量管理提供可视化依据。",
+      voice:"在 MATLAB 中实现巴特沃斯低通滤波与重采样，使用 FFT 对比语音频谱，撰写技术报告。"
+    },{
+      chia:"Segmented 795 Shanghai survey responses with K-prototypes and analysed review sentiment. The firm adopted the strategy. Chia Tai Cup national first prize, top 15 teams.",
+      mcm:"Compared three strategies with MILP and 300 Monte Carlo runs. The selected plan used 92% space elevators and 8% rockets. MCM Honorable Mention.",
+      sync:"Built a Bash tool for recursive comparison, two-sided change detection, conflict resolution and rollback.",
+      canteen:"Combined LSTM demand forecasts, computer vision and weight sensors in a dashboard for kitchen staff.",
+      voice:"Implemented Butterworth filtering and resampling in MATLAB. Compared FFT spectra and wrote the technical report."
+    });
+    const entry=(title,time,text)=>`<div class="cv-entry"><div class="cv-key"><h3>${title}</h3><span>${time}</span></div><p>${text}</p></div>`;
+    const section=(title,content)=>`<section><h2>${title}</h2>${content}</section>`;
+    const proj=d.projects.items.map(p=>entry(`<a href="${site}#project-${p.id}">${p.title}</a>`,p.date,
+      `<b>${p.role.split(" · ")[0]}</b> · ${highlights[p.id]}`)).join("");
+    const company=tr("上研智联","Shangyan Zhilian Intelligent Mobility Technology (Shanghai)");
+    cv.innerHTML=`
+      <header><div><h1>${tr("刘恒言","Hengyan Liu")} <i>${tr("Hengyan Liu","刘恒言")}</i></h1>
+        <p>${tr("信息工程　·　推荐系统与时间序列","Information Engineering · Recommender systems and time series")}</p></div>
+        <div><a href="mailto:hengyan@shu.edu.cn">hengyan@shu.edu.cn</a><br>
+        <a href="${site}">lawhayee-bit.github.io</a></div></header>
+      ${section(d.experience.eduTitle,entry(school.place,school.time,"<b>"+school.role+"</b> · "+tr(
+        "绩点 3.67 / 4.00，均分 89.53，推免综合排名 4 / 149。已获中山大学推免录取。",
+        "GPA 3.67/4.00, mean 89.53/100. Ranked 4/149 in the graduate recommendation assessment. Admitted to Sun Yat-sen University by recommendation.")))}
+      ${section(tr("论文与专利申请","Research & patent application"),
+        entry(`<a href="https://doi.org/10.3390/risks14060129">${paper.title}</a>`,"",
+          `${paper.authorsHtml}. <i>Risks</i> 2026, 14(6), 129. DOI 10.3390/risks14060129<br>${tr(
+            "用单侧小波滤波构建 126 个溢出特征，在 2,513 个样本外交易日上滚动预测。高波动预警的平均 PR-AUC 从 0.478 提升至 0.528。",
+            "Built 126 spillover features with one-sided wavelet filters. Across 2,513 out-of-sample dates, mean PR-AUC for high-volatility warnings rose from 0.478 to 0.528.")}`)
+        +entry(patent.title,"",tr("第一发明人 · 国家发明专利申请 CN 202611087108.8，国家知识产权局于 2026 年 7 月 21 日受理。","First inventor · Chinese invention patent application CN 202611087108.8, accepted by CNIPA on 21 July 2026.")))}
+      ${section(d.experience.workTitle,entry(company,shangyan.time,"<b>"+shangyan.role+"</b> · "+tr(
+        "搭建自动化测试环境，使用智能体生成测试用例并恢复控件定位。对照手机与车端日志，定位连接中断和状态不同步的问题。",
+        "Used AI agents for test generation and locator recovery. Traced app and vehicle logs to diagnose connectivity and state mismatches."))
+        +entry(logic.place,logic.time,"<b>"+logic.role+"</b> · "+tr(
+        "用 Python 和 PyTorch 构建变长行为序列处理流程。对比生成式与级联推荐，使用 OneRec 将离线 Recall@20 提升 12%。",
+        "Built PyTorch pipelines for variable-length sequences. Compared generative and cascaded approaches. OneRec improved offline Recall@20 by 12%.")))}
+      ${section(tr("项目与竞赛","Selected projects"),proj)}
+      ${section(tr("荣誉与技能","Awards & skills"),`<p>${tr(
+        "比亚迪奖学金（前 0.4%） · 国家励志奖学金（前 3%） · 上海大学优秀学生（前 3%）",
+        "BYD Scholarship (top 0.4%) · National Encouragement Scholarship (top 3%) · SHU Outstanding Student (top 3%)")}</p>
+        <p>${d.about.techs.join(" · ")}</p><p>${tr("中文（母语）　英语（IELTS 7.0）　法语（B1）","Mandarin (native) · English (IELTS 7.0) · French (B1)")}</p>`)}
+    `;
+  }
+
   function renderPage() {
     const d = DATA[currentLang];
     document.documentElement.lang = currentLang === "zh" ? "zh-CN" : "en";
+    renderPrintCV(d);
 
     document.getElementById("lang-switch").textContent = currentLang === "zh" ? "EN" : "中文";
     setAtmosphere();
-    byId("modal-close-btn").textContent=byId("plate-close").textContent=currentLang==="zh"?"关闭 [ESC]":"Close [ESC]";
-    byId("theme-switch").title=currentLang==="zh"?"切换深浅配色":"Switch theme";
+    byId("plate-close").textContent=tr("关闭","Close");
+    byId("modal-close-btn").title=tr("关闭 (Esc)","Close (Esc)");
+    byId("modal-close-btn").setAttribute("aria-label",byId("modal-close-btn").title);
+    byId("reader-share").title=tr("复制链接","Copy link");
+    byId("reader-share").setAttribute("aria-label",byId("reader-share").title);
+    byId("lang-switch").setAttribute("aria-label",tr("Switch to English","切换到中文"));
     byId("lang-switch").title=currentLang==="zh"?"切换为英语":"Switch to Chinese";
+    document.querySelectorAll("[data-ink-link],#street-back").forEach(link=>{
+      const url=new URL(link.href);
+      if(requestedLang||currentLang==="en")url.searchParams.set("lang",currentLang);
+      else url.searchParams.delete("lang");
+      link.href=url.href;
+    });
     if (inkEdition) renderInkPage(d);
     else {
       document.querySelectorAll("[data-ink-link]").forEach(link=>{
-        link.textContent=tr("观景漫游","Ink portfolio");
+        if(!link.querySelector("span")) link.textContent=tr("水墨版","Ink edition");
         link.title=tr("打开完整水墨版个人网站","Open the full winter ink portfolio");
       });
       renderStory();
@@ -3491,8 +3887,9 @@
 
     const p = d.publications.paper;
     const pat = d.publications.patent;
+    const msCls = inkEdition ? 'manuscript-card lg-surface lg-card" data-lg="card' : "manuscript-card";
     document.getElementById("writings-stack").innerHTML = `
-      <article class="manuscript-card">
+      <article class="${msCls}">
         <div class="paper-split">
           <div>
             <div class="manuscript-meta">${p.meta.map((m) => `<span>${m}</span>`).join("<span>/</span>")}</div>
@@ -3516,7 +3913,7 @@
         </div>
       </article>
 
-      <article class="manuscript-card">
+      <article class="${msCls}">
         <div class="manuscript-meta">${pat.meta.map((m) => `<span>${m}</span>`).join("<span>/</span>")}</div>
         <h3 class="manuscript-title">${pat.title}</h3>
         <div class="manuscript-sub">${pat.sub}</div>
@@ -3565,7 +3962,7 @@
         .map(
           (c) => `
         <div class="cert-frame" data-cert-src="${c.img}" data-cert-title="${c.title}">
-          <img src="${c.img}" alt="${c.title}" loading="lazy" />
+          <img src="${c.img}" alt="" loading="lazy" />
           <div class="cert-caption">${c.title}</div>
         </div>
       `
@@ -3578,6 +3975,521 @@
 
     document.querySelectorAll(".cert-frame,.paper-thumb-card,.coord-row").forEach(keyboardCard);
     document.getElementById("colophon-right").textContent = d.contact.colophonRight;
+
+    if (lgSyncConfig) lgSyncConfig();
+    if (lgRefreshTargets) lgRefreshTargets();
+    if (lgSyncNavIndicator) requestAnimationFrame(() => lgSyncNavIndicator());
+    if (inkEdition) wakeWorld();
+  }
+
+  /* =========================================================================
+     4. 双版本 APPLE LIQUID GLASS 引擎
+        - 街景版: CSS --lg-* 参数实时同步 + 超椭圆斯涅尔位移贴图 + 指针追光
+        - 水墨版: WebGL 2D 圆角 SDF + smin 流体融合 + 超椭圆边缘斯涅尔折射
+     ========================================================================= */
+  function initLiquidGlass() {
+    function readCSSVar(styles, name, fallback) {
+      const raw = parseFloat(styles.getPropertyValue(name));
+      return Number.isFinite(raw) ? raw : fallback;
+    }
+
+    lgSyncConfig = function syncConfigFromCSS() {
+      const st = getComputedStyle(document.documentElement);
+      LIQUID_GLASS_CONFIG.ior = readCSSVar(st, "--lg-ior", LIQUID_GLASS_CONFIG.ior);
+      LIQUID_GLASS_CONFIG.refractStrength = readCSSVar(st, "--lg-refract-strength", LIQUID_GLASS_CONFIG.refractStrength);
+      LIQUID_GLASS_CONFIG.bevelWidth = readCSSVar(st, "--lg-bevel-width", LIQUID_GLASS_CONFIG.bevelWidth);
+      LIQUID_GLASS_CONFIG.sminK = readCSSVar(st, "--lg-smin-k", LIQUID_GLASS_CONFIG.sminK);
+      LIQUID_GLASS_CONFIG.fresnelAlpha = readCSSVar(st, "--lg-fresnel-alpha", LIQUID_GLASS_CONFIG.fresnelAlpha);
+      LIQUID_GLASS_CONFIG.pointerGlow = readCSSVar(st, "--lg-pointer-glow", LIQUID_GLASS_CONFIG.pointerGlow);
+      LIQUID_GLASS_CONFIG.innerShadow = readCSSVar(st, "--lg-inner-shadow", LIQUID_GLASS_CONFIG.innerShadow);
+      LIQUID_GLASS_CONFIG.dispersion = readCSSVar(st, "--lg-dispersion", LIQUID_GLASS_CONFIG.dispersion);
+      LIQUID_GLASS_CONFIG.interiorBlur = readCSSVar(st, "--lg-interior-blur", LIQUID_GLASS_CONFIG.interiorBlur);
+      LIQUID_GLASS_CONFIG.tintAlpha = readCSSVar(st, "--lg-tint-alpha", LIQUID_GLASS_CONFIG.tintAlpha);
+      LIQUID_GLASS_CONFIG.pillRadius = readCSSVar(st, "--lg-radius-pill", LIQUID_GLASS_CONFIG.pillRadius);
+      LIQUID_GLASS_CONFIG.cardRadius = readCSSVar(st, "--lg-radius-card", LIQUID_GLASS_CONFIG.cardRadius);
+    };
+    lgSyncConfig();
+
+    if (!inkEdition) return;
+
+    const glCanvas = byId("glass-gl-canvas");
+    const navUl = byId("nav-index");
+    const navIndicator = byId("nav-glaze-indicator");
+    const backTopBtn = byId("back-top-droplet");
+
+    let hoveredNavLink = null;
+    lgSyncNavIndicator = function updateNavIndicator() {
+      if (!navUl || !navIndicator || window.innerWidth <= 1020) return;
+      const target = hoveredNavLink || navUl.querySelector("a.active");
+      if (!target) {
+        navIndicator.style.opacity = "0";
+        return;
+      }
+      const ulRect = navUl.getBoundingClientRect();
+      const aRect = target.getBoundingClientRect();
+      if (aRect.width < 4) return;
+      const x = aRect.left - ulRect.left;
+      navIndicator.style.width = `${aRect.width}px`;
+      navIndicator.style.transform = `translate3d(${x.toFixed(1)}px, -50%, 0)`;
+      navIndicator.style.opacity = "1";
+    };
+
+    if (navUl) {
+      navUl.querySelectorAll("a").forEach((a) => {
+        a.addEventListener("mouseenter", () => {
+          hoveredNavLink = a;
+          lgSyncNavIndicator();
+        });
+      });
+      navUl.addEventListener("mouseleave", () => {
+        hoveredNavLink = null;
+        lgSyncNavIndicator();
+      });
+    }
+
+    if (backTopBtn) {
+      backTopBtn.addEventListener("click", () => {
+        stopJourney();
+        window.scrollTo({ top: 0, behavior: motion.matches ? "instant" : "smooth" });
+      });
+    }
+
+    const mouse = {
+      x: window.innerWidth * 0.5,
+      y: window.innerHeight * 0.25,
+      tx: window.innerWidth * 0.5,
+      ty: window.innerHeight * 0.25,
+      pressPulse: 0
+    };
+
+    let lgElements = [];
+    lgRefreshTargets = function refreshTargets() {
+      lgElements = Array.from(document.querySelectorAll("[data-lg]"));
+    };
+    lgRefreshTargets();
+
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        if (motion.matches) return;
+        mouse.tx = e.clientX;
+        mouse.ty = e.clientY;
+        const surf = e.target && e.target.closest ? e.target.closest(".lg-surface") : null;
+        if (surf) {
+          const r = surf.getBoundingClientRect();
+          surf.style.setProperty("--mouse-x", `${(e.clientX - r.left).toFixed(1)}px`);
+          surf.style.setProperty("--mouse-y", `${(e.clientY - r.top).toFixed(1)}px`);
+          wakeWorld();
+        }
+      },
+      { passive: true }
+    );
+
+    window.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (e.target && e.target.closest && e.target.closest(".lg-surface")) {
+          mouse.pressPulse = 1.0;
+          wakeWorld();
+        }
+      },
+      { passive: true }
+    );
+
+    if (!glCanvas || location.protocol==="file:" || navigator.connection?.saveData ||
+        motion.matches || matchMedia("(prefers-reduced-transparency:reduce)").matches ||
+        window.innerWidth<=760) return;
+    let gl = null;
+    try {
+      gl = glCanvas.getContext("webgl", {
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        preserveDrawingBuffer: false
+      });
+    } catch (_) {
+      gl = null;
+    }
+    if (!gl) return;
+
+    const MAX_SHAPES = 12;
+
+    const vsSource = `
+      attribute vec2 a_pos;
+      varying vec2 v_uv;
+      void main() {
+        v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+        gl_Position = vec4(a_pos, 0.0, 1.0);
+      }
+    `;
+
+    const fsSource = `
+      precision highp float;
+      varying vec2 v_uv;
+
+      uniform sampler2D u_bgTex;
+      uniform vec2 u_res;
+      uniform vec2 u_mouse;
+      uniform float u_isLight;
+      uniform int u_count;
+      uniform vec4 u_rects[${MAX_SHAPES}];
+      uniform vec2 u_meta[${MAX_SHAPES}];
+      uniform vec4 u_bounds;
+
+      uniform float u_ior;
+      uniform float u_refractStrength;
+      uniform float u_bevel;
+      uniform float u_sminK;
+      uniform float u_fresnelAlpha;
+      uniform float u_pointerGlow;
+      uniform float u_innerShadow;
+      uniform float u_dispersion;
+      uniform float u_interiorBlur;
+      uniform float u_tintAlpha;
+
+      float sdRoundBox(vec2 p, vec2 c, vec2 b, float r) {
+        vec2 q = abs(p - c) - (b - vec2(r));
+        return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+      }
+
+      float smin(float a, float b, float k) {
+        if (k <= 0.001) return min(a, b);
+        float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+        return mix(b, a, h) - k * h * (1.0 - h);
+      }
+
+      vec2 sceneSDFInfo(vec2 p) {
+        float dNav = 1e5;
+        float dCard = 1e5;
+        for (int i = 0; i < ${MAX_SHAPES}; i++) {
+          if (i >= u_count) break;
+          vec4 rc = u_rects[i];
+          vec2 mt = u_meta[i];
+          float di = sdRoundBox(p, rc.xy, rc.zw, mt.x);
+          if (mt.y > 0.5) {
+            dNav = smin(dNav, di, u_sminK);
+          } else {
+            dCard = min(dCard, di);
+          }
+        }
+        if (dNav < dCard) return vec2(dNav, 1.0);
+        return vec2(dCard, 0.0);
+      }
+
+      float sceneSDF(vec2 p) {
+        return sceneSDFInfo(p).x;
+      }
+
+      vec3 sampleSoftBg(vec2 uv, float radiusPx) {
+        if (radiusPx <= 0.25) {
+          return texture2D(u_bgTex, clamp(uv, 0.001, 0.999)).rgb;
+        }
+        vec2 stepUV = radiusPx / u_res;
+        vec3 c = texture2D(u_bgTex, clamp(uv, 0.001, 0.999)).rgb * 0.28;
+        c += texture2D(u_bgTex, clamp(uv + vec2(stepUV.x, 0.0), 0.001, 0.999)).rgb * 0.12;
+        c += texture2D(u_bgTex, clamp(uv - vec2(stepUV.x, 0.0), 0.001, 0.999)).rgb * 0.12;
+        c += texture2D(u_bgTex, clamp(uv + vec2(0.0, stepUV.y), 0.001, 0.999)).rgb * 0.12;
+        c += texture2D(u_bgTex, clamp(uv - vec2(0.0, stepUV.y), 0.001, 0.999)).rgb * 0.12;
+        vec2 diag = stepUV * 0.72;
+        c += texture2D(u_bgTex, clamp(uv + diag, 0.001, 0.999)).rgb * 0.06;
+        c += texture2D(u_bgTex, clamp(uv - diag, 0.001, 0.999)).rgb * 0.06;
+        c += texture2D(u_bgTex, clamp(uv + vec2(diag.x, -diag.y), 0.001, 0.999)).rgb * 0.06;
+        c += texture2D(u_bgTex, clamp(uv + vec2(-diag.x, diag.y), 0.001, 0.999)).rgb * 0.06;
+        return c;
+      }
+
+      void main() {
+        vec2 p = v_uv * u_res;
+
+        if (u_count == 0 || p.x < u_bounds.x || p.y < u_bounds.y || p.x > u_bounds.z || p.y > u_bounds.w) {
+          gl_FragColor = vec4(0.0);
+          return;
+        }
+
+        vec2 sInfo = sceneSDFInfo(p);
+        float d = sInfo.x;
+        float isNav = sInfo.y;
+        if (d > 1.0) {
+          gl_FragColor = vec4(0.0);
+          return;
+        }
+
+        float alpha = 1.0 - smoothstep(-0.85, 0.85, d);
+        float edgeDepth = max(-d, 0.0);
+        float t = clamp(1.0 - edgeDepth / max(u_bevel, 1.0), 0.0, 1.0);
+
+        float eps = 1.25;
+        vec2 grad = vec2(
+          sceneSDF(p + vec2(eps, 0.0)) - sceneSDF(p - vec2(eps, 0.0)),
+          sceneSDF(p + vec2(0.0, eps)) - sceneSDF(p - vec2(0.0, eps))
+        );
+        float gLen = length(grad);
+        grad = gLen > 1e-5 ? (grad / gLen) : vec2(0.0, -1.0);
+
+        float rimCurve = pow(t, 1.48);
+        float sinTheta = rimCurve * 0.84;
+        float cosTheta = sqrt(max(1.0 - sinTheta * sinTheta, 0.04));
+        vec3 N = normalize(vec3(grad * sinTheta, cosTheta));
+
+        vec3 I = vec3(0.0, 0.0, -1.0);
+        vec3 R = refract(I, N, 1.0 / max(u_ior, 1.02));
+        vec2 offsetUV = (R.xy / max(-R.z, 0.26)) * (u_refractStrength / u_res);
+
+        float blurPx = u_interiorBlur * (1.0 - 0.78 * t);
+        vec2 baseUV = v_uv + offsetUV;
+        vec3 refracted = sampleSoftBg(baseUV, blurPx);
+
+        if (u_dispersion > 0.00005 && t > 0.35) {
+          float dispScale = u_dispersion * smoothstep(0.35, 1.0, t);
+          refracted.r = mix(refracted.r, texture2D(u_bgTex, clamp(baseUV - grad * dispScale, 0.001, 0.999)).r, 0.55);
+          refracted.b = mix(refracted.b, texture2D(u_bgTex, clamp(baseUV + grad * dispScale, 0.001, 0.999)).b, 0.55);
+        }
+
+        float bgLum = dot(refracted, vec3(0.299, 0.587, 0.114));
+        float navTintScale = mix(1.0, 0.48, isNav);
+        vec3 col;
+        if (u_isLight < 0.5) {
+          vec3 inkVeil = vec3(0.035, 0.055, 0.078);
+          float veilA = clamp((u_tintAlpha + bgLum * 0.22 - pow(t, 1.3) * 0.24) * navTintScale, 0.16, 0.86);
+          col = mix(refracted, inkVeil, veilA);
+        } else {
+          vec3 xuanVeil = vec3(0.968, 0.953, 0.922);
+          float veilA = clamp((u_tintAlpha + (1.0 - bgLum) * 0.20 - pow(t, 1.3) * 0.26) * navTintScale, 0.18, 0.88);
+          col = mix(refracted, xuanVeil, veilA);
+        }
+
+        float bottomBand = clamp(dot(grad, vec2(0.34, 0.94)), 0.0, 1.0)
+                         * smoothstep(0.06, 0.52, t) * smoothstep(1.0, 0.42, t);
+        col *= (1.0 - bottomBand * u_innerShadow);
+
+        float fresnel = pow(1.0 - cosTheta, 2.85);
+        float skyLight = clamp(dot(grad, vec2(-0.46, -0.88)) * 0.5 + 0.5, 0.0, 1.0);
+
+        vec2 toMouse = u_mouse - p;
+        float mDist = length(toMouse);
+        vec2 mDir = toMouse / max(mDist, 1.0);
+        float pointerSheen = pow(clamp(dot(grad, mDir) * 0.5 + 0.5, 0.0, 1.0), 2.2)
+                           * exp(-mDist / 360.0);
+
+        vec3 rimTint = mix(vec3(0.91, 0.95, 0.94), vec3(1.0, 0.995, 0.975), u_isLight);
+        float rimAmt = fresnel * (0.34 + 0.66 * skyLight) * u_fresnelAlpha
+                     + fresnel * pointerSheen * u_pointerGlow * 1.5
+                     + smoothstep(0.90, 1.0, t) * (0.08 + 0.10 * skyLight) * u_fresnelAlpha;
+
+        col += rimTint * rimAmt;
+        col = clamp(col, 0.0, 1.0);
+
+        gl_FragColor = vec4(col * alpha, alpha);
+      }
+    `;
+
+    function compileShader(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        gl.deleteShader(sh);
+        return null;
+      }
+      return sh;
+    }
+
+    const vs = compileShader(gl.VERTEX_SHADER, vsSource);
+    const fs = compileShader(gl.FRAGMENT_SHADER, fsSource);
+    if (!vs || !fs) return;
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+
+    const quadBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+      gl.STATIC_DRAW
+    );
+
+    const aPosLoc = gl.getAttribLocation(prog, "a_pos");
+    const uLoc = {
+      bgTex: gl.getUniformLocation(prog, "u_bgTex"),
+      res: gl.getUniformLocation(prog, "u_res"),
+      mouse: gl.getUniformLocation(prog, "u_mouse"),
+      isLight: gl.getUniformLocation(prog, "u_isLight"),
+      count: gl.getUniformLocation(prog, "u_count"),
+      rects: gl.getUniformLocation(prog, "u_rects[0]"),
+      meta: gl.getUniformLocation(prog, "u_meta[0]"),
+      bounds: gl.getUniformLocation(prog, "u_bounds"),
+      ior: gl.getUniformLocation(prog, "u_ior"),
+      refractStrength: gl.getUniformLocation(prog, "u_refractStrength"),
+      bevel: gl.getUniformLocation(prog, "u_bevel"),
+      sminK: gl.getUniformLocation(prog, "u_sminK"),
+      fresnelAlpha: gl.getUniformLocation(prog, "u_fresnelAlpha"),
+      pointerGlow: gl.getUniformLocation(prog, "u_pointerGlow"),
+      innerShadow: gl.getUniformLocation(prog, "u_innerShadow"),
+      dispersion: gl.getUniformLocation(prog, "u_dispersion"),
+      interiorBlur: gl.getUniformLocation(prog, "u_interiorBlur"),
+      tintAlpha: gl.getUniformLocation(prog, "u_tintAlpha")
+    };
+
+    const bgTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, bgTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    const rectData = new Float32Array(MAX_SHAPES * 4);
+    const metaData = new Float32Array(MAX_SHAPES * 2);
+
+    let glW = 0;
+    let glH = 0;
+    let glDpr = 1;
+    let webglEnabled = false, lost=false;
+    function disableRefraction(){
+      webglEnabled=false;lost=true;
+      document.documentElement.classList.remove("lg-webgl-active");
+    }
+    glCanvas.addEventListener("webglcontextlost",disableRefraction);
+
+    function evaluateEnableState() {
+      const shouldEnable = !lost && window.innerWidth>760 && !motion.matches;
+      if (shouldEnable !== webglEnabled) {
+        webglEnabled = shouldEnable;
+        document.documentElement.classList.toggle("lg-webgl-active", webglEnabled);
+      }
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1,1.6,Math.sqrt(2350000/Math.max(1,w*h)));
+      if (w !== glW || h !== glH || dpr !== glDpr) {
+        glW = w;
+        glH = h;
+        glDpr = dpr;
+        glCanvas.width = Math.round(w * dpr);
+        glCanvas.height = Math.round(h * dpr);
+      }
+    }
+
+    evaluateEnableState();
+    window.addEventListener("resize", () => {
+      evaluateEnableState();
+      lgSyncConfig();
+      lgSyncNavIndicator();
+      wakeWorld();
+    });
+    motion.addEventListener("change", () => {
+      evaluateEnableState();
+      wakeWorld();
+    });
+
+    lgRenderFrame = function renderLiquidGlass(worldCanvas, isLight) {
+      if (!webglEnabled || !worldCanvas || !worldCanvas.width || !worldCanvas.height) return;
+
+      gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+
+      if (cinema) return;
+
+      const dxM = mouse.tx - mouse.x;
+      const dyM = mouse.ty - mouse.y;
+      mouse.x += dxM * 0.16;
+      mouse.y += dyM * 0.16;
+      mouse.pressPulse *= 0.86;
+      if (Math.hypot(dxM, dyM) > 0.6 || mouse.pressPulse > 0.02) {
+        requestAnimationFrame(() => wakeWorld());
+      }
+
+      const W = glW;
+      const H = glH;
+      const pad = Math.max(LIQUID_GLASS_CONFIG.sminK + 6, 22);
+      let count = 0;
+      let minX = 1e6;
+      let minY = 1e6;
+      let maxX = -1e6;
+      let maxY = -1e6;
+
+      for (let i = 0; i < lgElements.length && count < MAX_SHAPES; i++) {
+        const el = lgElements[i];
+        if (!el.isConnected) continue;
+
+        if (el.id === "back-top-droplet" && !el.classList.contains("visible")) {
+          const op = parseFloat(getComputedStyle(el).opacity);
+          if (op < 0.04) continue;
+        }
+
+        const r = el.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) continue;
+        if (r.bottom < -pad || r.top > H + pad || r.right < -pad || r.left > W + pad) continue;
+
+        const kind = el.getAttribute("data-lg");
+        const halfW = r.width * 0.5;
+        const halfH = r.height * 0.5;
+        const cx = r.left + halfW;
+        const cy = r.top + halfH;
+        const rawRadius = kind === "card" ? LIQUID_GLASS_CONFIG.cardRadius : LIQUID_GLASS_CONFIG.pillRadius;
+        const radius = Math.min(rawRadius, Math.min(halfW, halfH));
+        const group = kind === "nav" ? 1.0 : 0.0;
+
+        const b4 = count * 4;
+        rectData[b4] = cx;
+        rectData[b4 + 1] = cy;
+        rectData[b4 + 2] = halfW;
+        rectData[b4 + 3] = halfH;
+
+        const b2 = count * 2;
+        metaData[b2] = radius;
+        metaData[b2 + 1] = group;
+
+        if (r.left - pad < minX) minX = r.left - pad;
+        if (r.top - pad < minY) minY = r.top - pad;
+        if (r.right + pad > maxX) maxX = r.right + pad;
+        if (r.bottom + pad > maxY) maxY = r.bottom + pad;
+
+        count++;
+      }
+
+      if (count === 0) return;
+
+      gl.useProgram(prog);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, bgTex);
+      try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,worldCanvas);}
+      catch{disableRefraction();return;}
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+      gl.enableVertexAttribArray(aPosLoc);
+      gl.vertexAttribPointer(aPosLoc, 2, gl.FLOAT, false, 0, 0);
+
+      const pulseScale = 1.0 + mouse.pressPulse * 0.14;
+      gl.uniform1i(uLoc.bgTex, 0);
+      gl.uniform2f(uLoc.res, W, H);
+      gl.uniform2f(uLoc.mouse, mouse.x, mouse.y);
+      gl.uniform1f(uLoc.isLight, isLight ? 1.0 : 0.0);
+      gl.uniform1i(uLoc.count, count);
+      gl.uniform4fv(uLoc.rects, rectData);
+      gl.uniform2fv(uLoc.meta, metaData);
+      gl.uniform4f(uLoc.bounds, minX, minY, maxX, maxY);
+
+      gl.uniform1f(uLoc.ior, LIQUID_GLASS_CONFIG.ior);
+      gl.uniform1f(uLoc.refractStrength, LIQUID_GLASS_CONFIG.refractStrength * pulseScale);
+      gl.uniform1f(uLoc.bevel, LIQUID_GLASS_CONFIG.bevelWidth * pulseScale);
+      gl.uniform1f(uLoc.sminK, LIQUID_GLASS_CONFIG.sminK);
+      gl.uniform1f(uLoc.fresnelAlpha, LIQUID_GLASS_CONFIG.fresnelAlpha);
+      gl.uniform1f(uLoc.pointerGlow, LIQUID_GLASS_CONFIG.pointerGlow);
+      gl.uniform1f(uLoc.innerShadow, LIQUID_GLASS_CONFIG.innerShadow);
+      gl.uniform1f(uLoc.dispersion, LIQUID_GLASS_CONFIG.dispersion);
+      gl.uniform1f(uLoc.interiorBlur, LIQUID_GLASS_CONFIG.interiorBlur);
+      gl.uniform1f(uLoc.tintAlpha, LIQUID_GLASS_CONFIG.tintAlpha);
+
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    };
   }
 
   function initScrollAndReveal() {
@@ -3606,7 +4518,7 @@
     }
     byId("listen").onclick=sound;
     byId("lab-slider").addEventListener("input",tuneControls);
-    if (sessionStorage.getItem("hl_street_position")) byId("street-back").href="index.html#return";
+    if (session.getItem("hl_street_position")) byId("street-back").hash="return";
     document.getElementById("snow-sweep-btn").addEventListener("click", () => {
       for (let i = 0; i < 45; i++) {
         snowSpray.push({
@@ -3632,31 +4544,56 @@
     const folds=[...document.querySelectorAll("details")];
     document.querySelectorAll("[data-ink-link]").forEach(link=>link.addEventListener("click",()=>{
       byId("nav-index").classList.remove("open");
+      byId("nav-index").inert=true;
+      document.body.classList.remove("menu-open");
       byId("mobile-toggle").setAttribute("aria-expanded","false");
-      sessionStorage.setItem(key,JSON.stringify({y:scrollY,open:folds.map(d=>d.open),reel,stop,pin,market,period,brier,firstChoice}));
+      const state={y:scrollY,open:folds.map(d=>d.open),reel,stop,pin,market,period,brier,firstChoice,solved,
+        scene:cover.scene,activeLabIdx,labValues,currentFilter,dim:byId("window").classList.contains("dim"),
+        day:byId("day-range").value,street:byId("street-scroll").scrollLeft};
+      session.setItem(key,JSON.stringify(state));
     }));
     if (location.hash!=="#return") return;
-    const bookmark=sessionStorage.getItem(key);
-    sessionStorage.removeItem(key);
-    history.replaceState(null,"",location.pathname);
+    const bookmark=session.getItem(key);
+    session.removeItem(key);
+    history.replaceState(null,"",location.pathname+location.search);
     if(!bookmark) return;
-    const saved=JSON.parse(bookmark);
+    let saved;
+    try{saved=JSON.parse(bookmark);}catch{return;}
+    if(!saved || !Array.isArray(saved.open))return;
+    const num=(n,max,lo=0)=>Number.isInteger(n)?clamp(n,lo,max):lo;
+    const d=DATA[currentLang];
     folds.forEach((el,i)=>el.open=Boolean(saved.open[i]));
-    ({market,period,brier}=saved);
-    firstChoice=saved.firstChoice??-1; recallStreet();
-    chart();showReel(saved.reel);arrive(saved.stop);exhibit(saved.pin);
-    const restore=()=>scrollTo({top:saved.y,behavior:"instant"});
+    market=num(saved.market,2);period=num(saved.period,2);brier=!!saved.brier;
+    firstChoice=num(saved.firstChoice,8,-1);solved=!!saved.solved;
+    recallStreet();writeOpening();
+    chart();showReel(num(saved.reel,4));arrive(num(saved.stop,2));exhibit(num(saved.pin,d.honors.certificates.length-1));
+    if(d.projects.filters.some(f=>f.id===saved.currentFilter)){
+      currentFilter=saved.currentFilter;
+      renderWorks(d);
+    }
+    if(Array.isArray(saved.labValues))d.about.labs.forEach((lab,i)=>{
+      if(Number.isFinite(saved.labValues[i]))labValues[i]=clamp(saved.labValues[i],lab.min,lab.max);
+    });
+    selectMajorLab(num(saved.activeLabIdx,3));
+    if(saved.day){byId("day-range").value=saved.day;drawDays();}
+    if(saved.dim)byId("lamp").click();
+    if(saved.scene)cover.select(saved.scene);
+    const restore=()=>{
+      scrollTo({top:Number(saved.y)||0,behavior:"instant"});
+      if(cover.scene==="street"&&Number.isFinite(saved.street))byId("street-scroll").scrollLeft=saved.street;
+    };
     restore();
-    window.addEventListener("load",restore,{once:true});
+    document.fonts.ready.then(()=>requestAnimationFrame(restore));
   }
-
   document.addEventListener("DOMContentLoaded", () => {
+    initLiquidGlass();
     renderPage();
     if (inkEdition) {
       initSumiInkWorld();
       initInkControls();
     } else {
       initStory();
+      cover=window.createPortfolioCover({tr,motion,clearPerson,centerStreet,showToast});
       initSets();
       initAtmosphere();
       initStreetLinks();
@@ -3664,8 +4601,13 @@
     initMajorLab();
     initScrollAndReveal();
     initPlate();
+    byId("modal-backdrop").inert=true;
+    window.addEventListener("popstate",syncReader);
+    window.addEventListener("hashchange",syncReader);
+    syncReader();
     document.querySelectorAll("[data-cinema]").forEach(btn=>btn.addEventListener("click",toggleCinema));
     document.addEventListener("keydown",e=>{
+      if(byId("plate-view").open || byId("modal-backdrop").classList.contains("open") || byId("postcard")?.open) return;
       if(e.repeat || e.metaKey || e.altKey || e.ctrlKey || e.target.closest("input,textarea,select,[contenteditable]")) return;
       if(e.key.toLowerCase()==="v" || (cinema && e.key==="Escape")) {
         if(inkEdition) toggleCinema();
@@ -3681,7 +4623,12 @@
 
     document.getElementById("lang-switch").addEventListener("click", () => {
       currentLang = currentLang === "zh" ? "en" : "zh";
-      localStorage.setItem("hl_lang", currentLang);
+      local.setItem("hl_lang", currentLang);
+      if(location.protocol!=="file:"){
+        const url=new URL(location.href);
+        url.searchParams.set("lang",currentLang);
+        try{history.replaceState(history.state,"",url);}catch{}
+      }
       renderPage();
     });
 
@@ -3709,8 +4656,10 @@
         };
       }
       currentTheme = currentTheme === "dark" ? "light" : "dark";
-      localStorage.setItem(themeKey, currentTheme);
+      local.setItem(themeKey, currentTheme);
       document.documentElement.dataset.theme = currentTheme;
+      if (lgSyncConfig) lgSyncConfig();
+      if (!inkEdition) mapGlass();
       setAtmosphere();
       if(inkEdition) paintTheme(); else drawDays();
       wakeLab();
@@ -3719,13 +4668,39 @@
     const mobBtn = document.getElementById("mobile-toggle");
     const navIdx = document.getElementById("nav-index");
     function setMenu(open) {
+      if(!inkEdition)navIdx.inert=!open;
+      document.body.classList.toggle("menu-open",open);
       navIdx.classList.toggle("open",open);
       mobBtn.setAttribute("aria-expanded",String(open));
     }
-    if (!inkEdition) document.querySelector(".brand").onclick=()=>setMenu(false);
-    mobBtn.addEventListener("click",()=>setMenu(!navIdx.classList.contains("open")));
+    if(inkEdition){
+      // A fixed popover inside a filtered surface would be clipped on WebKit.
+      const narrow=matchMedia("(max-width:1020px)");
+      const moveMenu=()=>{
+        setMenu(false);
+        if(narrow.matches)document.querySelector(".masthead").append(navIdx);
+        else mobBtn.before(navIdx);
+        if(lgSyncNavIndicator)requestAnimationFrame(lgSyncNavIndicator);
+      };
+      moveMenu();
+      narrow.addEventListener("change",moveMenu);
+      document.addEventListener("pointerdown",event=>{
+        if(!event.target.closest(".masthead") && navIdx.classList.contains("open"))setMenu(false);
+      },{passive:true});
+    }else document.querySelector(".brand").onclick=()=>setMenu(false);
+    mobBtn.addEventListener("click",event=>{
+      setMenu(!navIdx.classList.contains("open"));
+      if(event.detail===0 && navIdx.classList.contains("open"))navIdx.querySelector("a").focus({preventScroll:true});
+    });
     navIdx.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>setMenu(false)));
-    document.addEventListener("keydown",e=>{if(e.key==="Escape") setMenu(false);});
+    document.addEventListener("keydown",e=>{
+      if(e.key==="Escape" && navIdx.classList.contains("open")){
+        setMenu(false);mobBtn.focus({preventScroll:true});
+      }
+    });
+    document.addEventListener("focusin",e=>{
+      if(navIdx.classList.contains("open") && !navIdx.contains(e.target) && e.target!==mobBtn) setMenu(false);
+    });
 
     document.getElementById("copy-email-row").addEventListener("click", (e) => {
       e.preventDefault();
@@ -3733,16 +4708,20 @@
     });
 
     document.getElementById("btn-print").addEventListener("click", () => window.print());
-    let closed=[];
-    window.addEventListener("beforeprint",()=>{closed=[...document.querySelectorAll("details:not([open])")];closed.forEach(d=>d.open=true);});
-    window.addEventListener("afterprint",()=>closed.forEach(d=>d.open=false));
-    document.getElementById("modal-close-btn").addEventListener("click", closeModal);
+    window.addEventListener("beforeprint",()=>renderPrintCV(DATA[currentLang]));
+    byId("modal-close-btn").addEventListener("click",closeModal);
     document.getElementById("modal-backdrop").addEventListener("click", (e) => {
       if (e.target.id === "modal-backdrop") closeModal();
     });
     document.addEventListener("keydown", (e) => {
       if (byId("plate-view").open || !byId("modal-backdrop").classList.contains("open")) return;
-      if (e.key==="Escape") closeModal();
+      // WebKit can move focus to the body after a pointer click on a dialog button.
+      if(turnFilm && !e.altKey && !e.metaKey && !e.ctrlKey && !e.target.closest("input,textarea,select,[contenteditable]") &&
+         (e.key==="ArrowLeft" || e.key==="ArrowRight")){
+        e.preventDefault();
+        turnFilm(e.key==="ArrowRight"?1:-1);
+      }
+      if(e.key==="Escape"&&!e.repeat) closeModal();
       if(e.key==="Tab"){
         const nodes=byId("modal-backdrop").querySelectorAll("button,input,[tabindex='0'],a[href]");
         const first=nodes[0],last=nodes[nodes.length-1];

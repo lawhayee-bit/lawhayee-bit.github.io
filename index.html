@@ -1,58 +1,147 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="light" data-scene="river">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>刘恒言 · Hengyan Liu — 电影院门口</title>
-  <meta name="description" content="刘恒言，上海大学信息工程。沿着一条上海街道，读我的推荐系统实验、金融波动研究和工程项目。" />
-  <meta property="og:title" content="刘恒言 · Hengyan Liu — 电影院门口" />
-  <meta property="og:image" content="https://lawhayee-bit.github.io/assets/street.jpg" />
-  <link rel="icon" href="assets/satchel.svg" />
-  <link rel="preload" as="font" type="font/woff" crossorigin href="assets/type/titles.woff?v=63eeccc53a" />
-  <link rel="preload" as="image" href="assets/street.jpg" />
-  <link rel="stylesheet" href="styles.css?v=7bd7b76705" />
-  <link rel="stylesheet" href="assets/films/screen.css?v=d2558bdc29" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>刘恒言 · Hengyan Liu — 研究与作品</title>
+  <meta name="description" content="刘恒言，上海大学信息工程本科生。研究推荐算法和股指波动，做过地月运输建模、消费者调查、文件同步、智慧食堂与语音处理。">
+  <link rel="canonical" href="https://lawhayee-bit.github.io/">
+  <meta property="og:title" content="刘恒言 · Hengyan Liu — 研究与作品">
+  <meta property="og:description" content="从一次点击，到明天的市场波动。沿黄浦江读我的研究、交互实验和五个项目。">
+  <meta property="og:url" content="https://lawhayee-bit.github.io/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#102e5a">
+  <link rel="icon" href="assets/monogram.svg" type="image/svg+xml">
+  <script>
+    if (!document.hidden) document.documentElement.classList.add('arriving');
+    try {
+      if (localStorage.getItem('hl_theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const font = document.createElement('link');
+      Object.assign(font, {rel:'preload', as:'font', type:'font/woff2', crossOrigin:'anonymous', href:'assets/type/titles.woff2'});
+      document.head.appendChild(font);
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css?v=f9b6b84972">
+  <link rel="stylesheet" href="assets/films/screen.css?v=b7b3f47f4c">
+  <link rel="stylesheet" href="assets/print.css?v=cd998971e5">
+  <link rel="alternate" hreflang="zh-CN" href="https://lawhayee-bit.github.io/">
+  <link rel="alternate" hreflang="en" href="https://lawhayee-bit.github.io/?lang=en">
+  <meta property="og:image" content="https://lawhayee-bit.github.io/assets/views/preview-shanghai.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="刘恒言在黄浦江畔，远处是陆家嘴的灯火">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","url":"https://lawhayee-bit.github.io/","mainEntity":{"@type":"Person","name":"Hengyan Liu","alternateName":"刘恒言","url":"https://lawhayee-bit.github.io/","sameAs":["https://github.com/lawhayee-bit"],"affiliation":{"@type":"CollegeOrUniversity","name":"Shanghai University"},"knowsAbout":["Information engineering","Recommender systems","Time series forecasting"]}}</script>
+  <noscript><style id="main-fallback">.masthead,.scene-picker,.set,#workbench,button,#window-demo,#courses,.journey-cover,.data-split,.archive-head,.addresses .links button,.addresses .links [data-ink-link],#award-list details{display:none!important}.intro,.intertitle,#about,#contact{padding-bottom:50px}.fold p,.fold article{padding-block:12px}.addresses{padding-top:2em}#top .cover-copy>*{animation:none}</style></noscript>
 </head>
 <body>
+  <a class="skip" href="#about" data-line="skip">跳到正文</a>
   <svg class="optics" width="0" height="0" aria-hidden="true">
     <filter id="lens" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
       <feImage id="lens-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/>
-      <feDisplacementMap in="SourceGraphic" in2="map" scale="44" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap id="lens-disp-r" in="SourceGraphic" in2="map" scale="21.4" xChannelSelector="R" yChannelSelector="G"/>
       <feColorMatrix type="matrix" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="red"/>
-      <feDisplacementMap in="SourceGraphic" in2="map" scale="33" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap id="lens-disp-g" in="SourceGraphic" in2="map" scale="20" xChannelSelector="R" yChannelSelector="G"/>
       <feColorMatrix type="matrix" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="green"/>
-      <feDisplacementMap in="SourceGraphic" in2="map" scale="22" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap id="lens-disp-b" in="SourceGraphic" in2="map" scale="18.6" xChannelSelector="R" yChannelSelector="G"/>
       <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="blue"/>
       <feBlend mode="screen" in="red" in2="green" result="rg"/>
       <feBlend mode="screen" in="rg" in2="blue"/>
     </filter>
+    <filter id="lens-strip" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+      <feImage id="lens-strip-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="smap"/>
+      <feDisplacementMap id="lens-strip-disp" in="SourceGraphic" in2="smap" scale="16" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="optics" width="0" height="0">
+    <symbol id="arrow-up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="arrow-right" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+    <symbol id="arrow-down" viewBox="0 0 24 24"><path d="M12 3v18m-8-8 8 8 8-8"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="mountain" viewBox="0 0 24 24"><path d="M2 18 10 5l5.1 8.2L18 9l5 9H2Zm9 0 4-5M7.2 9.6 10 11l2.6-1.6"/><circle cx="16.5" cy="5" r="1.6"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2m0 17v2m10.5-10.5h-2m-17 0h-2M4.6 4.6 6 6m12 12 1.4 1.4m0-14.8L18 6M6 18l-1.4 1.4"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2a9.1 9.1 0 1 0 11.2 11.2Z"/></symbol>
+    <symbol id="zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+    <symbol id="mailmark" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="frame" viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 0 0-1 1v4m11-5h4a1 1 0 0 1 1 1v4M4 15v4a1 1 0 0 0 1 1h4m6 0h4a1 1 0 0 0 1-1v-4"/><circle cx="12" cy="12" r="3.5"/></symbol>
   </svg>
   <header class="masthead">
-    <nav class="glass dock" id="dock">
-      <a class="brand" href="#top"><img src="assets/satchel.svg" width="25" height="25" alt=""><span data-copy="name">刘恒言</span></a>
+    <a href="#top" class="brand" aria-label="刘恒言 · Hengyan Liu">
+      <svg class="monogram" viewBox="0 0 62 44" fill="none" aria-hidden="true">
+        <path d="M3 35 18 7M8 27c10-4 23-9 38-11M32 6 17 37M46 7 30 36h21" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="58" cy="35" r="3.3" fill="#ffca72"/>
+      </svg>
+      <span class="local-time"><span data-line="city" data-first-en="Shanghai">上海</span> <time id="sh-time"></time></span>
+    </a>
+    <nav class="glass dock" id="dock" aria-label="主导航">
       <div class="tabs" id="tabs">
         <i id="selector" aria-hidden="true"></i>
-        <a href="#top" data-copy="street">街上</a>
-        <a href="#projects" data-copy="works">作品</a>
-        <a href="#experience" data-copy="bio">履历</a>
+        <a href="#top" data-copy="street" aria-current="location" data-first-en="Home">首页</a>
+        <a href="#about" data-line="aboutShort" data-first-en="About">关于</a>
+        <a href="#publications" data-copy="paper" data-first-en="Research">研究</a>
+        <a href="#projects" data-copy="works" data-first-en="Work">作品</a>
+        <a href="#experience" data-copy="bio" data-first-en="CV">履历</a>
+        <a href="#contact" data-copy="write" data-first-en="Contact">联系</a>
       </div>
-      <button id="lang-switch">EN</button>
-      <button id="mobile-toggle" aria-expanded="false" aria-controls="nav-index" aria-label="目录"><i></i></button>
     </nav>
-    <nav class="glass menu" id="nav-index" aria-label="目录">
-      <a href="#about" data-copy="me"></a><a href="#major-lab" data-copy="lab"></a>
-      <a href="#publications" data-copy="paper"></a><a href="#projects" data-copy="works"></a>
-      <a href="#experience" data-copy="bio"></a><a href="#honors" data-copy="awards"></a>
-      <a href="#contact" data-copy="write"></a>
-      <button id="theme-switch"></button><a href="ink.html" data-ink-link aria-keyshortcuts="V">观景漫游</a>
+    <div class="utility">
+      <a class="edition-link" href="ink.html" data-ink-link aria-keyshortcuts="V">
+        <svg class="ico" aria-hidden="true"><use href="#mountain"/></svg><span data-line="ink" data-first-en="Ink edition">水墨版</span>
+      </a>
+      <div class="glass settings">
+        <button id="lang-switch" aria-label="English" data-first-en="中文">EN</button>
+        <button id="theme-switch" aria-label="切换到夜景"><svg class="ico" aria-hidden="true"><use href="#moon"/></svg></button>
+        <button id="mobile-toggle" aria-expanded="false" aria-controls="nav-index" aria-label="目录"><i></i></button>
+      </div>
+    </div>
+    <nav class="glass menu" id="nav-index" aria-label="目录" inert>
+      <a href="#top" data-copy="street" data-first-en="Home">首页</a>
+      <a href="#about" data-copy="me">关于我</a>
+      <a href="#major-lab" data-copy="lab">交互实验</a>
+      <a href="#publications" data-line="research">论文与专利</a>
+      <a href="#projects" data-copy="projects">五个交互项目</a>
+      <a href="#experience" data-copy="bio" data-first-en="CV">履历</a>
+      <a href="#honors" data-copy="awards">荣誉</a>
+      <a href="#contact" data-copy="write" data-first-en="Contact">联系</a>
+      <a href="ink.html" data-ink-link aria-keyshortcuts="V"><span data-line="inkFull">霁雪 · 水墨漫游</span><kbd>V</kbd></a>
     </nav>
   </header>
   <main>
-    <section id="top" data-cam-idx="0">
-      <div class="street-stage" id="stage">
+    <section id="top" data-cam-idx="0" aria-label="上海序幕">
+      <div class="shot is-active" id="waterfront" data-shot="river">
+        <picture class="river-picture">
+          <source media="(max-aspect-ratio: 4/5)">
+          <img id="river-view" width="1672" height="941" alt="背黄书包的学生站在黄浦江边，望向陆家嘴。" fetchpriority="high" draggable="false">
+        </picture>
+        <script>
+          // Request just the artwork for this viewport and the remembered palette.
+          {
+            const river = document.getElementById('river-view');
+            const view = document.documentElement.dataset.theme === 'dark' ? 'night' : 'river';
+            river.previousElementSibling.srcset = 'assets/views/' + view + '-v.webp';
+            river.src = 'assets/views/' + view + '.webp';
+          }
+        </script>
+        <noscript><picture class="river-picture"><source media="(max-aspect-ratio:4/5)" srcset="assets/views/river-v.webp"><img src="assets/views/river.webp" alt=""></picture></noscript>
+        <canvas id="glints" aria-hidden="true"></canvas>
+        <div class="cover-copy">
+          <div class="overline"><i></i><span data-copy="credit" data-first-en="Shanghai University · Information Engineering">上海大学 · 信息工程</span></div>
+          <h1><span class="han" lang="zh-CN">刘恒言</span><em lang="en">Hengyan Liu</em></h1>
+          <p id="cover-line" data-first-en="I build recommender systems and study market volatility.">我做推荐系统，也研究市场波动。</p>
+          <div class="cover-actions">
+            <a class="glass primary" href="#projects"><span data-line="explore" data-first-en="View projects">浏览作品</span><svg class="ico" aria-hidden="true"><use href="#arrow-down"/></svg></a>
+            <a class="glass secondary" href="#publications"><span data-line="quickStudy" data-first-en="Research">论文与专利</span><svg class="ico" aria-hidden="true"><use href="#arrow-up-right"/></svg></a>
+          </div>
+        </div>
+        <div id="loupe" hidden><canvas aria-hidden="true"></canvas></div>
+        <button class="glass loupe-toggle" id="loupe-switch" aria-label="放大画面" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#zoom"/></svg></button>
+      </div>
+      <div class="shot street-stage" id="stage" data-shot="street" inert aria-hidden="true">
         <div id="street-scroll" tabindex="-1">
           <div id="panorama">
-            <img class="street-art" src="assets/street.jpg" width="1774" height="887" fetchpriority="high" alt="" />
+            <img class="street-art" data-src="assets/views/street.webp" width="1774" height="887"  alt="" />
             <div class="marquee" aria-hidden="true"></div>
             <div class="steam" aria-hidden="true"></div>
             <div id="cast"></div>
@@ -62,31 +151,64 @@
         <canvas id="leaves" aria-hidden="true"></canvas>
         <div class="flock" aria-hidden="true"><i></i><i></i><i></i></div>
         <div id="question">
-          <h1 id="opening" aria-live="polite">这条街上，有个人在猜<br>你下一次会点什么。</h1>
+          <h2 id="opening" aria-live="polite">电影还没开场。<br>你先看见了谁？</h2>
           <button id="clue"></button>
         </div>
         <div id="speech" class="glass" role="status" hidden></div>
-        <a href="#about" class="down" aria-label="继续阅读">↓</a>
       </div>
-    </section>
-    <section id="about" data-cam-idx="1">
-      <div class="intro measure">
-        <p class="credit" data-copy="credit"></p>
-        <h2 data-copy="intro"></h2>
-        <div class="prose" id="about-essay"></div>
-      </div>
-      <figure id="window" class="reveal">
-        <img src="assets/desk.jpg" alt="" loading="lazy" width="1774" height="887">
+      <div class="shot room" id="room" data-shot="desk" inert aria-hidden="true">
+        <div class="desk-title"><p class="overline" data-line="deskIntro"></p><h2 data-line="atDesk"></h2><p data-copy="desk">点亮台灯，或翻翻桌上的东西。</p></div>
+        <div id="desk-scroll">
+          <figure id="window">
+        <img data-src="assets/views/desk.webp" alt=""  width="1774" height="887">
         <div id="objects"></div><i class="desk-light"></i>
         <button id="lamp" class="found"></button><i id="purr" aria-hidden="true">z Z</i>
-        <figcaption data-copy="desk"></figcaption>
-      </figure>
-      <div class="lab-page" id="workbench">
-        <h2 data-copy="lab"></h2>
+          </figure>
+        </div>
+      </div>
+      <div class="cover-footer">
+        <a href="#about" class="down"><svg class="ico" aria-hidden="true"><use href="#arrow-down"/></svg><span data-line="readOn" data-first-en="Scroll to read">向下阅读</span></a>
+        <div class="scene-picker">
+          <div class="current-scene" aria-live="polite"><span id="scene-count">01 / 03</span><span id="scene-title" data-first-en="River at dusk">浦江暮色</span></div>
+          <div class="glass frames" id="scene-frames" role="group" aria-label="切换场景">
+            <button data-change="river" aria-pressed="true" aria-label="浦江暮色"><img src="assets/views/small-river.webp" width="76" height="48" alt=""></button>
+            <button data-change="street" aria-pressed="false" aria-label="电影院门口"><img src="assets/views/small-street.webp" width="76" height="48" alt=""></button>
+            <button data-change="desk" aria-pressed="false" aria-label="窗前书桌"><img src="assets/views/small-desk.webp" width="76" height="48" alt=""></button>
+            <button id="next-scene" aria-label="下个场景"><svg class="ico" aria-hidden="true"><use href="#chevron"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <script>
+      // Paint the selected language before the interactive readers are loaded.
+      {
+        const root = document.documentElement;
+        let language = new URLSearchParams(location.search).get('lang');
+        try { language = language || localStorage.getItem('hl_lang'); } catch {}
+        if (language === 'en') {
+          root.lang = 'en';
+          document.querySelectorAll('[data-first-en]').forEach(node => node.textContent = node.dataset.firstEn);
+        }
+        if (root.dataset.theme === 'dark') {
+          document.getElementById('scene-title').textContent = root.lang === 'en' ? 'River at night' : '浦江夜色';
+          document.querySelector('#theme-switch use').setAttribute('href', '#sun');
+        }
+      }
+    </script>
+    <section id="about" data-cam-idx="1" aria-labelledby="about-title">
+      <div class="intro page">
+        <div class="section-head">
+          <p class="chapter"><span>01</span><span data-copy="me">关于我</span></p>
+          <h2 id="about-title" data-copy="intro">一次点击之前</h2>
+          <button class="editorial-link" id="try-street"><svg class="ico" aria-hidden="true"><use href="#frame"/></svg><span data-line="streetLink"></span></button>
+        </div>
+        <div class="prose" id="about-essay"><p>我叫刘恒言，在上海大学中欧工程技术学院读信息工程。做推荐算法实习时，我整天对着一串串点击记录，试着猜下一次点击会落在哪儿。</p><p>后来我总想起一件小事。要是把书店挪到街角，少了一个人进去，能说他不爱读书了吗？做模型的时候，我也想知道，一个人作出选择以前，究竟看见了什么。</p></div>
+      </div>
+      <div class="lab-page page" id="workbench">
         <div class="major-lab" id="major-lab">
             <div class="lab-header">
               <div class="ledger-section-label" style="margin:0;" id="lab-heading"></div>
-              <div class="lab-tabs" id="lab-tabs"></div>
+              <div class="lab-tabs" id="lab-tabs" role="group"></div>
             </div>
             <div class="lab-stage">
               <div class="set oscilloscope">
@@ -98,6 +220,7 @@
                 </div>
               </div>
               <div class="lab-controls">
+                <p class="aside-label" id="lab-number"></p>
                 <h3 class="lab-title" id="lab-title"></h3>
                 <p class="lab-caption" id="lab-caption"></p>
                 <div class="lab-slider-group">
@@ -108,20 +231,27 @@
                   <input type="range" id="lab-slider" min="0" max="100" value="78" />
                 </div>
                 <div class="lab-metric-pill" id="lab-metric-pill"></div>
+                <div class="lab-actions"><button class="editorial-link" id="lab-source"></button><button id="reset-lab"></button></div>
               </div>
             </div>
           </div>
 
-        <details class="fold"><summary data-copy="topics"></summary><div id="about-coords"></div></details>
+        <details class="fold"><summary data-copy="topics">实验原理与相关项目</summary><div id="about-coords"></div></details>
       </div>
     </section>
-    <section id="publications" data-cam-idx="2">
-      <div class="publication-body">
-        <div class="measure reveal">
-          <p class="credit" data-copy="paper"></p>
-          <h2 data-copy="tomorrow"></h2>
-          <p class="prose" data-copy="foresight"></p>
+    <section id="publications" data-cam-idx="2" aria-labelledby="pub-title">
+      <div class="page intertitle">
+        <div class="section-head"><p class="chapter"><span>02</span><span data-line="research">论文与专利</span></p>
+        <h2 id="pub-title" data-copy="tomorrow">明天还没到</h2></div>
+        <div><p class="prose" data-copy="foresight">电影若是从一场暴跌开始，此前每一笔寻常的交易，都像是伏笔。做预测，得先把最后一卷胶片收起来。</p>
+          <div class="study-intro"><p data-line="paperSynopsis">用过去五年的数据，能提前几天察觉市场异动？我在三个美国股指上逐日回测，比较同一段行情里两种预警方法的表现。</p>
+          <div class="study-links"><button class="editorial-link" id="paper-direct" data-line="paperRead"></button>
+          <a class="editorial-link" href="https://doi.org/10.3390/risks14060129" target="_blank" rel="noopener">DOI ↗</a></div>
+          </div>
         </div>
+      </div>
+      <div class="publication-body">
+      <div class="data-split page">
         <div class="set newsroom">
           <div class="art">
             <div class="rain" aria-hidden="true"></div>
@@ -133,47 +263,64 @@
             <div id="markets"></div><div id="horizons"></div>
           </div>
         </div>
-        <div class="page evidence">
-        <div id="finding" aria-live="polite"></div><button class="editorial-link" id="metric-choice"></button>
+        <div class="evidence">
+        <div class="readings"><div id="finding" aria-live="polite"></div><button class="editorial-link" id="metric-choice"></button></div></div></div>
+        <div class="page research-folds">
         <details class="fold" id="window-demo"><summary data-line="rolling"></summary>
         <figure class="trade">
-          <div class="day-count"><b id="day-no"></b><span data-copy="day"></span></div>
+          <div class="day-count"><b id="day-no"></b><span data-copy="day"> / 2,513 个样本外交易日</span></div>
           <canvas id="days" aria-hidden="true"></canvas>
           <input id="day-range" type="range" min="1" max="2513" value="1260" />
-          <figcaption><span data-copy="past"></span><span data-copy="future"></span></figcaption>
+          <figcaption><span data-copy="past">每格一天，亮色标出此前 1,260 天</span><span data-copy="future">拖动预测日</span></figcaption>
         </figure>
         </details>
-        <details class="fold" id="manuscript"><summary data-line="paperNotes"></summary><div id="writings-stack"></div></details>
+        <details class="fold" id="manuscript"><summary data-line="paperNotes">论文原件与专利申请</summary><div id="writings-stack"><article><h3>Public-Data Causal Multiscale Wavelet Spillover Learning for Stock Index Volatility Forecasting and Risk Early Warning</h3><p><strong>Hengyan Liu (刘恒言)</strong>, Yisu Shen, Aiping Jiang* · Risks, 2026, 14(6), 129.</p><p>我在 2,513 个样本外交易日逐日预测标普 500、纳斯达克 100 和道琼斯工业平均指数的波动率。每次只用此前 1,260 个交易日的数据训练模型。在三个指数与三个期限组成的九组检验中，跨市场信号为其中五组带来显著的预测改善。另一个任务是识别高波动事件，平均 PR-AUC 从 0.478 提升到 0.528，加入宏观风险数据后达到 0.593。</p></article>
+          <article><h3>一种公路隧道 TBM 掘进的差异化评价与量化决策方法</h3><p>国家发明专利申请（2026 年 7 月 21 日获国家知识产权局正式受理）· 申请人：四川省成理智能掘进工程技术研究有限公司</p></article></div></details>
         </div>
       </div>
     </section>
-    <section id="projects" data-cam-idx="3">
-      <div class="set auditorium">
-        <div class="art">
-          <button class="screen" id="screen"></button>
-          <i class="beam"></i><i class="beam right"></i>
-        </div>
-        <div class="glass strip">
-          <button id="rewind">←</button><div id="reels"></div><button id="advance">→</button>
+    <section id="projects" data-cam-idx="3" aria-labelledby="project-title">
+      <div class="page project-head">
+        <div><p class="chapter"><span>03</span><span data-line="selected">精选作品</span></p>
+        <h2 id="project-title" data-line="projectTitle">五个现场</h2></div>
+        <a class="editorial-link" href="#film-index"><span data-line="toIndex">项目索引</span><svg class="ico" aria-hidden="true"><use href="#arrow-down"/></svg></a>
+      </div>
+      <div class="set auditorium" role="group" aria-roledescription="轮播">
+        <div id="film-pictures" aria-hidden="true"></div>
+        <div class="project-overlay page">
+          <button class="screen" id="screen" aria-live="polite"></button>
+          <div class="projection-controls">
+            <button class="glass circle" id="rewind"><svg class="ico prev" aria-hidden="true"><use href="#chevron"/></svg></button>
+            <div id="reels" class="glass frames"></div>
+            <button class="glass circle" id="advance"><svg class="ico" aria-hidden="true"><use href="#chevron"/></svg></button>
+          </div>
         </div>
       </div>
-      <details class="fold index" id="film-index">
-        <summary data-line="allFilms"></summary>
-        <div id="archive-filters"></div><div id="works-gallery"></div>
-      </details>
+      <div class="page project-index" id="film-index">
+        <div class="archive-head"><h3 data-line="toIndex">项目索引</h3><div id="archive-filters"></div></div><div id="works-gallery"><details class="fold"><summary>美好农家小酥肉 · 上海消费者调查</summary><p>数据分析负责人 · 2025.09 — 2026.05</p><p>一条评论里写着「解压」。我想知道，吃的是同一种小酥肉，什么人会在什么场合用这个词？我负责把消费评论与上海 16 个区的 795 份有效问卷放在一起分析。我们识别了三类消费群体，企业采纳了团队提出的市场细分与产品策略。</p></details>
+          <details class="fold"><summary>运往月球的一亿吨物资</summary><p>核心队员 · 建模与仿真编程 · 2026.01 — 2026.02</p><p>给十万人建一座月球定居点，电梯和火箭各运多少？我参与建模并编写模拟程序。我们把成本、工期和运力放进同一张表，再让运输系统经历 300 次随机扰动。在报告的假设下，混合方案把 92% 的货物交给太空电梯，其余交给火箭。</p></details>
+          <details class="fold"><summary>Synchroniseur · 两个目录的双向同步</summary><p>项目负责人 · 系统设计与冲突处理 · 2026.04</p><p>两份文件都改过，就该留下时间较晚的那份吗？我带队写了一个 Bash 工具，递归扫描两个目录，取出上次同步的记录，再逐字节比对。两边改成了一样，程序就安静地通过。遇到真正的分歧，它停下来，等人决定。</p></details>
+          <details class="fold"><summary>智慧食堂的备餐预测与余量测量</summary><p>项目负责人 · 需求预测与决策支持 · 2025.11 — 2026.01</p><p>回收台能称出今天剩了多少饭。可下一餐该少煮哪一锅？我带队把餐盘图像和称重读数配对，区分剩下的食物种类和重量，再用 LSTM 预测各时段的需求，把结果放到备餐人员能查看的图表里。</p></details>
+          <details class="fold"><summary>录下三秒钟的声音 · IIR 滤波与变声</summary><p>项目负责人 · MATLAB 实现与技术报告 · 2025.05</p><p>电话里只听见一声「喂」，我们就知道是谁。试着滤去一点高频，再把音调移低，还听得出来吗？我和队友在 MATLAB 里录制并处理语音，用 FFT 对照前后的频谱。我负责技术报告，记录了滤波、清晰度和时长之间的取舍。</p></details></div>
+      </div>
     </section>
-    <section id="experience" data-cam-idx="4">
-      <div class="measure intertitle"><h2 data-line="stops"></h2><p class="prose" data-line="ride"></p></div>
+    <section id="experience" data-cam-idx="4" aria-labelledby="experience-title">
+      <div class="page intertitle"><div><p class="chapter"><span>04</span><span data-copy="bio">履历</span></p>
+        <h2 id="experience-title" data-line="stops">沿途几站</h2></div><div><p class="prose" data-line="ride">一份履历有一种奇特的剪辑术。它让上一站和下一站紧挨着，略去了候车的时间，也略去了那些我们几乎就要登上的、开往别处的车。</p>
+        <div class="study-links"><button class="editorial-link" id="print-early" data-copy="print">打印简历</button><a class="editorial-link" data-line="awardLink" href="#honors"></a></div></div>
+      </div>
+      <div class="journey-cover page">
       <div class="set platform">
         <div class="art"><div id="doorways"></div><i class="passing"></i></div>
         <div id="route" class="glass strip"></div>
       </div>
-      <div id="ticket" class="page" aria-live="polite"></div>
-      <details class="fold index" id="resume"><summary data-line="fullCV"></summary>
-      <div class="record"><h3 data-copy="work"></h3><div id="work-chronicle"></div></div>
-      <div class="record"><h3 data-copy="edu"></h3><div><div id="edu-chronicle"></div>
-        <details id="courses" class="fold"><summary data-copy="details"></summary>
-          <aside class="ledger-box">
+      <div id="ticket" aria-live="polite"></div>
+      </div>
+      <details class="fold index page" id="resume"><summary data-line="fullCV">教育与实习经历</summary>
+      <div class="record"><h3 data-copy="work">实习经历</h3><div id="work-chronicle"><div class="chronicle-entry"><h3>Dalian Logic Information Technology Co., Ltd.</h3><p>推荐算法实习生 · 2025.07 — 2025.09</p><p>比较级联推荐和生成式推荐，任务是用此前的浏览记录预测下一件商品。</p></div><div class="chronicle-entry"><h3>上研智联</h3><p>AI 智能体开发与软件测试实习生 · 2026.07</p><p>搭建车控应用的自动化测试环境，编写可复用脚本。用 AI 智能体探索界面、生成测试用例，并在界面变化后重新定位控件。</p></div></div></div>
+      <div class="record"><h3 data-copy="edu">教育经历</h3><div><div id="edu-chronicle"><div class="chronicle-entry"><h3>上海大学 · 中欧工程技术学院</h3><p>信息工程 · 工学学士在读 · 2023.09 — 预计 2027.06</p><p>绩点 3.67 / 4.00，平均成绩 89.53，推免综合排名 4 / 149。87 门计入绩点的课程中，49 门为满绩。已获中山大学推免录取。</p></div></div>
+        <details id="courses" class="fold"><summary data-copy="details">课程、语言与课外生活</summary>
+          <div class="ledger-box">
               <div>
                 <div class="ledger-section-label" id="ledger-course-lbl"></div>
                 <p class="ledger-note" id="ledger-course-note"></p>
@@ -195,26 +342,32 @@
                 <p class="ledger-note" id="ledger-life-note"></p>
                 <div class="lexicon-tags" id="life-lexicon"></div>
               </div>
-            </aside></details>
+            </div></details>
       </div></div>
       </details>
     </section>
-    <section id="honors" data-cam-idx="5">
-      <div class="measure intertitle"><h2 data-line="proof"></h2><p class="prose" data-line="offscreen"></p></div>
-      <div class="set exhibit">
+    <section id="honors" data-cam-idx="5" aria-labelledby="award-title">
+      <div class="page intertitle"><div><p class="chapter"><span>05</span><span data-copy="awards">荣誉</span></p><h2 id="award-title" data-line="proof">证书的背面</h2></div><p class="prose" data-line="offscreen">纸上写的是一个名次。我记得的却是另外一些数目。上海的十六个区，七百九十五份问卷，还有我们把一亿吨物资送往月球的那三百次模拟。</p></div>
+      <div class="set exhibit page">
         <div class="art">
           <div id="board"></div><button class="found" id="study-lamp"></button>
         </div>
         <div class="glass strip"><button id="earlier">←</button><span id="print-caption" aria-live="polite"></span><button id="later">→</button></div>
       </div>
-      <details class="fold index" id="award-list"><summary data-copy="awards"></summary>
-      <div id="distinctions-table"></div>
+      <details class="fold index page" id="award-list"><summary data-copy="awards">荣誉</summary>
+      <div id="distinctions-table"><p>2026 · 国家励志奖学金</p>
+          <p>2026.05 · “正大杯”第十六届全国大学生市场调查与分析大赛 全国总决赛一等奖</p>
+          <p>2026 · 比亚迪奖学金</p>
+          <p>2026 · 美国大学生数学建模竞赛 (MCM) Honorable Mention</p>
+          <p>2025–2026 · 上海大学“优秀学生”称号</p>
+          <p>2023–2024 · 上海大学“品学兼优”一等奖学金</p>
+          <p>2024–2026 · 上海大学学业优秀奖学金二等奖 (×2) 及 自强不息奖学金 (×2)</p>
+          <p>2025 · 中国国际大学生创新大赛校赛铜奖 · “可持续，码上 go”科普创意赛二等奖</p>
+          <p>2024–2026 · 创新创业奖、文艺体育奖、公益爱心奖及 2024 年本科生军训优秀学员</p></div>
       <details class="fold"><summary id="certs-heading"></summary><div id="certs-grid"></div></details></details>
     </section>
-    <section id="contact" data-cam-idx="6">
-      <div class="measure">
-        <h2 data-copy="end"></h2><p class="prose" data-copy="letter"></p>
-        </div>
+    <section id="contact" data-cam-idx="6" aria-labelledby="last-title">
+      <div class="page intertitle"><div><p class="chapter"><span>06</span><span data-copy="write">联系</span></p><h2 id="last-title" data-copy="end">散场以后</h2></div><p class="prose" data-copy="letter">喜欢哪个项目，或是对哪一步有疑问？写信告诉我。要是你只想聊聊上海的电影，也欢迎。</p></div>
       <div class="set bund">
         <div class="art">
           <i class="river"></i><i class="moonlight"></i>
@@ -223,26 +376,30 @@
         </div>
         <button class="glass strip" id="compose" data-line="compose"></button>
       </div>
-      <div class="measure addresses">
+      <div class="addresses">
         <a class="mail" href="mailto:hengyan@shu.edu.cn">hengyan@shu.edu.cn ↗</a>
         <div class="links">
-          <button id="copy-email-row" data-copy="copy"></button>
+          <button id="copy-email-row" data-copy="copy">复制邮箱</button>
           <a href="https://github.com/lawhayee-bit" target="_blank" rel="noopener">GitHub ↗</a>
-          <button id="btn-print" data-copy="print"></button>
+          <button id="btn-print" data-copy="print">打印简历</button>
           <a href="ink.html" data-ink-link aria-keyshortcuts="V">观景漫游</a>
         </div>
       </div>
-      <a href="#top" class="return" data-copy="back"></a>
+      <a href="#top" class="return" data-copy="back">返回首页 ↑</a>
 
     </section>
   </main>
-  <footer class="colophon">© 2026 Hengyan Liu <span id="colophon-right"></span></footer>
+  <footer class="colophon"><span>© 2026 Hengyan Liu</span><span id="colophon-right"></span></footer>
+  <button id="street-top-droplet" class="glass droplet-top" aria-label="回到顶部" inert><svg class="ico up" aria-hidden="true"><use href="#arrow-down"/></svg></button>
   <!-- Monograph Reading Sheet Modal -->
   <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-kicker">
     <div class="modal-sheet">
       <div class="modal-header-bar">
         <span class="modal-kicker" id="modal-kicker">ARCHIVE DOSSIER</span>
-        <button class="modal-close-btn" id="modal-close-btn">CLOSE [ESC]</button>
+        <div class="reader-tools">
+          <button id="reader-share" aria-label="复制链接"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 .5l4-4a4.25 4.25 0 0 0-6-6L11.5 6M14 11a4 4 0 0 0-6-.5l-4 4a4.25 4.25 0 0 0 6 6l2.5-2.5"/></svg></button>
+          <button class="modal-close-btn" id="modal-close-btn" aria-label="关闭"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+        </div>
       </div>
       <div id="modal-body"></div>
     </div>
@@ -253,10 +410,10 @@
     <div class="plate-viewport"><button id="plate-zoom" aria-pressed="false"><img alt="" /></button></div>
   </dialog>
 
-  <dialog id="postcard">
+  <dialog id="postcard" aria-labelledby="note-title">
     <form method="dialog">
       <button id="close-letter" class="cross" value="close">×</button>
-      <h2 data-line="letterTitle"></h2>
+      <h2 id="note-title" data-line="letterTitle"></h2>
       <label for="letter-text" data-line="prompt"></label>
       <textarea rows="4" maxlength="800" id="letter-text"></textarea>
       <p data-line="privacy"></p>
@@ -265,7 +422,10 @@
   </dialog>
   <div class="toast-notice" id="toast-notice" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=96cdf37a81"></script>
-  <script src="app.js?v=769476eb43"></script>
+
+
+  <script src="data.js?v=efd10e2d17"></script>
+  <script src="assets/cover.js?v=226f18ddfc"></script>
+  <script src="app.js?v=f1d33c4890"></script>
 </body>
 </html>

@@ -1,7 +1,31 @@
-@font-face{font-family:Reel;src:url(assets/type/titles.woff?v=63eeccc53a) format("woff");font-display:swap;font-weight:400}
-@font-face{font-family:Instrument;src:url(assets/type/ins.ttf) format("truetype");font-display:swap}
-@font-face{font-family:Instrument;font-style:italic;src:url(assets/type/ita.ttf) format("truetype");font-display:swap}
+@font-face{font-family:Reel;src:url(assets/type/titles.woff2) format("woff2");font-display:swap;font-weight:400}
+@font-face{font-family:Instrument;src:url(assets/type/ins.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Instrument;font-style:italic;src:url(assets/type/ita.woff2) format("woff2");font-display:swap}
 :root {
+  /* =======================================================================
+     水墨琉璃 / 液态玻璃 (Liquid Glass — 清露水珠与宋瓷琉璃镇纸) 顶部可调参数
+     修改此处 CSS 变量即可实时联动 WebGL Fragment Shader 与 CSS 降级层
+     ======================================================================= */
+  --lg-ior: 1.45;                /* 斯涅尔折射率 (~1.33 清露水珠 — 1.52 温润琉璃) */
+  --lg-refract-strength: 22;     /* 边缘弧面透镜折射偏移强度 (px) */
+  --lg-bevel-width: 24;          /* 琉璃镇纸边缘超椭圆倒角宽度 (px) */
+  --lg-smin-k: 16;               /* 顶部相邻悬浮胶囊流体吸附融合半径 (px) */
+  --lg-fresnel-alpha: 0.38;      /* 边缘菲涅尔亮边强度 (0 ~ 1) */
+  --lg-pointer-glow: 0.28;       /* 指针跟随流转水光高光强度 (0 ~ 1) */
+  --lg-inner-shadow: 0.16;       /* 内阴影琉璃厚度感 (0 ~ 1) */
+  --lg-dispersion: 0.0012;       /* 极微弱色散 (设为 0 即纯零色散水珠) */
+  --lg-interior-blur: 2.2;       /* 镇纸中心平坦区柔雾半径 (px，保障文字可读性) */
+  --lg-tint-alpha: 0.64;         /* 自适应宣纸/玄墨底色浓度 (0 ~ 1) */
+  --lg-radius-pill: 999px;       /* 顶部悬浮胶囊与水珠按钮圆角 */
+  --lg-radius-card: 16px;        /* 核心琉璃镇纸卡片圆角 */
+
+  --lg-rim-light: rgba(242, 247, 246, 0.34);
+  --lg-rim-soft: rgba(200, 176, 138, 0.22);
+  --lg-depth-shadow: rgba(3, 6, 9, 0.40);
+  --lg-fallback-bg: rgba(12, 16, 22, 0.70);
+  --lg-hud-veil: rgba(10, 14, 20, 0.74);
+  --lg-pointer-color: rgba(244, 248, 246, 0.16);
+
   /* 玄墨夜雪 — Deep Pine-Soot Sumi Ink & Luminous Snow */
   --bg-ground: #0c0e10;
   --sheet-bg: rgba(6, 16, 25, 0.87);
@@ -24,6 +48,18 @@
 }
 
 [data-theme="light"] {
+  /* 宣纸水墨主题下的清透琉璃镇纸微调 */
+  --lg-fresnel-alpha: 0.52;
+  --lg-pointer-glow: 0.35;
+  --lg-inner-shadow: 0.11;
+  --lg-tint-alpha: 0.76;
+  --lg-rim-light: rgba(255, 255, 255, 0.88);
+  --lg-rim-soft: rgba(125, 98, 55, 0.22);
+  --lg-depth-shadow: rgba(28, 24, 18, 0.12);
+  --lg-fallback-bg: rgba(247, 243, 235, 0.74);
+  --lg-hud-veil: rgba(246, 242, 233, 0.74);
+  --lg-pointer-color: rgba(255, 255, 255, 0.46);
+
   /* 宣纸水墨 — Handmade Xuan Paper & Layered Sumi Wash */
   --bg-ground: #f1ece1;
   --sheet-bg: rgba(247, 242, 230, 0.91);
@@ -1957,4 +1993,535 @@ main,.colophon,.masthead,.reading-line { transition: opacity .65s ease, visibili
   .masthead-controls {gap:8px}
   .nav-index {gap:10px}
   .masthead-controls a {display:none}
+}
+
+/* =========================================================================
+   Apple Liquid Glass (水墨琉璃 / 宋瓷琉璃镇纸) 权威表面层与胶囊导航体系
+   ========================================================================= */
+#glass-gl-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 3;
+  pointer-events: none;
+  display: none;
+  transition: opacity 0.65s ease;
+}
+
+html.lg-webgl-active #glass-gl-canvas {
+  display: block;
+}
+
+.cinema #glass-gl-canvas {
+  opacity: 0;
+}
+
+.lg-surface {
+  position: relative;
+  background: var(--lg-fallback-bg);
+  backdrop-filter: blur(15px) saturate(112%);
+  -webkit-backdrop-filter: blur(15px) saturate(112%);
+  border: none !important;
+  box-shadow:
+    0 14px 36px -10px var(--lg-depth-shadow),
+    inset 0 1px 0.7px var(--lg-rim-light),
+    inset 0 0 0 0.75px var(--lg-rim-soft),
+    inset 0 -1.5px 3.5px rgba(0, 0, 0, 0.12);
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.35s ease,
+    background-color 0.45s ease,
+    opacity 0.65s ease;
+}
+
+html.lg-webgl-active .lg-surface[data-lg="card"] {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.lg-webgl-active .lg-surface[data-lg="nav"],
+html.lg-webgl-active .lg-surface[data-lg="hud"] {
+  background: var(--lg-hud-veil);
+  backdrop-filter: blur(16px) saturate(112%);
+  -webkit-backdrop-filter: blur(16px) saturate(112%);
+}
+
+.cinema .snow-whisper.lg-surface {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+.lg-pill {
+  border-radius: var(--lg-radius-pill);
+}
+
+.lg-card {
+  border-radius: var(--lg-radius-card);
+}
+
+.lg-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--lg-hover-alpha, 0);
+  background: radial-gradient(
+    240px circle at var(--mouse-x, 50%) var(--mouse-y, 0%),
+    var(--lg-pointer-color) 0%,
+    transparent 72%
+  );
+  transition: opacity 0.32s ease;
+}
+
+.lg-surface:hover {
+  --lg-hover-alpha: 1;
+}
+
+.lg-spring-btn {
+  transition:
+    transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 0.25s ease;
+}
+
+.lg-spring-btn:active,
+.snow-action-btn:active,
+.editorial-btn:active {
+  transform: scale(0.92);
+}
+
+.lg-card.work-folio:hover {
+  transform: translateY(-4px);
+}
+
+.lg-card.work-folio:active {
+  transform: translateY(-1px) scale(0.988);
+}
+
+.lg-card.manuscript-card:hover {
+  transform: translateY(-2px);
+}
+
+/* 顶部悬浮琉璃胶囊导航群 (Adjacent Capsules Merge via WebGL smin) */
+.masthead {
+  top: 14px;
+  background: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: none !important;
+  pointer-events: none;
+}
+
+.masthead-cluster {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
+.masthead-main-capsule,
+.masthead-ctrl-capsule {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.masthead-main-capsule {
+  gap: 16px;
+  padding: 7px 18px 7px 13px;
+}
+
+.masthead-ctrl-capsule {
+  gap: 10px;
+  padding: 8px 16px;
+}
+
+.back-top-droplet {
+  pointer-events: none;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateX(-26px) scale(0.45);
+  transition:
+    opacity 0.36s ease,
+    transform 0.56s cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 0.25s ease;
+}
+
+.back-top-droplet.visible {
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+.back-top-droplet:hover {
+  color: var(--accent-bronze);
+  transform: translateX(0) scale(1.08);
+}
+
+.back-top-droplet:active {
+  transform: translateX(0) scale(0.9);
+}
+
+.nav-index {
+  position: relative;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.nav-glaze-indicator {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 28px;
+  width: 44px;
+  border-radius: 999px;
+  background: rgba(200, 176, 138, 0.16);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.26),
+    inset 0 0 0 0.5px rgba(200, 176, 138, 0.26);
+  transform: translate3d(0, -50%, 0);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.46s cubic-bezier(0.34, 1.45, 0.64, 1),
+    width 0.38s cubic-bezier(0.34, 1.45, 0.64, 1),
+    opacity 0.25s ease;
+}
+
+[data-theme="light"] .nav-glaze-indicator {
+  background: rgba(24, 23, 21, 0.07);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.76),
+    inset 0 0 0 0.5px rgba(125, 98, 55, 0.24);
+}
+
+.nav-index a {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  color: var(--ink-secondary);
+  font-size: 0.83rem;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border-bottom: none !important;
+  white-space: nowrap;
+  transition:
+    color 0.28s ease,
+    transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nav-index a:hover,
+.nav-index a.active {
+  color: var(--ink-primary);
+}
+
+.nav-index a:active {
+  transform: scale(0.92);
+}
+
+/* 解除嵌套：第二、三章外层纸页退去毛玻璃框，仅保留单层内部琉璃镇纸卡 */
+.chapter-sheet.chapter-sheet--open {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 10px 0 !important;
+}
+
+.chapter-sheet--open > .shot-signature,
+.chapter-sheet--open > .chapter-head,
+.chapter-sheet--open > .archive-filters {
+  text-shadow: 0 2px 14px rgba(8, 10, 13, 0.76);
+}
+
+[data-theme="light"] .chapter-sheet--open > .shot-signature,
+[data-theme="light"] .chapter-sheet--open > .chapter-head,
+[data-theme="light"] .chapter-sheet--open > .archive-filters {
+  text-shadow: 0 1px 12px rgba(244, 239, 229, 0.96);
+}
+
+.cam-node-label {
+  background: var(--lg-fallback-bg);
+  backdrop-filter: blur(12px) saturate(112%);
+  -webkit-backdrop-filter: blur(12px) saturate(112%);
+  border-radius: 999px;
+  border: none;
+  box-shadow:
+    0 6px 18px -6px var(--lg-depth-shadow),
+    inset 0 1px 0.5px var(--lg-rim-light),
+    inset 0 0 0 0.75px var(--lg-rim-soft);
+}
+
+.snow-whisper.lg-surface {
+  position: fixed;
+  right: 24px;
+  bottom: 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 5px 15px 5px 10px;
+  white-space: nowrap;
+}
+
+.cinema .snow-whisper.lg-surface {
+  bottom: 0;
+}
+
+@media (max-width: 1200px) {
+  .masthead-ctrl-capsule a {
+    display: none;
+  }
+}
+
+@media (max-width: 1020px) {
+  .masthead {
+    top: 10px;
+  }
+  .masthead-cluster {
+    padding: 0 12px;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .masthead-main-capsule {
+    padding: 7px 14px;
+    gap: 10px;
+  }
+  .masthead-ctrl-capsule {
+    padding: 7px 12px;
+    gap: 8px;
+  }
+  .back-top-droplet,
+  .nav-glaze-indicator {
+    display: none;
+  }
+  .nav-index {
+    position: fixed;
+    top: 60px;
+    left: 12px;
+    right: 12px;
+    background: var(--lg-fallback-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-radius: 16px;
+    box-shadow:
+      0 14px 36px -10px var(--lg-depth-shadow),
+      inset 0 1px 0.6px var(--lg-rim-light),
+      inset 0 0 0 0.75px var(--lg-rim-soft);
+    flex-direction: column;
+    padding: 16px;
+    gap: 10px;
+    display: none;
+  }
+  .nav-index.open {
+    display: flex;
+  }
+}
+
+@media print {
+  #glass-gl-canvas {
+    display: none !important;
+  }
+}
+
+.skip{position:fixed;top:8px;left:8px;z-index:2000;background:var(--modal-bg);color:var(--ink-primary);padding:10px 18px;border-radius:28px;transform:translateY(-160%)}
+.skip:focus{transform:none}
+
+
+/* Keep ink scenery visible in the margins and type clear in both palettes. */
+@media screen{
+  :root{
+    --ui:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",Arial,sans-serif;
+    --sans:var(--ui);--lg-radius-card:26px;--lg-tint-alpha:.72;--lg-fresnel-alpha:.43;
+    --ink-primary:#fff9ed;--ink-secondary:#e0e1df;--ink-muted:#bdc8d2;--accent-frost:#d0e0e9;
+    --accent-bronze:#f6d19c;--lg-hud-veil:rgba(12,28,44,.52);
+    --veil:rgba(9,23,39,.88);--soft-veil:rgba(9,23,39,.32)
+  }
+  :root[data-theme=light]{
+    --ink-primary:#191e23;--ink-secondary:#353e47;--ink-muted:#4a4e56;--accent-frost:#32475b;
+    --accent-bronze:#75411c;--lg-hud-veil:rgba(252,247,237,.73);
+    --veil:rgba(249,245,236,.92);--soft-veil:rgba(252,247,237,.46)
+  }
+  html{scroll-padding-top:80px}
+  .masthead{top:max(16px,env(safe-area-inset-top))}
+  .masthead-cluster{gap:13px}
+  .masthead :is(.text-control,.nav-index a),.snow-action-btn,.archive-tab,.snow-whisper,.lab-tab-btn,.editorial-btn,.editorial-link,.hero-actions,.work-colophon,.figure-caption{font-family:var(--ui)}
+  .masthead :is(.text-control,.nav-index a){font-size:14px;letter-spacing:.015em;display:inline-flex;align-items:center;justify-content:center;min-height:37px}
+  .masthead #mobile-toggle{display:none}
+  .masthead-ctrl-capsule{padding:6px 18px;gap:12px}
+  .masthead-main-capsule{padding:6px 15px;gap:14px}
+  .masthead .control-sep{font-size:12px;opacity:.42}
+  .masthead .nav-glaze-indicator{height:36px}
+  .lg-pill,.snow-whisper.lg-surface:not(.cinema *),.hero-floating-essay.lg-card{
+    box-shadow:0 10px 34px -9px var(--lg-depth-shadow),inset 0 1.3px 1px var(--lg-rim-light),inset 1px -1px 1px #acbdd53b,inset -1px -1px 1px #b9927538,inset 0 0 0 .75px var(--lg-rim-soft)
+  }
+  .lg-pill::before{
+    content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    background:linear-gradient(140deg,#fff2 2%,transparent 31%,#e1f2ff06 75%,#cfedff20)
+  }
+  .chapter-sheet,.snow-ledge{border-radius:var(--lg-radius-card)}
+  .ink-chapter-heading{position:relative;isolation:isolate;margin:0 0 20px;padding:clamp(24px,2.6vw,45px);border-radius:var(--lg-radius-card);background:var(--veil);box-shadow:inset 0 1px 1px #fff3,0 8px 35px -15px var(--lg-depth-shadow)}
+  .ink-chapter-heading :is(.chapter-head,.archive-filters):last-child{margin-bottom:0}
+  .ink-chapter-heading .archive-filters{padding:0;gap:18px}
+  .ink-chapter-heading .archive-tab{font-size:14px;line-height:1.4;padding:10px 2px}
+  .chapter-sheet--open .chapter-numeral::before{box-shadow:inset 0 0 0 2px #a92f22,inset 0 0 0 3px #ffe4bf92}
+  .chapter-sheet--open .chapter-numeral{min-width:28px}
+  .chapter-sheet .chapter-title,.hero-title-en,.hero-title-cn,.manuscript-title,.work-title{text-wrap:balance}
+  .hero-epigraph,.hero-prose,.chapter-lead,.work-essay,.essay-prose,.manuscript-narrative,.chronicle-notes,.contact-essay{text-align:left;line-height:1.9;letter-spacing:.025em}
+  .hero-epigraph{font-size:clamp(17px,1.25vw,24px)}
+  .hero-prose,.work-essay,.lab-caption,.essay-prose,.manuscript-narrative,.chronicle-notes,.contact-essay{font-size:clamp(16px,1.14vw,20px)}
+  :lang(en):is(.hero-epigraph,.hero-prose,.chapter-lead,.work-essay,.essay-prose,.manuscript-narrative,.chronicle-notes,.contact-essay,.lab-caption){
+    font-family:Georgia,"Times New Roman",serif;letter-spacing:normal;line-height:1.66;text-align:left
+  }
+  .chapter-sheet .coord-desc,.coord-row,.work-colophon,.figure-caption,.manuscript-meta,.chronicle-time,.lab-slider-label,.evidence-lbl{letter-spacing:.025em}
+  .figure-caption{font-size:12px}
+  .hero-actions .editorial-btn,.manuscript-links .editorial-btn{border-radius:28px;box-shadow:inset 0 1px 1px #ffefe561,0 6px 16px -7px #12090155}
+  .hero-actions .editorial-btn,.hero-actions .editorial-link{font:500 15px/1.5 var(--ui);letter-spacing:.015em}
+  .snow-whisper.lg-surface{gap:11px;padding:4px 15px 4px 10px;bottom:max(14px,env(safe-area-inset-bottom));opacity:1;font-size:13px;line-height:1.4}
+  .snow-whisper .snow-action-btn{font-size:13px;min-height:36px}
+  .snow-whisper [data-cinema]{display:none}
+  .cinema .snow-whisper [data-cinema]{display:inline-flex;align-items:center}
+  .cinema .snow-whisper::before{display:none}
+  .cam-node-label,.scene-caption{font-family:var(--ui)}
+  .cam-node-label{letter-spacing:.03em;font-size:13px}
+  .work-plate img,.work-real-plate img,.cert-frame img,.paper-thumb-card img{height:auto}
+  .modal-sheet{border-radius:22px}
+  .modal-sheet .modal-header-bar{top:-1px;z-index:4}
+  .modal-backdrop:not(.film-open) .modal-sheet{padding-top:0}
+  .modal-header-bar .modal-kicker{font-size:11px;letter-spacing:.08em}
+  .modal-header-bar .reader-tools{font-family:var(--ui)}
+  .hero-floating-essay,.work-folio,.manuscript-card,.chapter-sheet:not(.chapter-sheet--open){
+    overflow-wrap:anywhere
+  }
+  html:lang(en) .work-index-row{letter-spacing:.035em;line-height:1.55}
+  :focus-visible{outline:2px solid var(--accent-bronze);outline-offset:4px}
+  :is(.nav-index a,.text-control,.cam-node):focus-visible{outline-offset:-2px;border-radius:32px}
+  .work-folio:focus-visible{box-shadow:0 0 0 3px var(--accent-bronze)}
+}
+@media screen and (min-width:1021px) and (max-width:1260px){
+  .masthead-cluster{gap:8px;padding:0 10px}
+  .masthead-main-capsule,.masthead-ctrl-capsule{gap:8px;padding-inline:12px}
+  .masthead .nav-index a{padding-inline:7px}
+  .masthead-ctrl-capsule a.text-control{display:none}
+  .masthead .text-control{letter-spacing:0}
+}
+@media screen and (max-width:1020px){
+  .masthead{top:max(12px,env(safe-area-inset-top))}
+  .masthead #mobile-toggle{display:inline-flex}
+  .masthead-ctrl-capsule a.text-control{display:none}
+  .masthead-ctrl-capsule,.masthead-main-capsule{gap:10px;padding:5px 13px}
+  .masthead .nav-index{
+    pointer-events:auto;z-index:2;top:max(69px,calc(54px + env(safe-area-inset-top)));
+    left:12px;right:auto;width:min(350px,100% - 24px);max-height:calc(100dvh - 92px);
+    margin:0;gap:3px;padding:10px;border-radius:26px;background:var(--veil);align-items:stretch
+  }
+  .masthead .nav-index.open{display:flex;transform:none;visibility:visible;opacity:1}
+  .masthead .nav-index li{display:block;width:100%}
+  .masthead .nav-index li.nav-glaze-indicator{display:none}
+  .masthead .nav-index a{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:5px 16px;gap:15px;border-radius:18px;font-size:16px}
+  .masthead .nav-index a::after{content:"↗";opacity:.65;font:15px var(--ui)}
+  .masthead .nav-index a.active{background:color-mix(in srgb,currentColor 10%,transparent)}
+  .snow-whisper.lg-surface{right:12px}
+  .cinema .camera-hud{width:44px;--step:clamp(34px,6.6svh,57px)}
+  .cinema .cam-node{width:44px}
+  .cinema .cam-node-label{display:none}
+}
+@media screen and (max-width:760px){
+  :root{--lg-radius-card:22px}
+  .masthead-main-capsule,.masthead-ctrl-capsule{gap:4px;padding:3px 8px}
+  .masthead .text-control,.signature-cn{font:500 13px/1.3 var(--ui);letter-spacing:0;min-width:34px;min-height:40px;padding:0 3px}
+  .signature-cn{display:inline-flex;align-items:center;gap:5px}
+  .masthead .control-sep{display:none}
+  .masthead .signature .cinnabar-seal{display:none}
+  .masthead .signature-cn::before{font:18px/1 var(--ui);letter-spacing:0}
+  .masthead .signature:lang(en) .signature-cn{display:inline-flex}
+  .masthead [data-cinema]{min-width:55px}
+  .masthead-cluster{gap:6px}
+  .hero-floating-essay,.chapter-sheet,.ink-chapter-heading,.work-folio,.manuscript-card{padding:26px 21px}
+  .hero{padding:clamp(175px,29svh,300px) 0 96px}
+  .hero-floating-essay,.chapter-sheet{width:100%}
+  .hero-title-cn{font-size:clamp(42px,12vw,64px);letter-spacing:.12em}
+  .hero-name-row{gap:10px}
+  .hero-title-en{font-size:25px}
+  .hero-epigraph{margin-block:18px;line-height:1.8}
+  .hero-prose,.chapter-lead,.essay-prose,.manuscript-narrative,.work-essay,.chronicle-notes{font-size:16px;line-height:1.9;letter-spacing:.015em}
+  .hero .hero-actions{flex-wrap:wrap;gap:12px 17px;align-items:center}
+  .hero .hero-figures{grid-template-columns:1fr 1fr;gap:20px}
+  .hero .figure-num{font-size:25px}
+  .ink-chapter-heading .chapter-numeral{margin-right:0}
+  .snow-whisper.lg-surface{gap:7px;padding:3px 11px 3px 13px;font-size:12px;white-space:normal;max-width:calc(100vw - 24px);align-items:center}
+  .snow-whisper .snow-action-btn{font-size:12px;min-height:37px}
+  .cinema .snow-whisper.lg-surface{left:0;right:0;width:100%;max-width:100%;display:flex;justify-content:center;gap:8px}
+  .cinema .snow-whisper #snow-sweep-btn{display:none}
+  .chapter{padding-block:72px}
+  .chapter-title{font-size:clamp(26px,6.9vw,34px)}
+  :lang(en).chapter-title{font-size:34px}
+  .chapter-head .chapter-numeral{letter-spacing:.02em}
+  .lab-tab-btn,.archive-tab{min-height:43px}
+  .chapter-sheet .coord-title{font-size:17px}
+  .work-folio{min-width:0}
+  .work-index-row,.work-colophon{gap:10px 18px;flex-wrap:wrap}
+  .work-title{font-size:24px}
+  .work-title:lang(en){font-size:29px;letter-spacing:.01em}
+  .work-real-plate img,.cert-frame img{width:100%}
+  .work-index-row,.figure-caption,.shot-signature{overflow-wrap:anywhere}
+  .chapter-head{gap:15px}
+  .lab-tabs{flex-wrap:wrap}
+}
+@media screen and (max-width:385px){
+  .masthead-main-capsule,.masthead-ctrl-capsule{gap:2px;padding-inline:6px}
+  .masthead-cluster{padding:0 8px;gap:3px}
+  .masthead .text-control,.signature-cn{font-size:12px;padding-inline:3px;min-width:30px}
+  .masthead .signature-cn{gap:1px;letter-spacing:0}
+  .masthead :is(.signature-cn,.signature-cn:lang(en)){font-size:0;min-width:25px}
+  .masthead .signature-cn::before{font:19px/1 var(--ui)}
+  .hero-floating-essay,.chapter-sheet,.ink-chapter-heading,.work-folio,.manuscript-card{padding-inline:16px}
+}
+@media screen and (prefers-reduced-transparency:reduce),screen and (prefers-contrast:more){
+  :root{--veil:var(--modal-bg);--sheet-bg:var(--modal-bg);--lg-hud-veil:var(--modal-bg)}
+  .lg-surface{background-color:var(--modal-bg)!important;backdrop-filter:none}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+
+@media screen and (max-width:1020px){
+  .masthead .nav-index{background:color-mix(in srgb,var(--modal-bg) 95%,transparent)}
+}
+@media screen and (max-width:760px){
+  html:not(.lg-webgl-active) .lg-card{background:var(--veil)}
+  .masthead .signature{min-width:30px;min-height:40px;justify-content:center}
+  .masthead .text-control{padding-inline:4px}
+  .masthead-ctrl-capsule,.masthead-main-capsule{background-color:var(--veil)}
+  body:not(.cinema) .snow-whisper.lg-surface{
+    position:absolute;top:max(72px,calc(60px + env(safe-area-inset-top)));
+    left:0;right:0;margin-inline:auto;bottom:auto
+  }
+  .menu-open .snow-whisper.lg-surface{visibility:hidden}
+  .hero .hero-actions .editorial-btn{padding:12px 16px}
 }
