@@ -248,8 +248,10 @@
     let H = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let time = 0;
+    let snowRise = 0, railClearance = 0;
 
     function resize() {
+      railClearance = 0;
       const ratio = window.innerWidth / W;
       W = window.innerWidth;
       H = window.innerHeight;
@@ -302,15 +304,15 @@
     /* --- 7 Cinematic Camera Keyframes (视角机位转换 — Sea of Memory style) --- */
     // x/y/z are world units. Composition anchors are fractions of the viewport.
     const CAMERA_SHOTS = [
-      { x:110, y:-88, z:0, yaw:.12, pitch:-.045, zoom:.93, leftPine:0, rightSakura:.54, focus:.76, lake:.72, moon:1, cranes:1, falls:.08, house:.56, boat:.85, grove:.13, wildlife:0, mist:.8, museum:"fankuan" },
-      { x:-320, y:-64, z:465, yaw:-.24, pitch:.13, zoom:1.43, leftPine:1.85, rightSakura:0, focus:.22, lake:.79, moon:.16, cranes:.14, falls:0, house:0, boat:.2, grove:.67, wildlife:.12, mist:.45, museum:"sakura" },
-      { x:260, y:20, z:800, yaw:.19, pitch:-.11, zoom:1.23, leftPine:0, rightSakura:.36, focus:.8, lake:.69, moon:.34, cranes:.22, falls:1, house:.2, boat:.8, grove:.18, wildlife:0, mist:.74, museum:"fankuan" },
-      { x:-105, y:100, z:1200, yaw:-.16, pitch:.045, zoom:1.54, leftPine:.34, rightSakura:0, focus:.205, lake:.61, moon:.72, cranes:.32, falls:.14, house:1, boat:1, grove:.08, wildlife:0, mist:.62, museum:"mayuan" },
-      { x:-370, y:-45, z:1660, yaw:.28, pitch:.08, zoom:1.22, leftPine:.52, rightSakura:1.07, focus:.75, lake:.81, moon:.18, cranes:1, falls:0, house:0, boat:.14, grove:1, wildlife:.45, mist:.3, museum:"cranes" },
-      { x:220, y:-160, z:1320, yaw:-.13, pitch:-.04, zoom:.83, leftPine:0, rightSakura:0, focus:.21, lake:.76, moon:1, cranes:.45, falls:.08, house:.27, boat:.43, grove:.12, wildlife:0, mist:.85, museum:"sakura" },
+      { x:110, y:-88, z:0, yaw:.12, pitch:-.045, zoom:.93, leftPine:0, rightSakura:.54, focus:.76, lake:.72, moon:1, cranes:1, falls:0, house:.56, boat:.85, grove:.13, wildlife:0, mist:.8, museum:"fankuan" },
+      { x:-320, y:-64, z:465, yaw:-.24, pitch:.13, zoom:1.43, leftPine:1.85, rightSakura:0, focus:.22, lake:.79, moon:.16, cranes:.14, falls:0, house:0, boat:.2, grove:.67, wildlife:0, mist:.45, museum:"sakura" },
+      { x:260, y:20, z:800, yaw:.19, pitch:-.11, zoom:1.23, leftPine:0, rightSakura:.36, focus:.8, lake:.69, moon:.34, cranes:.22, falls:1, house:0, boat:.8, grove:.18, wildlife:0, mist:.74, museum:"fankuan" },
+      { x:-105, y:100, z:1200, yaw:-.16, pitch:.045, zoom:1.54, leftPine:.34, rightSakura:0, focus:.205, lake:.61, moon:.72, cranes:.32, falls:0, house:1, boat:1, grove:.08, wildlife:0, mist:.62, museum:"mayuan" },
+      { x:-370, y:-45, z:1660, yaw:.28, pitch:.08, zoom:1.22, leftPine:.52, rightSakura:1.07, focus:.75, lake:.81, moon:.18, cranes:1, falls:0, house:0, boat:.14, grove:1, wildlife:0, mist:.3, museum:"cranes" },
+      { x:220, y:-160, z:1320, yaw:-.13, pitch:-.04, zoom:.83, leftPine:0, rightSakura:0, focus:.21, lake:.76, moon:1, cranes:.45, falls:0, house:.27, boat:.43, grove:.12, wildlife:0, mist:.85, museum:"sakura" },
       { x:35, y:150, z:2100, yaw:.015, pitch:-.19, zoom:1.36, leftPine:0, rightSakura:.68, focus:.78, lake:.57, moon:.38, cranes:.15, falls:0, house:.38, boat:.35, grove:.55, wildlife:1, mist:.56, museum:"mayuan" }
     ];
-    CAMERA_SHOTS.forEach((shot, i) => { shot.leftSakura = i===5 ? 1.4 : 0; });
+    CAMERA_SHOTS.forEach((shot, i) => { shot.leftSakura = i===5 ? 1.4 : 0; shot.passage = i===4 ? 1 : 0; });
     const fields = Object.keys(CAMERA_SHOTS[0]).filter(k => k !== "museum");
     const cam = { ...CAMERA_SHOTS[0] }, follow = {...cam}, target = {...cam};
     const plates = { fankuan: 1, mayuan: 0, sakura: 0, cranes: 0 };
@@ -352,7 +354,7 @@
       const worldX = side * (300 + (i * 97) % 660) + Math.sin(i * 2.3) * 110;
       const worldZ = 220 + i * 108;
       const treeH = 90 + (i * 37) % 110;
-      worldPines.push({ worldX, worldZ, treeH, seed: i * 1.7 });
+      worldPines.push({ worldX, worldZ, treeH, kind:i%3, seed: i * 1.7 });
     }
 
     /* --- Flocking Sumi-Ink Cranes (水墨飞鹤 / 归林飞鸟) --- */
@@ -465,7 +467,7 @@
       const i0 = Math.floor(fIdx);
       const i1 = Math.min(SNOW_COLS - 1, i0 + 1);
       const frac = fIdx - i0;
-      return snowBank[i0] * (1 - frac) + snowBank[i1] * frac;
+      return snowRise + snowBank[i0] * (1 - frac) + snowBank[i1] * frac;
     }
 
     function addSnowAtX(px, delta, radiusCols) {
@@ -559,7 +561,7 @@
         shakeMarginBranch(key==="pine"); lastShake=time;
       }
       for (const b of birds) {
-        if (Math.hypot(b.x-pointer.x,b.y-pointer.y) < 95) {
+        if (Math.hypot((cam.passage>.5?b.px:b.x)-pointer.x,(cam.passage>.5?b.py:b.y)-pointer.y) < 95) {
           b.excited = 1;
           b.vy = clamp(b.vy+(b.y<pointer.y?-.12:.12),-2,2);
         }
@@ -746,6 +748,74 @@
       ctx.restore();
     }
 
+    // In the fifth view the birds pass beneath the branches, close enough
+    // to see the black flight feathers unfold behind each white wing.
+    let crossing = 0;
+    function drawPassage(dt,isLight) {
+      const span=W+144;
+      const motion=cam.passage;
+      const speed=birds.reduce((s,b)=>s+b.excited,0)/birds.length;
+      if(!prefersReduced) crossing=(crossing+dt*(W*.037+24)*(1+speed*1.35)/span)%1;
+      ctx.save();
+      for(let i=0;i<birds.length;i++) {
+        const b=birds[i], rank=i%4;
+        const u=(1.25+i/8-crossing)%1;
+        const z=[1.12,.93,.76,.61,.71,.93,1.26,.81][i];
+        const size=clamp(Math.min(span/512,H/490),.65,1.72)*z*(.6+.4*motion);
+        const beat=Math.sin(b.wingPhase), sweep=Math.cos(b.wingPhase);
+        const excitement=prefersReduced?0:b.excited;
+        b.rise=mix(b.rise||0,excitement,1-Math.exp(-dt*7));
+        b.px=span*u-72+(1-motion)*Math.min(W*.3,180);
+        b.py=H*(.42+.046*(i<4?rank:3-rank)+.026*Math.sin(time*.73+i*1.2)-.105*b.rise)+size*2.4*beat;
+        if (b.px < -75 || b.px>W+75) continue;
+        ctx.save();
+        ctx.translate(b.px,b.py);ctx.scale(size,size);ctx.rotate(.09+.19*b.rise-.042*sweep);
+        ctx.globalAlpha=motion*clamp(.5+z*.45);
+        ctx.lineCap="round";ctx.lineJoin="round";
+        const coal=isLight?"#16232a":"#0a1722";
+        function wing(back) {
+          const span=beat*(back?18:29);
+          const lift=span+8+sweep*3;
+          const end=(back?-8:9)+sweep*4;
+          const bend=back?-4:3, flex=clamp(beat*1.5,-1,1);
+          const tip=-span-2;
+          ctx.beginPath();
+          ctx.moveTo(-6,0);
+          ctx.quadraticCurveTo(-4+bend,-lift*.62-3,end-4,tip);
+          ctx.quadraticCurveTo(end+4,tip+flex,end+8,tip+flex*7);
+          ctx.quadraticCurveTo(end+6,tip*.64+1,7,2);
+          ctx.quadraticCurveTo(0,5,-6,0);
+          ctx.fillStyle=back?"#adbec6":"#f4f2e9"; ctx.fill();
+          ctx.strokeStyle="#19293777";ctx.lineWidth=.55;ctx.stroke();
+          ctx.fillStyle=coal;
+          ctx.beginPath();ctx.moveTo(end-4,tip);
+          for(let j=0;j<4;j++){
+            const x=end-3+2.7*j,y=tip+flex*j*1.52;
+            ctx.lineTo(x+5,y-(4-j*.65)*flex);
+            ctx.quadraticCurveTo(x+4,y,x+2,y+flex*1.88);
+          }
+          ctx.lineTo(end+7,tip+flex*9);
+          ctx.quadraticCurveTo(end+3,tip+flex*3,end-4,tip);
+          ctx.fill();
+        }
+        wing(true);
+        ctx.beginPath();ctx.moveTo(5,.4);ctx.lineTo(31,1);ctx.moveTo(7,1);ctx.lineTo(29,3.7);
+        ctx.moveTo(-32,.55);ctx.lineTo(-22,.95);
+        ctx.strokeStyle=coal;ctx.lineWidth=1.13;ctx.stroke();
+        ctx.beginPath();ctx.moveTo(-24,1);ctx.bezierCurveTo(-18,-1,-14,2,-3,.4);
+        ctx.lineWidth=3;ctx.stroke();
+        ctx.beginPath();ctx.moveTo(-14,1.45);ctx.bezierCurveTo(-5,-3,4,-3,15,.4);
+        ctx.bezierCurveTo(5,3.8,-3,5.4,-14,1.45);ctx.fillStyle="#f4f1e5";ctx.fill();
+        ctx.beginPath();ctx.arc(-22.4,-.23,1.63,Math.PI,Math.PI*2);ctx.fillStyle="#ba3021";ctx.fill();
+        ctx.beginPath();ctx.moveTo(-22.5,1.8);ctx.quadraticCurveTo(-18,.3,-14,1.4);
+        ctx.strokeStyle="#eeeadd";ctx.lineWidth=.9;ctx.stroke();
+        wing(false);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+
     function drawDendriticCrystal(x, y, r, rot, strokeStr) {
       ctx.save();
       ctx.translate(x, y);
@@ -892,8 +962,63 @@
     }
 
     /* --- Fan Kuan-Inspired Cascading Silk Waterfall (悬崖飞瀑) --- */
+    // A pair of brushed rock faces forms a notch around the stream.
+    // Bake the ink, tree line and snow together, then move it with the camera.
+    function gorge(isLight) {
+      if (backgrounds.has("gorge")) return backgrounds.get("gorge");
+      const sheet = document.createElement("canvas");
+      sheet.width=720; sheet.height=760;
+      const pen=sheet.getContext("2d");
+      let seed=1049;
+      const rand=()=> (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
+      pen.translate(360,160);
+      for (const side of [-1,1]) {
+        pen.save(); pen.scale(side,1);
+        const ledges = side<0 ?
+          [[0,14],[15,-8],[23,-44],[61,-79],[84,-63],[91,-29],[111,-19],[135,67],[151,88],[176,55],[185,74],[202,181],[225,220],[252,363],[290,452],[355,590]] :
+          [[0,11],[18,-17],[31,-51],[46,-96],[82,-122],[96,-113],[124,-38],[147,-10],[160,64],[181,98],[193,78],[211,118],[232,226],[245,254],[272,248],[306,444],[356,588]];
+        const rim=[];
+        for(let i=1;i<ledges.length;i++) {
+          const [x0,y0]=ledges[i-1], [x1,y1]=ledges[i];
+          for(let x=x0;x<x1;x++)
+            rim.push(mix(y0,y1,(x-x0)/(x1-x0))+Math.sin(x*.27)*4+Math.sin(x*.53)*2+(rand()-.5)*7);
+        }
+        const ink=pen.createLinearGradient(0,-120,0,605);
+        ink.addColorStop(0,isLight?"#486065bd":"#0e2239bb");
+        ink.addColorStop(.45,isLight?"#294149e0":"#0b1b2cef");
+        ink.addColorStop(.88,isLight?"#233e4699":"#0b1d2c9a");
+        ink.addColorStop(1,isLight?"#77888530":"#324c6200");
+        pen.fillStyle=ink;
+        pen.beginPath();pen.moveTo(0,600);
+        rim.forEach((y,x)=>pen.lineTo(x,y));
+        pen.lineTo(rim.length,600);pen.closePath();pen.fill();
+        pen.save();pen.clip();
+        for(let i=0;i<1100;i++){
+          const x=rand()*(rim.length-1)|0, y=rim[x]+rand()**1.8*550;
+          const h=rand()**2*182+4, angle=(x<80?.12:.22)*h;
+          const frost=rand()<(side<0?.43:.6);
+          pen.globalAlpha=rand()*(y-rim[x]<26?.29:.1);
+          pen.strokeStyle=frost?"#e1f1f3":"#030913";
+          pen.lineWidth=.6+rand()**3*8;
+          pen.beginPath();pen.moveTo(x,y);
+          pen.quadraticCurveTo(x+angle*.7,y+h*.33,x+angle,y+h);pen.stroke();
+        }
+        pen.restore();
+        for(let x=21;x<rim.length-32;x+=2) {
+          const y=rim[x]+2, h=(.2+rand()**2)*(x<120?16:29);
+          pen.fillStyle=isLight?"#2f474e":"#0b1828";
+          pen.globalAlpha=.28+rand()*.63;
+          pen.beginPath();pen.moveTo(x-h*.17,y+5);
+          pen.lineTo(x+1,y-h);pen.lineTo(x+h*.16,y+5);pen.fill();
+        }
+        pen.restore();
+      }
+      backgrounds.set("gorge",sheet);
+      return sheet;
+    }
+
+
     function drawInkWaterfall(effCam, lakeY, isLight) {
-      waterfallSurge *= 0.96;
       const wfX = W * effCam.focus - near.nx*14;
       const wfTopY = H * (effCam.lake-.31+effCam.pitch*.38);
       const wfBottomY = Math.max(wfTopY + 90, lakeY + 4);
@@ -902,14 +1027,12 @@
 
       ctx.save();
       aura(wfX,wfTopY+wfH*.48, wfH*.57, "13,29,36", .5, 1.2);
-      for (const dir of [-1,1]) {
-        ctx.fillStyle = isLight ? "#273f476a" : "#081723a8";
-        ctx.beginPath();ctx.moveTo(wfX+dir*8,wfTopY);
-        for (let k=1;k<=16;k++) ctx.lineTo(wfX+dir*(8+k*.7+Math.sin(k*4)*3), wfTopY+wfH*k/16);
-        ctx.lineTo(wfX+dir*wfH*.5,wfBottomY);
-        for(let k=9;k>=1;k--) ctx.lineTo(wfX+dir*(10+wfH*.045*k),wfTopY+wfH*(k*.07+.08*Math.cos(k*2+dir)));
-        ctx.fill();
-      }
+      const half = clamp(wfH*.61,96,248);
+      ctx.drawImage(gorge(isLight),wfX-half,wfTopY-wfH*4/15,half*2,wfH*19/15);
+      const spread=clamp(wfH/310,.55,1.4);
+      const cloud=isLight?"249,247,240":"181,204,219";
+      aura(wfX,wfTopY+wfH*.08,half*.7,cloud,.28,.18);
+      aura(wfX+half*.27,wfTopY+wfH*.59,half,cloud,.14,.11);
       // Main luminous silver-silk cascade veil
       const silkGrad = ctx.createLinearGradient(wfX, wfTopY, wfX, wfBottomY);
       if (isLight) {
@@ -923,10 +1046,13 @@
       }
       ctx.fillStyle = silkGrad;
       ctx.beginPath();
-      ctx.moveTo(wfX - 9, wfTopY);
-      ctx.lineTo(wfX + 9, wfTopY);
-      ctx.lineTo(wfX + 18, wfBottomY);
-      ctx.lineTo(wfX - 18, wfBottomY);
+      for (const side of [-1,1]) {
+        for (let i=0;i<=32;i++) {
+          const u=side<0?i/32:1-i/32;
+          const width=spread*(5+u*10+Math.sin(u*25+side)*1.5+Math.sin(i*7)*1.2);
+          ctx.lineTo(wfX+side*width+Math.sin(u*9)*1.6*spread,wfTopY+u*wfH);
+        }
+      }
       ctx.closePath();
       ctx.fill();
 
@@ -935,14 +1061,14 @@
       waterfallDrops.forEach((d) => {
         d.u = (d.u + d.speed * speedMul) % 1;
         const dy = wfTopY + d.u * wfH;
-        const dx = wfX + d.xOff * (0.45 + d.u * 0.65);
+        const dx = wfX + (d.xOff * (.42 + d.u * .76)+Math.sin(d.u*9)*1.6)*spread;
         ctx.strokeStyle = isLight
           ? `rgba(255, 255, 255, ${d.alpha * 1.3})`
           : `rgba(232, 240, 248, ${d.alpha})`;
         ctx.lineWidth = 1.05;
         ctx.beginPath();
         ctx.moveTo(dx, dy);
-        ctx.lineTo(dx, Math.min(wfBottomY, dy + d.len));
+        ctx.lineTo(dx+(d.xOff*.084+Math.sin(d.u*10))*spread,Math.min(wfBottomY,dy+d.len*spread));
         ctx.stroke();
       });
 
@@ -1433,60 +1559,64 @@
       ctx.restore();
     }
 
-    function drawSumiPine(x, baseY, height, sway, alpha, isLight) {
-      if (height < 8 || x < -140 || x > W + 140) return;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-      const trunkStroke = isLight ? "rgba(44, 36, 26, 0.72)" : "rgba(150, 132, 104, 0.44)";
-      const inkDark = isLight ? "rgba(28, 38, 35, 0.78)" : "rgba(18, 24, 29, 0.92)";
-      const inkMid = isLight ? "rgba(58, 70, 66, 0.45)" : "rgba(46, 56, 65, 0.55)";
-      const snowRim = isLight ? "rgba(255, 254, 250, 0.88)" : "rgba(226, 233, 241, 0.44)";
-
-      const topX = x + sway * height * 0.16;
-      const topY = baseY - height;
-      ctx.strokeStyle = trunkStroke;
-      ctx.lineWidth = Math.max(1.1, height * 0.032);
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(x, baseY);
-      ctx.bezierCurveTo(x - height * 0.02, baseY - height * 0.35, x + sway * height * 0.08, baseY - height * 0.68, topX, topY + height * 0.08);
-      ctx.stroke();
-
-      const tiers = 6;
-      for (let i = 0; i < tiers; i++) {
-        const f = i / (tiers - 1);
-        const asym = Math.sin(i * 2.4 + x * 0.02) * 0.12;
-        const ty = baseY - height * (0.18 + f * 0.76);
-        const cx = x + sway * height * (0.04 + f * 0.13) + asym * height * 0.08;
-        const hwL = height * (0.33 * (1 - f * 0.64)) * (1 - asym);
-        const hwR = height * (0.33 * (1 - f * 0.64)) * (1 + asym);
-        const th = height * (0.17 * (1 - f * 0.38));
-
-        const bGrad = ctx.createLinearGradient(cx, ty - th, cx, ty + th * 0.45);
-        bGrad.addColorStop(0, inkMid);
-        bGrad.addColorStop(0.55, inkDark);
-        bGrad.addColorStop(1, "rgba(0,0,0,0)");
-
-        ctx.beginPath();
-        ctx.moveTo(cx, ty - th * 0.85);
-        ctx.bezierCurveTo(cx - hwL * 0.45, ty - th * 0.55, cx - hwL * 0.85, ty - th * 0.1, cx - hwL, ty + th * 0.22);
-        ctx.quadraticCurveTo(cx - hwL * 0.45, ty + th * 0.36, cx, ty + th * 0.12);
-        ctx.quadraticCurveTo(cx + hwR * 0.45, ty + th * 0.36, cx + hwR, ty + th * 0.22);
-        ctx.bezierCurveTo(cx + hwR * 0.85, ty - th * 0.1, cx + hwR * 0.45, ty - th * 0.55, cx, ty - th * 0.85);
-        ctx.closePath();
-        ctx.fillStyle = bGrad;
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.moveTo(cx - hwL * 0.84, ty + th * 0.08);
-        ctx.quadraticCurveTo(cx - hwL * 0.42, ty - th * 0.52, cx, ty - th * 0.82);
-        ctx.quadraticCurveTo(cx + hwR * 0.42, ty - th * 0.52, cx + hwR * 0.84, ty + th * 0.08);
-        ctx.strokeStyle = snowRim;
-        ctx.lineWidth = Math.max(1.1, height * 0.022);
-        ctx.stroke();
+    // Cache the fine needles and broken lines of snow. Only the projected
+    // position and the lean of the trunk change from frame to frame.
+    function winterPine(kind,isLight) {
+      const key="fir"+kind;
+      if (backgrounds.has(key)) return backgrounds.get(key);
+      const tree=document.createElement("canvas");
+      tree.width=300; tree.height=512;
+      const pen=tree.getContext("2d");
+      let seed=5732+73*kind;
+      const rand=()=> (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
+      const bark=isLight?"#243732":"#071623";
+      const snow=isLight?"#fffdf4":"#b4d1de";
+      function brush(x,y,cx,cy,tx,ty,paint,w,opacity) {
+        pen.globalAlpha=opacity; pen.lineWidth=w; pen.strokeStyle=paint;
+        pen.beginPath();pen.moveTo(x,y);pen.quadraticCurveTo(cx,cy,tx,ty);pen.stroke();
       }
+      const centre=u=>150+Math.sin(u*7.2+kind)*7*u;
+      pen.lineCap="round";
+      for(let j=0;j<3;j++){
+        const u=1-j*.3;
+        brush(150,512,144+j*5,510-245*u,centre(u),509-496*u,bark,2.5+j*3,.87);
+      }
+      for(let i=0;i<31;i++){
+        const u=.12+.86*i/30, y=509-u*496, x=centre(u);
+        const side=i%2?1:-1;
+        const length=(.53+.47*rand())*(15+(1-u)*136);
+        const slope=length*(.66-rand()*.44);
+        const end=x+length*side;
+        brush(x,y,x+side*length*.34,y+slope*.87,end,y+slope*.67,bark,length/23+1,.9);
+        for(let j=0;j<10;j++) {
+          const v=j/10, tx=x+side*length*v,ty=y+slope*(1.74*v-1.07*v*v);
+          const reach=(1-v*.35)*(9+rand()*21)*Math.min(1,length/56+.3);
+          const dx=side*reach*(.26+rand()*.53),dy=reach*(rand()-.68);
+          const dark=rand()<.58?bark:(isLight?"#51635a":"#153143");
+          brush(tx,ty,tx+dx*.4,ty+dy*.4,tx+dx,ty+dy,dark,reach*.32,.86);
+          for(let k=0;k<5;k++){
+            const tip=tx+side*reach*(.35+rand()*.75);
+            const rise=reach*(rand()-.43)+dy*.78;
+            brush(tx,ty,tip-side*9,ty-2,tip,ty+rise,dark,rand()*3+.85,.72);
+          }
+          if (rand()<.84)
+            brush(tx,ty-3,tx+dx*.66,ty-4+dy*.3,tx+dx,ty+dy-5,snow,1+rand()*4,.3+rand()*.5);
+        }
+      }
+      backgrounds.set(key,tree);
+      return tree;
+    }
+    function drawSumiPine(item,lakeY,sway,alpha,isLight) {
+      const h=Math.min(H*.88,item.treeH*item.scale*1.32), w=h*300/512;
+      const x=item.sx,y=Math.max(lakeY+8,item.sy);
+      if (h<8 || y-h>H || x< -w || x>W+w || alpha<.012) return;
+      ctx.save();
+      ctx.globalAlpha=clamp(alpha);
+      ctx.transform(1,0,-sway*.13,1,x,y);
+      ctx.drawImage(winterPine(item.kind,isLight),-w*.5,-h,w,h);
       ctx.restore();
     }
+
 
     function drawInkNeedleFan(cx, cy, rad, isLight) {
       const stroke = isLight ? "rgba(28, 38, 34, 0.78)" : "rgba(186, 202, 210, 0.48)";
@@ -1790,6 +1920,10 @@
       loadPainting(CAMERA_SHOTS[idx].museum);
       if (activeShotIdx===idx) return;
       const sign=Math.sign(idx-activeShotIdx);
+      // A visit to the snow belongs to the shot in which it was requested.
+      summon=0;
+      fgBear.targetX=null;
+      fgBear.pauseTimer=fgBear.digTimer=0;
       activeShotIdx=idx;
       if (!prefersReduced) {
         for (const el of [byId("scene-name"),byId("scene-hint")]) {
@@ -1877,6 +2011,7 @@
     inkDirector={
       select:direct,
       toggle(){
+        railClearance = 0;
         stopJourney();
         if (cinema) {
           position=activeShotIdx;
@@ -1963,6 +2098,15 @@
           plates[key]=mix(plates[key],goal,drift);
         }
       }
+      // Keep the foreground, drifting snow and its touch target in one space.
+      // Read the safe-area-adjusted rail once per viewport or cinema entry.
+      if (cinema && !railClearance)
+        railClearance = hud.offsetHeight + (parseFloat(getComputedStyle(hud).bottom) || 0);
+      const lift = cinema ? railClearance * Math.max(cam.wildlife, summon) : 0;
+      const rise = prefersReduced || Math.abs(lift-snowRise)<.2 ? lift : mix(snowRise,lift,1-Math.exp(-dt*15));
+      if (Math.round(rise)!==Math.round(snowRise))
+        hitZone.style.height = (60 + Math.round(rise))+"px";
+      snowRise = rise;
       storm=mix(storm,Number(weatherMode==="gale"),drift);
       blossom=mix(blossom,Number(weatherMode==="sakura"),drift);
       near.nx=mix(near.nx,prefersReduced?0:pointer.nx,ease);
@@ -1995,7 +2139,7 @@
       aura(W*(.5+.19*Math.sin(time*.17)),H*(cam.lake-.055),W*.58,
         isLight?"239,239,221":"170,212,232",cam.mist*.16,H*.085/W);
       ctx.save();
-      ctx.globalAlpha=cam.cranes;
+      ctx.globalAlpha=cam.cranes*(1-cam.passage);
 
       // 3. Flocking Sumi-Ink Cranes (水墨飞鹤)
       birds.forEach((b) => {
@@ -2015,9 +2159,11 @@
       });
 
       ctx.restore();
+      if(cam.passage>.001) drawPassage(dt,isLight);
       const lakeY = bounds.lake = H * effCam.lake - near.ny*14;
       ctx.save();
-      ctx.globalAlpha = Math.max(cam.falls,waterfallSurge*.64);
+      ctx.globalAlpha = cam.falls;
+      waterfallSurge *= 0.96;
       if (ctx.globalAlpha>.01) drawInkWaterfall(effCam,lakeY,isLight);
       ctx.restore();
       drawMirrorLake(lakeY,moonX,effCam,isLight);
@@ -2039,7 +2185,7 @@
           if (item.depth < 140 || item.depth > 2850) return;
           const fogAlpha = Math.min(0.86, Math.max(0.12, 1 - item.depth / 2850));
           if (Math.abs(item.sx-pavilion.screenX)<pavilion.scale*78 && cam.house>.45) return;
-          drawSumiPine(item.sx, Math.max(lakeY+8,item.sy), item.treeH * item.scale * 1.32, windSway + Math.sin(time + item.seed) * 0.04, fogAlpha*cam.grove, isLight);
+          drawSumiPine(item,lakeY,windSway + Math.sin(time + item.seed) * 0.04, fogAlpha*cam.grove, isLight);
         });
 
       // 6. Margin Overhanging Ancient Pine (Left) & Blossoming Sakura Branch (Right)
@@ -2149,7 +2295,7 @@
       ctx.beginPath();
       ctx.moveTo(0, H);
       for (let i = 0; i < SNOW_COLS; i++) {
-        ctx.lineTo((i / (SNOW_COLS - 1)) * W, H - snowBank[i] * 1.14 - Math.sin(i * 0.15) * 3);
+        ctx.lineTo((i / (SNOW_COLS - 1)) * W, H - snowRise - snowBank[i] * 1.14 - Math.sin(i * 0.15) * 3);
       }
       ctx.lineTo(W, H);
       ctx.closePath();
@@ -2159,10 +2305,11 @@
       // Keep the family beside the lit ridge in the closing shot.
       if (fgBear.targetX===null && fgBear.pauseTimer===0 && !prefersReduced) summon=Math.max(0,summon-dt*.3);
       const presence=Math.max(cam.wildlife,summon);
-      if(cam.wildlife>.72 && !summon) {
-        fgBear.x=mix(fgBear.x,W*.76,drift);
+      const denX = Math.min(W*.72, W-118);
+      if(cam.wildlife>.02 && !summon) {
+        fgBear.x=mix(fgBear.x,denX,drift);
         fgBear.dir=-1;
-        if (prefersReduced) fgCub.x=fgBear.x+62;
+        if (prefersReduced) fgCub.x=fgBear.x+76;
       }
       // Update Foreground Polar Bear & Cub
       if (fgBear.targetX !== null) {
@@ -2205,8 +2352,8 @@
         if (Math.floor(fgBear.phase * 10) % 31 === 0) addSnowAtX(fgBear.x, -0.25, 1);
       }
 
-      const desiredCubX = fgBear.x - fgBear.dir * 64;
-      fgCub.x += (desiredCubX - fgCub.x) * 0.04;
+      const desiredCubX = clamp(fgBear.x - fgBear.dir * 76, 36, W - 36);
+      fgCub.x = clamp(mix(fgCub.x, desiredCubX, .04), 36, W - 36);
       fgCub.dir = fgBear.dir;
       if (Math.abs(desiredCubX - fgCub.x) > 4) fgCub.phase += 0.075;
 
@@ -2250,7 +2397,7 @@
 
       ctx.restore();
       lampPower = clamp((cam.wildlife-.52)*2.1);
-      const lamps = lampPower>0 ? [...snowLanterns,{x:W*.68,born:0,hasCone:true,ambient:true}] : snowLanterns;
+      const lamps = lampPower>0 ? [...snowLanterns,{x:denX-63,born:0,hasCone:true,ambient:true}] : snowLanterns;
       lamps.forEach((lt) => {
         ctx.save();
         if (lt.ambient) ctx.globalAlpha=lampPower;
@@ -2278,7 +2425,7 @@
       });
 
       // Foreground Snowbank Surface
-      const bankGrad = ctx.createLinearGradient(0, H - 95, 0, H);
+      const bankGrad = ctx.createLinearGradient(0, H - snowRise - 95, 0, H);
       if (isLight) {
         bankGrad.addColorStop(0, "rgba(255, 255, 253, 0.96)");
         bankGrad.addColorStop(1, "rgba(232, 227, 216, 0.98)");
@@ -2289,7 +2436,7 @@
       }
       ctx.beginPath();
       ctx.moveTo(0, H);
-      for (let i = 0; i < SNOW_COLS; i++) ctx.lineTo((i / (SNOW_COLS - 1)) * W, H - snowBank[i]);
+      for (let i = 0; i < SNOW_COLS; i++) ctx.lineTo((i / (SNOW_COLS - 1)) * W, H - snowRise - snowBank[i]);
       ctx.lineTo(W, H);
       ctx.closePath();
       ctx.fillStyle = bankGrad;
@@ -2297,7 +2444,7 @@
 
       ctx.beginPath();
       for (let i = 0; i < SNOW_COLS; i++) {
-        const sx = (i / (SNOW_COLS - 1)) * W, sy = H - snowBank[i];
+        const sx = (i / (SNOW_COLS - 1)) * W, sy = H - snowRise - snowBank[i];
         if (i === 0) ctx.moveTo(sx, sy);
         else ctx.lineTo(sx, sy);
       }
