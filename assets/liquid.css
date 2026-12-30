@@ -12,17 +12,18 @@
   .facet[hidden] {display:none!important}
   .glass.liquid, .masthead .liquid.lg-pill, body:not(.cinema) .snow-whisper.liquid {
     --frost:12px;
-    box-shadow:0 13px 35px -12px #00162e60,0 2px 6px #02112114,
+    --glass-depth:0 13px 35px -12px #00162e60,0 2px 6px #02112114,
       inset 0 0 0 .65px #fff6,inset .8px 1.7px 2px #fff5,
       inset -1.4px -1.5px 1.6px #e0efff54,inset 0 -5px 9px -6px #b7ddff9c,
       inset -2px 3px 12px -7px #e5f4ff7a;
+    box-shadow:var(--glass-depth);
   }
   .glass.liquid::before,.lg-pill.liquid::before {
     content:"";position:absolute;pointer-events:none;inset:0;z-index:-1;
     border-radius:inherit;
     background:
       radial-gradient(ellipse 106px 64px at var(--shine,19%) var(--shine-y,-16%),
-        rgb(255 255 255 / var(--glow,.23)),transparent 78%),
+        rgb(255 255 255 / calc(var(--glow,.23) + .13 * var(--spark,0))),transparent 75%),
       linear-gradient(162deg,#fff2,#d6ebff05 36%,#fff0 60%,#e1f8ff24);
   }
   .glass.liquid::after, .lg-pill.liquid::after {
@@ -46,13 +47,37 @@
     -webkit-user-select:none;user-select:none;
   }
   #question, .desk-title {pointer-events:auto}
+  #top .pannable {cursor:grab;user-select:none;-webkit-user-select:none}
+  #top .pannable:active {cursor:grabbing}
   #top .shot {transition:none}
   #top .shot:is(.entering,.departing) {opacity:1;visibility:visible;will-change:transform}
   #top .shot.departing {z-index:1}
   #top .shot.entering {z-index:2;box-shadow:0 0 44px #000a234f}
   .entering::after {content:"";position:absolute;pointer-events:none;z-index:4;
     inset:0;border-radius:inherit;box-shadow:inset 1.6px 0 1px #ffffff87,inset -1.6px 0 1px #ffffff87}
-  .turning .facet {opacity:0}
+  .turning .facet:not(.lens) {opacity:0}
+  .liquid > .facet.lens,[data-edition=ink] .liquid > .facet.lens {opacity:.94}
+  /* Press the lens without shifting the target of the next tap. A
+     moving button near a screen edge can trigger WebKit scroll-to-focus. */
+  .liquid:is(.scene-picker,.camera-hud)::before,
+  .liquid.scene-picker::after,
+  .liquid:is(.scene-picker,.camera-hud) > .facet,
+  .liquid:is(.settings,.masthead-ctrl-capsule,.masthead-main-capsule,.film-turns,.reader-tools) {
+    transition:scale .45s cubic-bezier(.18,1.62,.32,1),translate .38s cubic-bezier(.15,1.49,.33,1),background-color .32s,opacity .34s;
+  }
+  .liquid.pressing:is(.scene-picker,.camera-hud)::before,
+  .liquid.pressing.scene-picker::after,
+  .liquid.pressing:is(.scene-picker,.camera-hud) > .facet,
+  .liquid.pressing:is(.settings,.masthead-ctrl-capsule,.masthead-main-capsule,.film-turns,.reader-tools) {
+    scale:.982 .945;translate:var(--pull-x,0) var(--pull-y,0);
+    transition:scale .13s cubic-bezier(.18,.74,.28,1),translate 35ms linear;
+    will-change:translate,scale;
+  }
+  .liquid:is(.camera-hud,.scene-picker) {-webkit-touch-callout:none}
+  .glass.liquid.scene-picker {background:transparent;box-shadow:none}
+  .glass.liquid.scene-picker::before {background-color:var(--wash);box-shadow:var(--glass-depth)}
+  #scene-frames button:active {scale:1}
+  #scene-frames button:active img {scale:.93}
   .developing {background:var(--preview) center/100% 100% no-repeat}
   #panorama.developing {mask-image:linear-gradient(transparent,#000 9%)}
   .developing > img {opacity:0}
@@ -112,6 +137,13 @@
   .current-scene:lang(en){min-width:81px}
   .current-scene #scene-title {font-size:13px;letter-spacing:.01em}
   .current-scene #scene-title:lang(en) {font-size:12px}
+}
+/* Leave a full line of breathing room below the toolbar on short
+   portrait viewports, including when the browser chrome is expanded. */
+@media screen and (max-width:620px) and (orientation:portrait) {
+  #top .cover-copy {top:max(15svh,99px,calc(env(safe-area-inset-top) + 70px))}
+  #top .desk-title {top:max(16%,calc(env(safe-area-inset-top) + 66px))}
+  #question {padding-top:max(76px,calc(env(safe-area-inset-top) + 64px));align-content:safe center}
 }
 @media screen and (max-width:480px) {
   .masthead .utility {gap:7px}
@@ -223,14 +255,14 @@
     top:auto;right:0;left:0;margin:0 auto;bottom:calc(max(44px,env(safe-area-inset-bottom)) + 7px);
     padding:var(--seam);transform:none;border-radius:999px;
     touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
-    background:var(--plinth);backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35);
-    box-shadow:inset 0 0 0 .7px #fffb,inset 1.4px 1.6px 2px #fff7,inset -1px -1.5px 2px #fff4,
-      inset 0 -6px 14px -8px #aad6ff8a,0 12px 33px -6px #06172e47;
   }
   .cinema .camera-hud::before {
-    content:"";inset:0;width:auto;border-radius:inherit;
-    background:radial-gradient(ellipse 136px 80px at var(--shine,19%) var(--shine-y,-20%),#ffffff43,transparent 76%),
-      linear-gradient(159deg,#f4fcff24,transparent 33%,#cdedff12 67%,#fff1);
+    content:"";inset:0;width:auto;z-index:-2;border-radius:inherit;
+    backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35);
+    box-shadow:inset 0 0 0 .7px #fffb,inset 1.4px 1.6px 2px #fff7,inset -1px -1.5px 2px #fff4,
+      inset 0 -6px 14px -8px #aad6ff8a,0 12px 33px -6px #06172e47;
+    background:radial-gradient(ellipse 136px 80px at var(--shine,19%) var(--shine-y,-20%),rgb(255 255 255 / calc(.24 + .16 * var(--spark,0))),transparent 76%),
+      linear-gradient(159deg,#f4fcff24,transparent 33%,#cdedff12 67%,#fff1),var(--plinth);
   }
   .cinema .camera-hud::after {
     content:"";position:absolute;z-index:0;
@@ -406,7 +438,12 @@
 @media screen and (max-height:459px) and (orientation:landscape) {
   .cover-footer .scene-picker {padding-left:6px}
   .masthead {left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right))}
-  #top .cover-copy {left:max(5vw,env(safe-area-inset-left))}
+  #top .cover-copy {left:max(5vw,calc(env(safe-area-inset-left) + 5px))}
+  #top .desk-title {left:max(var(--edge),calc(env(safe-area-inset-left) + 5px));top:max(17%,66px)}
+  #question {padding-top:66px;align-content:safe center}
+  #loupe-switch {top:50%;right:max(20px,calc(env(safe-area-inset-right) + 5px))}
+  [data-edition=ink] .masthead {left:0;right:0}
+  [data-edition=ink] main .container {padding-inline:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
   #top .cover-actions .glass {min-height:43px}
 }
 
@@ -472,6 +509,32 @@
   .film-desk .prism button,.film-desk .prism label {font-size:13px;padding-inline:9px;letter-spacing:0}
   .film-open .film-jumps button {font-size:13px;letter-spacing:0}
   .film-open .film-desk input[type=range] {width:32vw}
+}
+
+/* Fit the reader inside the usable screen. Films keep a full-bleed
+   image, with only their typography and controls inset from the edges. */
+@media screen and (max-width:1020px) {
+  .modal-backdrop:not(.film-open) {
+    padding-block:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-bottom));
+    padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))
+  }
+  .modal-backdrop:not(.film-open) .modal-sheet {max-height:min(92svh,100%)}
+  #plate-view[open] {
+    display:flex;flex-direction:column;
+    max-width:min(94vw,calc(100vw - 2 * max(env(safe-area-inset-left),env(safe-area-inset-right)) - 14px));
+    max-height:calc(100dvh - 2 * max(env(safe-area-inset-top),env(safe-area-inset-bottom)) - 12px)
+  }
+  #plate-view .plate-toolbar {flex-shrink:0;padding-block:6px}
+  #plate-view #plate-close {min-height:44px;flex-shrink:0}
+}
+@media screen and (max-height:540px) and (orientation:landscape) {
+  .film-open .modal-header-bar .reader-tools {right:max(3vw,calc(env(safe-area-inset-right) + 8px))}
+  .film-open .film-title {
+    left:max(4%,calc(env(safe-area-inset-left) + 8px));
+    max-width:calc(94% - 122px - env(safe-area-inset-left) - env(safe-area-inset-right))
+  }
+  .film-open .film-caption {padding-inline:max(5%,calc(env(safe-area-inset-left) + 8px),calc(env(safe-area-inset-right) + 8px))}
+  .film-open #film-notes {max-width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 22px)}
 }
 
 /* Same-origin edition handoff. Unsupported engines simply follow the link. */

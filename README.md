@@ -6,9 +6,9 @@
 
 ### 上海三幕
 
-从黄浦江畔出发，左右滑动画面或底部缩略图，就能走到[电影院门口](https://lawhayee-bit.github.io/?scene=street)和[窗前书桌](https://lawhayee-bit.github.io/?scene=desk)。短距离轻拖可以预览下一幕，松手即可退回。点击街上的人物，第一眼选中的人会改变下文。从书桌可以直接进入各章节。
+从黄浦江畔出发，左右滑动画面或底部缩略图，就能走到[电影院门口](https://lawhayee-bit.github.io/?scene=street)和[窗前书桌](https://lawhayee-bit.github.io/?scene=desk)。慢慢拖动一小段，停一下再松手，就能预览下一幕。快速轻扫可以直接切换，拖到一半也可以往回收。点击街上的人物，第一眼选中的人会改变下文。从书桌可以直接进入各章节。
 
-- 在街道或书桌上横移可查看两侧的细节。要换场景，请划过标题或底部缩略图。
+- 在街道或书桌上横移可查看两侧的细节，横竖屏切换后仍能回到刚才看的位置。要换场景，请划过标题或底部缩略图。
 - 切换明暗可看浦江暮色与夜景。打开放大镜后可以拖动镜片，或用方向键移动。
 - 阅读时可点山形图标进入水墨版，也可以按 `V`。从水墨版左上角返回，会恢复刚才的阅读进度。
 
@@ -19,6 +19,12 @@
 [孤月远岫](https://lawhayee-bit.github.io/ink.html?scene=1) · [松间听雪](https://lawhayee-bit.github.io/ink.html?scene=2) · [飞瀑寒涧](https://lawhayee-bit.github.io/ink.html?scene=3) · [寒江雪霁](https://lawhayee-bit.github.io/ink.html?scene=4) · [鹤渡松林](https://lawhayee-bit.github.io/ink.html?scene=5) · [霁月落樱](https://lawhayee-bit.github.io/ink.html?scene=6) · [雪原归灯](https://lawhayee-bit.github.io/ink.html?scene=7)
 
 用以上直达链接进入时，网址中的 `scene` 会跟着当前场景更新。切换场景不会增加浏览器历史条目。两版共用语言偏好，明暗主题分别保存。网址中的 `?lang=en` 或 `?lang=zh` 优先于已保存的语言。
+
+### 触屏操作
+
+按住上海版的缩略图栏或水墨版的数字栏，沿着玻璃边缘慢慢滑动，可以看见指尖附近的高光和背景折射跟着移动。松手时，画面会顺着滑动方向和速度停稳。连续点选不同场景，可以中途改换目的地。
+
+两版都为系统的边缘手势和双指缩放留出了空间。启用系统的「减少动态效果」后，切景会直接完成。浏览器无法使用 WebGL 时，选景条会改用轻量的绘制方式，仍可滑动和点选。
 
 ### 作品与研究
 

@@ -45,7 +45,8 @@ window.createPortfolioCover = function createPortfolioCover({ tr, motion, clearP
     fit={w,h,width,height,x:(width-w)*pos[0],y:(height-h)*pos[1]};
     if(zoom) moveLens(x,y);
     const dpr=Math.min(1.5,window.devicePixelRatio||1);
-    glints.width=width*dpr;glints.height=height*dpr;
+    if (glints.width!==Math.floor(width*dpr)) glints.width=width*dpr;
+    if (glints.height!==Math.floor(height*dpr)) glints.height=height*dpr;
     ctx.setTransform(dpr,0,0,dpr,0,0);
     wake();
   }
@@ -201,7 +202,7 @@ window.createPortfolioCover = function createPortfolioCover({ tr, motion, clearP
   const fx=window.PortfolioMotion;
   const frames=get("scene-frames"), picker=frames.parentElement;
   const point=fx.cursor(frames,choices);
-  let slide=null;
+  let layers=[], transit=null, drag=null;
   const neighbor=step=>(active+step+scenes.length)%scenes.length;
   async function prepare(index) {
     const image=slides[index].querySelector("img[data-src]");
@@ -246,6 +247,16 @@ window.createPortfolioCover = function createPortfolioCover({ tr, motion, clearP
     };
     image.src=url;
   }
+  // Warm only the next scene once the current picture is visible. Respect
+  // reduced-data connections and leave the first render free to settle.
+  let warm=0;
+  function warmNext(){
+    clearTimeout(warm);
+    if(navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType))return;
+    warm=setTimeout(()=>{
+      if(!document.hidden && inView && !transit && !drag)prepare(neighbor(1));
+    },690);
+  }
   function center(index) {
     if(index===1)centerStreet(false);
     if(index===2){
@@ -266,82 +277,125 @@ window.createPortfolioCover = function createPortfolioCover({ tr, motion, clearP
     active=index;
     labelScenes();
     point(index);
+    warmNext();
     wake();
     fx.refresh();
   }
+  // Each picture keeps its own presentation position. A second tap or a
+  // reverse swipe takes over the visible stack, even between two repaints.
+  // The base picture covers the viewport during the small parallax shift.
+  const shape=(layer,x)=>{
+    const zoom=layer.base ? 1+Math.abs(x)*2 : 1;
+    const r=Math.round(26*Math.abs(x));
+    const radius=layer.base?"0px":layer.side>0?r+"px 0 0 "+r+"px":"0 "+r+"px "+r+"px 0";
+    return {transform:"translate3d("+(100*x)+"%,0,0) scale("+zoom+")",borderRadius:radius};
+  };
+  function place(layer,x) {
+    layer.x=x;
+    Object.assign(layer.el.style,shape(layer,x));
+  }
+  function unmount(el) {
+    el.classList.remove("departing","entering");
+    for(const prop of ["transform","border-radius","z-index"])el.style.removeProperty(prop);
+  }
+  function freeze() {
+    if (!transit) return;
+    const jobs=transit;
+    transit=null;
+    top.classList.remove("coasting");
+    // WebKit's animation clock can lead/lag the compositor by a frame.
+    // Read all painted centres before changing any layer.
+    const container=top.getBoundingClientRect();
+    const stops=jobs.map(({layer})=>{
+      const b=layer.el.getBoundingClientRect();
+      return (b.left-container.left+(b.width-container.width)/2)/Math.max(1,container.width);
+    });
+    jobs.forEach(({layer,a},i)=>{
+      place(layer,stops[i]);
+      a.cancel();
+    });
+  }
   function finishSlide() {
-    if (!slide) return;
-    const {outgoing,incoming,effects}=slide;
-    slide=null;
-    for(const effect of effects)effect.cancel();
-    for(const pane of [outgoing,incoming]){
-      pane.classList.remove("departing","entering");
-      pane.style.removeProperty("transform");
-      pane.style.removeProperty("border-radius");
-    }
-    top.classList.remove("turning");
+    const jobs=transit;
+    transit=drag=null;
+    jobs?.forEach(job=>job.a.cancel());
+    for(const layer of layers) unmount(layer.el);
+    layers=[];
+    top.classList.remove("turning","coasting");
     fx.refresh();
   }
-  function begin(index,dir) {
-    finishSlide();
-    prepare(index);
-    center(index);
-    const outgoing=slides[active],incoming=slides[index];
-    slide={outgoing,incoming,index,dir,t:0,effects:[]};
-    outgoing.classList.add("departing");
-    incoming.classList.add("entering");
+  function mount(index,dir) {
+    if (!layers.length) layers=[{el:slides[active],index:active,x:0,base:true}];
+    if (!layers.some(p=>p.index===index)) {
+      prepare(index);
+      center(index);
+      layers.push({el:slides[index],index,x:dir,side:dir});
+    }
     top.classList.add("turning");
+    const dest=layers.findIndex(p=>p.index===index);
+    return layers.map((layer,i)=>{
+      const front=i===layers.length-1;
+      layer.el.classList.toggle("departing",!front);
+      layer.el.classList.toggle("entering",front);
+      layer.el.style.zIndex=i+1;
+      let to=0;
+      if(i>dest)to=layer.side;
+      else if(i<dest)to=layer.base?-.049*dir:layer.x*.18;
+      return {layer,from:layer.x,to};
+    });
   }
-  const transformIn=(d,t)=>"translate3d("+d*100*(1-t)+"%,0,0)";
-  const transformOut=(d,t)=>"translate3d("+(-d*19*t)+"%,0,0)";
-  const curve=(d,t)=>{
-    const r=Math.round(32*(1-t))+"px";
-    return d===1?r+" 0 0 "+r:"0 "+r+" "+r+" 0";
-  };
+  function hold(){
+    if(motion.matches)return;
+    freeze();
+    drag={origin:layers.map(p=>({...p})),dir:0};
+  }
   function preview(amount) {
-    if (motion.matches) return;
+    if (!drag || motion.matches) return;
     const dir=amount<0?-1:1, t=Math.abs(amount);
     const index=neighbor(dir);
-    if (!slide || slide.dir!==dir) begin(index,dir);
-    slide.t=t;
-    slide.incoming.style.transform=transformIn(dir,t);
-    slide.incoming.style.borderRadius=curve(dir,t);
-    slide.outgoing.style.transform=transformOut(dir,t);
+    if (!drag.path || drag.dir!==dir) {
+      // Reversing through zero must not flash the other side of the loop.
+      for (const item of layers) if(!drag.origin.some(l=>l.el===item.el)) unmount(item.el);
+      layers=drag.origin.map(p=>({...p}));
+      drag.dir=dir;
+      drag.path=mount(index,dir);
+    }
+    drag.t=t;
+    for(const {layer,from,to} of drag.path)place(layer,from+(to-from)*t);
     point(active+(index-active)*t,true);
+    fx.refresh();
   }
-  function settle(forward) {
-    const {outgoing,incoming,index,dir,t,effects}=slide;
-    const end=forward?1:0;
-    if (forward) commit(index);
+  function settle(index,dir,release) {
+    freeze();
+    const cancel=index===active;
+    const path=mount(index,dir);
+    drag=null;
+    const dist=Math.max(...path.map(p=>Math.abs(p.to-p.from)));
+    if (!cancel) commit(index);
     else point(active);
-    if (Math.abs(t-end)<.003 || motion.matches) return finishSlide();
-    const options={
-      duration:forward?Math.round(285+325*(1-t)):Math.round(190+180*t),
-      easing:forward?"cubic-bezier(.19,.79,.19,1)":"cubic-bezier(.2,.74,.27,1)",
-      fill:"both"
-    };
-    const enter=incoming.animate([t,end].map(p=>({
-      transform:transformIn(dir,p),borderRadius:curve(dir,p)
-    })),options);
-    effects.push(enter,outgoing.animate([t,end].map(p=>({transform:transformOut(dir,p)})),options));
-    const token=slide;
-    enter.onfinish=()=>{ if(slide===token)finishSlide(); };
-    if (!forward) return;
-    const copy=incoming.querySelector(".cover-copy,#question,.desk-title");
-    if(copy)effects.push(copy.animate([
-      {opacity:Math.max(.32,t),translate:dir*24*(1-t)+"px 0"},
-      {opacity:1,translate:"0px 0px"}
-    ],{duration:options.duration+10,easing:"cubic-bezier(.18,.66,.38,1)"}));
+    if (dist<.002 || motion.matches || !top.animate) return finishSlide();
+    const speed=release?Math.max(0,release.speed*(cancel?-dir:dir)):0;
+    const ms=release?Math.round(Math.max(145,(cancel?115:155)+Math.sqrt(dist)*(cancel?235:300)-Math.min(110,speed*58))):545;
+    const slope=release?speed*ms/(Math.max(dist,.07)*release.span):0;
+    const timing={duration:ms,easing:release?
+      "cubic-bezier(.21,"+Math.min(.86,.2+.2*slope)+",.23,1)":"cubic-bezier(.25,.8,.2,1)",fill:"both"};
+    top.classList.add("coasting");
+    const jobs=transit=path.map(({layer,from,to})=>{
+      const a=layer.el.animate([shape(layer,from),shape(layer,to)],timing);
+      return {layer,a};
+    });
+    jobs[0].a.onfinish=()=>{if(transit===jobs)finishSlide();};
+    fx.refresh();
   }
   function select(name,go=false){
     const index=scenes.indexOf(name);
     if(index<0)return;
-    finishSlide();
     prepare(index);
-    if(index!==active && !motion.matches && inView && !go) {
-      begin(index,neighbor(1)===index?1:-1);
-      settle(true);
+    if(!motion.matches && inView && !go) {
+      if (index!==active) settle(index,neighbor(1)===index?1:-1);
+      else if (!transit && !drag)commit(index);
     } else {
+      finishSlide();
       if(index!==active || index===1)center(index);
       commit(index);
     }
@@ -362,16 +416,50 @@ window.createPortfolioCover = function createPortfolioCover({ tr, motion, clearP
     const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;
     if(d&&!e.altKey){e.preventDefault();select(scenes[neighbor(d)]);choices[active].focus({preventScroll:true});}
   });
+  // WebKit can start selection autoscroll on a mouse drag, especially
+  // across a rotation. Leave links, native touch scrolling and zoom alone.
+  top.addEventListener("mousedown",e=>{
+    if(!e.button && !e.target.closest("button,a,input,label")) e.preventDefault();
+  });
+  // Remember the point under the middle of the viewport. A landscape
+  // display may fit the entire picture, temporarily forcing scrollLeft to 0.
+  function panorama(view,focus) {
+    let width=0, viewport=0, origin=0;
+    const resize=new ResizeObserver(()=>{
+      if(width===view.scrollWidth && viewport===view.clientWidth)return;
+      width=view.scrollWidth;
+      viewport=view.clientWidth;
+      view.classList.toggle("pannable",width>viewport+1);
+      view.scrollLeft=width*focus-viewport/2;
+      fx.refresh();
+    });
+    resize.observe(view);
+    resize.observe(view.firstElementChild);
+    view.addEventListener("scroll",()=>{
+      if (width>viewport+1 && view.scrollWidth===width && view.clientWidth===viewport)
+        focus=(view.scrollLeft+viewport/2)/width;
+    },{passive:true});
+    fx.swipe(view,{
+      accept:e=>e.pointerType==="mouse" && width>viewport+1 && !e.target.closest("button,a"),
+      start(){origin=view.scrollLeft;},
+      move(t){view.scrollLeft=origin+t*viewport;},
+      end(){}
+    });
+  }
+  panorama(get("street-scroll"),.4635);
+  panorama(get("desk-scroll"),.5);
   for(const zone of [picker,frame,get("question"),top.querySelector(".desk-title")]){
     fx.swipe(zone,{
       accept:e=>zone===picker || (!zoom && !e.target.closest("button:not(#loupe-switch),a")),
       span:()=>zone===picker?Math.min(picker.clientWidth*.65,220):Math.min(top.clientWidth*.9,680),
-      start:finishSlide,
+      start:hold,
       move:preview,
-      end(step){
-        if (slide && !slide.effects.length && (!step || slide.dir===step)) settle(Boolean(step));
-        else if(step)select(scenes[neighbor(step)]);
-        else finishSlide();
+      end(step,cancelled,release){
+        if (!drag || motion.matches) {
+          if(step)select(scenes[neighbor(step)]);
+          return;
+        }
+        settle(neighbor(step),drag.dir || step || 1,release);
       }
     });
   }
@@ -392,5 +480,6 @@ window.createPortfolioCover = function createPortfolioCover({ tr, motion, clearP
     labelScenes();labelZoom();setArtwork();
   }
   update();
+  warmNext();
   return {update,select,get scene(){return scenes[active];},get zoom(){return zoom;}};
 };

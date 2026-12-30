@@ -237,7 +237,7 @@
     const backgrounds = new Map();
     const landscape = document.createElement("canvas");
     const landscapeCtx = landscape.getContext("2d", {alpha:false});
-    let landscapeKey = "", nextFrame = 0;
+    let landscapeKey = "", nextFrame = 0, resizePending = false;
     const sections = [...document.querySelectorAll("[data-cam-idx]")];
     const hud = byId("camera-hud");
     wakeWorld = () => {
@@ -250,13 +250,17 @@
     let time = 0;
     let snowRise = 0, railClearance = 0;
 
-    function resize() {
+    function resize(initial=false) {
+      resizePending = false;
       railClearance = 0;
-      const ratio = window.innerWidth / W;
-      W = window.innerWidth;
-      H = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(2600000 / (W * H)));
-      backgrounds.clear();
+      const width = Math.max(1,innerWidth), height = Math.max(1,innerHeight);
+      const scale = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(2600000 / (width * height)));
+      if (!initial && width===W && height===H && scale===dpr) return;
+      // The toolbar only changes the height. Reuse the painted mountain
+      // sheets and scale the lake reflection by the same amount.
+      const ratio = width / W;
+      if (ratio!==1 || Math.abs(H-height)>H*.33) backgrounds.clear();
+      W=width; H=height; dpr=scale;
       landscapeKey = "";
       landscape.width = Math.ceil(W*dpr);
       landscape.height = Math.ceil(H*dpr);
@@ -268,7 +272,6 @@
           if (obj.targetX != null) obj.targetX *= ratio;
         });
       }
-      wakeWorld();
       canvas.width = W * dpr;
       canvas.height = H * dpr;
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -278,8 +281,14 @@
         fgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
     }
-    window.addEventListener("resize", resize);
-    resize();
+    // A change to canvas dimensions clears its pixels. Commit it in the
+    // same frame as the redraw, even during a burst of Safari resize events.
+    window.addEventListener("resize",()=>{
+      resizePending=true;
+      nextFrame=0;
+      wakeWorld();
+    },{passive:true});
+    resize(true);
 
     const museumImgs={}, requested=new Set();
     async function loadPainting(key){
@@ -288,6 +297,7 @@
       const url="assets/views/"+key+".webp";
       function receive(art) {
         museumImgs[key]=art;
+        if (plates[key]<.003) return; // A prefetched wash is still offscreen.
         landscapeKey="";
         wakeWorld();
       }
@@ -859,7 +869,7 @@
       pine.depth = wrappedZ;
     }
 
-    // Four dry-brush ridgelines. Paint the rock faces, broken frost and firs once per resize.
+    // Rebuild the four dry-brush ridgelines only on layout or palette changes.
     function ridge(layer,isLight) {
       if (backgrounds.has(layer)) return backgrounds.get(layer);
       const sheet = document.createElement("canvas");
@@ -932,7 +942,7 @@
       const y=H*(c.lake-.63+layer*.085+c.pitch*.29)-c.y*210/depth;
       ctx.save();
       ctx.globalAlpha=(.66+.09*layer)*(1-c.mist*.22)*(isLight?.77:1);
-      ctx.drawImage(sheet,x,y,sheet.width*zoom,sheet.height*zoom);
+      ctx.drawImage(sheet,x,y,sheet.width*zoom,Math.ceil(H*.63)*zoom);
       ctx.restore();
       const fogY=y+H*.37;
       aura(W*(.5+.18*Math.sin(time*.1+layer)),fogY,W*.84,isLight?"245,241,229":"157,199,219",c.mist*.26,H*.1/W);
@@ -1113,7 +1123,7 @@
       const mirror = ridge(3,isLight);
       const mag = 1+(effCam.zoom-1)*.36;
       ctx.drawImage(mirror,(W-mirror.width*mag)*.5-clamp(effCam.x*380/980+effCam.yaw*W*.23,-W*.2,W*.2),
-        H*(effCam.lake-.375+effCam.pitch*.29)-effCam.y*210/980,mirror.width*mag,mirror.height*mag);
+        H*(effCam.lake-.375+effCam.pitch*.29)-effCam.y*210/980,mirror.width*mag,Math.ceil(H*.63)*mag);
       ctx.restore();
       for(let i=0;i<95;i++) {
         const u = i/95;
@@ -1947,12 +1957,16 @@
       const swell=Math.min(1,Math.abs(destination-origin.position))*Math.sin(t*Math.PI);
       hud.style.setProperty("--swell",swell.toFixed(3));
     }
-    function direct(idx, duration=780) {
+    function direct(idx, duration=725, velocity=flight?.velocity||0) {
       idx=clamp(idx,0,6);
       grip=null;
       const from=pose();
       aim(idx);
-      flight={from,idx,start:performance.now(),duration};
+      // Continue from the camera's visible velocity when a finger lifts.
+      // A bounded slope keeps every plate weight inside the interval.
+      const delta=idx-from.position;
+      const slope=Math.abs(delta)<.004 ? 0 : clamp(velocity*duration/delta,0,3.85);
+      flight={from,idx,start:performance.now(),duration,slope,velocity};
       if (cinema) reflectScene(idx+1);
       if (prefersReduced || duration===0) { compose(from,idx,1); flight=null; }
       wakeWorld();
@@ -1964,11 +1978,21 @@
         // At the ends of the scroll the landscape yields a few pixels.
         cam.yaw+=grip.edge;
       } else if (flight) {
-        const {from,idx,start,duration}=flight;
+        const {from,idx,start,duration,slope}=flight;
         const t=prefersReduced?1:clamp((now-start)/duration);
-        const u=1-Math.pow(1-t,4)*(1+4*t);
+        const k=4-slope;
+        const u=1-(1-t)**4*(1+k*t);
+        flight.velocity=(idx-from.position)*(1-t)**3*(slope+5*k*t)/duration;
         compose(from,idx,u);
-        if (t===1) flight=null;
+        if (t===1) {
+          flight=null;
+          // Decode just the next ink wash once the current camera has
+          // settled. Never compete with a live drag or a metered connection.
+          const next=CAMERA_SHOTS[idx+1]?.museum;
+          const network=navigator.connection;
+          if (next && !prefersReduced && !network?.saveData && !/2g/.test(network?.effectiveType))
+            loadPainting(next);
+        }
       }
     }
     function scrub(amount) {
@@ -1988,11 +2012,12 @@
         hud.classList.add("scrubbing");
       },
       move:scrub,
-      end(step){
+      end(step,cancelled,release){
         hud.classList.remove("scrubbing");
         if (!cinema) return;
         const p=grip?.t||0;
-        direct(activeShotIdx+step,step?500-180*p:315);
+        const ms=step?Math.max(175,485-208*p-62*Math.abs(release.speed)):170+165*p;
+        direct(activeShotIdx+step,ms,release.speed/release.span);
       }
     }));
     let wheelTime=-Infinity,wheelSum=0,lockTime=-Infinity;
@@ -2079,6 +2104,7 @@
     function renderWorld(now, poster=false) {
       frame=0;
       if ((!poster && document.hidden) || activeReader) return;
+      if (resizePending) resize();
       const dt=clamp((now-lastFrame)/1000,.001,.05);
       if (!prefersReduced && now < nextFrame - 1) { wakeWorld(); return; }
       nextFrame = (now - nextFrame > 20 ? now : nextFrame) + 1000/60;
@@ -2488,7 +2514,7 @@
 
       if (lgRenderFrame && !cinema) lgRenderFrame(canvas, isLight);
       if (prefersReduced) fx.refresh();
-      else if (cinema || !document.documentElement.classList.contains("lg-webgl-active")) fx.frame(now);
+      else if (cinema || !document.documentElement.classList.contains("lg-webgl-active")) fx.frame(now,cinema && Boolean(grip||flight));
 
       if (!prefersReduced) wakeWorld();
     }
@@ -3528,7 +3554,7 @@
     navigation.observe(byId("scene-frames"));
     tabs.forEach(tab=>navigation.observe(tab));
     navigation.observe(document.querySelector("main"));
-    new ResizeObserver(()=>{centerStreet(false);schedule();}).observe(scroller);
+    new ResizeObserver(schedule).observe(scroller);
     new ResizeObserver(drawDays).observe(byId("days").parentElement);
     byId("day-range").addEventListener("input",drawDays);
     motion.addEventListener("change",schedule);
@@ -3754,6 +3780,7 @@
     });
     for(const [id,scene] of [["lamp","window"],["study-lamp","board"]])click(id,()=>{
       byId(id).setAttribute("aria-pressed",String(byId(scene).classList.toggle("dim")));
+      if(id==="lamp")fx.refresh();
     });
     click("listen",sound);click("cycle-lab",()=>selectMajorLab((activeLabIdx+1)%4));
     const dial=byId("tune"), slider=byId("lab-slider");
