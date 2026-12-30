@@ -1856,8 +1856,8 @@ body { --gate: clamp(46px,6.6svh,76px) }
 .film-bars::before { top: 0 }
 .film-bars::after { bottom: 0; transform: translateY(102%) }
 .cinema .film-bars::before,.cinema .film-bars::after { transform: translateY(0) }
-main,.colophon,.masthead,.reading-line { transition: opacity .65s ease, visibility .65s }
-.cinema :is(main,.colophon,.masthead,.reading-line) { opacity: 0; visibility: hidden; pointer-events: none }
+main,.colophon,.masthead,.reading-line { transition: opacity .55s ease }
+.cinema :is(main,.colophon,.masthead,.reading-line) { transition-property:opacity,visibility; opacity: 0; visibility: hidden; pointer-events: none }
 .cinema .scene-caption { opacity: 1; transition-delay: .44s }
 .cinema .snow-whisper {
   border: 0; background: none; color: #eee1cc; height: var(--gate); bottom: 0; opacity: 1;
@@ -1940,7 +1940,7 @@ main,.colophon,.masthead,.reading-line { transition: opacity .65s ease, visibili
 @media screen and (prefers-reduced-motion: no-preference) {
   .masthead, .snow-whisper, .chapter-sheet, .hero-floating-essay {
     transition: background-color .72s ease, color .55s ease, border-color .55s ease,
-                box-shadow .55s ease, opacity .65s ease, visibility .65s;
+                box-shadow .55s ease, opacity .55s ease;
   }
   :is(.hero-title-cn,.hero-title-en,.hero-prose,.hero-epigraph,.chapter-lead,.essay-prose,.figure-num,.figure-caption) {
     transition: color .55s ease;

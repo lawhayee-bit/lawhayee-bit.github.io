@@ -13,7 +13,15 @@
   <link rel="icon" type="image/svg+xml" href="assets/monogram.svg" />
   <link rel="canonical" href="https://lawhayee-bit.github.io/ink.html" />
   <meta name="theme-color" content="#122033" />
+  <style>@view-transition { navigation: auto }</style>
   <script>
+    // This event can precede the body scripts when the page is not cached.
+    addEventListener("pagereveal", event => {
+      const transition=event.viewTransition;
+      if (!transition) return;
+      transition.ready.catch(() => document.documentElement.classList.add("edition-fade"));
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) transition.skipTransition();
+    });
     try {
       if (localStorage.getItem('hl_ink_theme') === 'light') document.documentElement.dataset.theme = 'light';
     } catch {}
@@ -23,8 +31,9 @@
       document.head.appendChild(font);
     }
   </script>
-  <link rel="stylesheet" href="ink.css?v=5b6dd126b6" />
-  <link rel="stylesheet" href="assets/films/screen.css?v=b7b3f47f4c" />
+  <link rel="stylesheet" href="ink.css?v=a8bcc019ae" />
+  <link rel="stylesheet" href="assets/films/screen.css?v=435106bf6d" />
+  <link rel="stylesheet" href="assets/liquid.css?v=eea8478375">
   <link rel="stylesheet" href="assets/print.css?v=cd998971e5">
   <link rel="alternate" hreflang="zh-CN" href="https://lawhayee-bit.github.io/ink.html">
   <link rel="alternate" hreflang="en" href="https://lawhayee-bit.github.io/ink.html?lang=en">
@@ -40,6 +49,7 @@
   <div class="reading-line" id="reading-line"></div>
 
   <!-- Background 3D Chinese Sumi-Ink Mountains, Mist, Grove & Falling Snow (Behind Essay Sheets) -->
+  <div id="ink-stage" aria-hidden="true"></div>
   <canvas id="world-canvas" aria-hidden="true"></canvas>
   <div class="vignette" aria-hidden="true"></div>
   <div class="xuan-texture" aria-hidden="true"></div>
@@ -55,7 +65,7 @@
 
   <div id="ink-cursor" aria-hidden="true"></div>
   <div class="film-bars" aria-hidden="true"></div>
-  <div class="scene-caption" aria-live="polite" aria-hidden="true"><span id="scene-no"></span><span id="scene-name" role="heading" aria-level="1"></span></div>
+  <div class="scene-caption" aria-live="polite" aria-hidden="true"><span id="scene-no"></span><span id="scene-name" role="heading" aria-level="1"></span><span id="scene-hint" aria-hidden="true"></span></div>
 
   <!-- Floating Camera Viewpoint Director HUD (视角机位转换) -->
   <nav class="camera-hud" id="camera-hud" aria-label="Camera Viewpoints"></nav>
@@ -399,7 +409,8 @@
 
   <div class="toast-notice" id="toast-notice" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=efd10e2d17"></script>
-  <script src="app.js?v=f1d33c4890"></script>
+  <script src="assets/liquid.js?v=2170e8cbb4"></script>
+  <script src="data.js?v=7ea702903d"></script>
+  <script src="app.js?v=cdbbf38f1e"></script>
 </body>
 </html>

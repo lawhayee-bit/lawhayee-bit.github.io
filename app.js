@@ -25,6 +25,12 @@
   let lgSyncNavIndicator = null;
 
   const DATA = window.PORTFOLIO_DATA;
+  // Reserve the exact paper, chart and certificate bounds before lazy loading.
+  // Camera positions and deep links depend on stable chapter heights.
+  function sizeOf(url) {
+    const size=DATA.imageSizes[url];
+    return size?'width="'+size[0]+'" height="'+size[1]+'"':"";
+  }
   // Browsers in private mode may reject storage access, including on file URLs.
   function storage(type) {
     const fallback = new Map();
@@ -37,9 +43,22 @@
   const local=storage("localStorage"), session=storage("sessionStorage");
   const requestedLang=new URLSearchParams(location.search).get("lang");
   let currentLang=(requestedLang || local.getItem("hl_lang"))==="en" ? "en" : "zh";
-  let cover;
+  const fx=window.PortfolioMotion;
+  let cover, inkDirector;
   const labValues=[];
   const inkEdition = document.documentElement.dataset.edition === "ink";
+  // Direct scene links follow a visitor within the gallery. A normal visit
+  // keeps its clean URL, and neither path adds one history entry per swipe.
+  const sceneParam=new URLSearchParams(location.search).get("scene");
+  const linkedScene=!location.hash && (inkEdition?/^[1-7]$/.test(sceneParam):
+    ["river","street","desk"].includes(sceneParam));
+  function reflectScene(value) {
+    if(!linkedScene || location.protocol==="file:") return;
+    const url=new URL(location.href);
+    if(value) url.searchParams.set("scene",value);
+    else url.searchParams.delete("scene");
+    if(url.href!==location.href) try {history.replaceState(history.state,"",url.href);} catch {}
+  }
   const themeKey = inkEdition ? "hl_ink_theme" : "hl_theme";
   const storedTheme=local.getItem(themeKey);
   let currentTheme = ["dark","light"].includes(storedTheme) ? storedTheme : (inkEdition ? "dark" : "light");
@@ -49,6 +68,7 @@
   let activeShotIdx = 0;
   let activeLabIdx = 0;
   let labSliderValue = 78;
+  const solid = matchMedia("(prefers-reduced-transparency: reduce)");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
   const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
@@ -67,7 +87,7 @@
   };
   function updateHint() {
     const shot = DATA[currentLang].cameraShots[activeShotIdx];
-    byId("snow-hint-text").textContent = tips[hotspot]?.[currentLang === "zh" ? 0 : 1] || shot.hint;
+    byId("scene-hint").textContent = byId("snow-hint-text").textContent = tips[hotspot]?.[currentLang === "zh" ? 0 : 1] || shot.hint;
   }
   function updateCinemaUI() {
     const zh = currentLang === "zh";
@@ -81,11 +101,14 @@
     updateHint();
   }
   let cinemaSource;
-  function toggleCinema() {
+  function toggleCinema(event) {
     if (byId("plate-view").open || byId("modal-backdrop").classList.contains("open")) return;
-    if(!cinema)cinemaSource=document.activeElement;
+    if(!cinema)cinemaSource=event?.currentTarget || document.activeElement;
+    const key=document.querySelector(cinema?".snow-whisper [data-cinema]":".masthead [data-cinema]");
+    const origin=motion.matches?null:key.getBoundingClientRect();
     cinema = !cinema;
     document.body.classList.toggle("cinema", cinema);
+    inkDirector?.toggle();
     byId("nav-index").classList.remove("open");
     byId("mobile-toggle").setAttribute("aria-expanded","false");
     document.querySelectorAll("main,.colophon,.masthead,.skip").forEach(el => el.inert = cinema);
@@ -97,7 +120,23 @@
     updateCinemaUI();
     const home=document.querySelector(".masthead [data-cinema]");
     const back=cinemaSource?.isConnected&&cinemaSource!==document.body?cinemaSource:home;
-    (cinema?document.querySelector(".snow-whisper [data-cinema]"):back).focus({preventScroll:true});
+    const destination=cinema?document.querySelector(".snow-whisper [data-cinema]"):back;
+    destination.focus({preventScroll:true});
+    // The scenic toggle hands its position to the return button. Do not
+    // animate the underlying article or move the active keyboard target.
+    if (origin && destination.hasAttribute("data-cinema")) {
+      const next=destination.getBoundingClientRect();
+      const dx=clamp(origin.left-next.left+(origin.width-next.width)*.5,-180,180);
+      const dy=clamp(origin.top-next.top+(origin.height-next.height)*.5,-28,28);
+      destination.animate([
+        {opacity:.16,translate:dx+"px "+dy+"px",scale:".84 .9"},
+        {opacity:1,translate:"0 0",scale:"1"}
+      ],{duration:465,easing:"cubic-bezier(.17,.84,.21,1.04)"});
+    }
+    if (!cinema && document.activeElement!==destination) requestAnimationFrame(()=>{
+      if(!cinema && document.activeElement===document.body)
+        (destination.getClientRects().length?destination:home).focus({preventScroll:true});
+    });
     document.body.classList.remove("menu-open");
     wakeWorld();
     wakeLab();
@@ -117,6 +156,8 @@
     byId("theme-switch").textContent = DATA[currentLang].nav[currentTheme === "dark" ? "themeDay" : "themeNight"];
     const weather = {snow_sakura:["雪樱","Snow","雪樱同舞","Snow & petals"],gale:["风雪","Gale","朔风骤雪","Snowstorm"],sakura:["落樱","Sakura","满庭落樱","Falling blossoms"]}[weatherMode];
     const btn = byId("snow-switch");
+    btn.dataset.weather=weatherMode;
+    byId("theme-switch").setAttribute("aria-label",currentTheme==="dark"?tr("切换到宣纸日景","Switch to daylight on paper"):tr("切换到玄墨夜景","Switch to ink at night"));
     btn.textContent = weather[zh ? 0 : 1];
     btn.title = weather[zh ? 2 : 3] + (zh ? " · 点击切换天象" : " · Switch weather");
     btn.setAttribute("aria-label", btn.title);
@@ -239,14 +280,22 @@
     resize();
 
     const museumImgs={}, requested=new Set();
-    function loadPainting(key){
+    async function loadPainting(key){
       if(requested.has(key))return;
       requested.add(key);
+      const url="assets/views/"+key+".webp";
+      function receive(art) {
+        museumImgs[key]=art;
+        landscapeKey="";
+        wakeWorld();
+      }
+      const bitmap=await fx.decode(url);
+      if (bitmap) return receive(bitmap);
       const img=new Image();
       img.decoding="async";
-      img.onload=()=>{museumImgs[key]=img;landscapeKey="";wakeWorld();};
+      img.onload=()=>receive(img);
       img.onerror=()=>requested.delete(key);
-      img.src="assets/views/"+key+".webp";
+      img.src=url;
     }
     loadPainting("fankuan");
 
@@ -1733,6 +1782,116 @@
       }
     }
 
+    // Scenery has its own camera. The underlying article never scrolls through
+    // intermediate chapters. Interruptions start at the actual visible pose.
+    let flight=null, grip=null, position=0;
+    const pose=()=>({camera:{...cam},weights:{...plates},position});
+    function aim(idx) {
+      loadPainting(CAMERA_SHOTS[idx].museum);
+      if (activeShotIdx===idx) return;
+      const sign=Math.sign(idx-activeShotIdx);
+      activeShotIdx=idx;
+      if (!prefersReduced) {
+        for (const el of [byId("scene-name"),byId("scene-hint")]) {
+          el.getAnimations().forEach(a=>a.cancel());
+          el.animate([{opacity:.14,translate:sign*13+"px 0"},{opacity:1,translate:"0 0"}],
+            {duration:420,easing:"cubic-bezier(.18,.76,.22,1)"});
+        }
+      }
+      setHot("");
+      updateCameraHudActive(idx);
+    }
+    function compose(origin, destination, t) {
+      const shot=CAMERA_SHOTS[destination];
+      for (const key of fields)
+        cam[key]=follow[key]=mix(origin.camera[key],shot[key],t);
+      for (const key in plates)
+        plates[key]=mix(origin.weights[key],Number(shot.museum===key),t);
+      position=mix(origin.position,destination,t);
+      hud.style.setProperty("--progress",position/6);
+      hud.style.setProperty("--place",position);
+      const swell=Math.min(1,Math.abs(destination-origin.position))*Math.sin(t*Math.PI);
+      hud.style.setProperty("--swell",swell.toFixed(3));
+    }
+    function direct(idx, duration=780) {
+      idx=clamp(idx,0,6);
+      grip=null;
+      const from=pose();
+      aim(idx);
+      flight={from,idx,start:performance.now(),duration};
+      if (cinema) reflectScene(idx+1);
+      if (prefersReduced || duration===0) { compose(from,idx,1); flight=null; }
+      wakeWorld();
+      fx.refresh();
+    }
+    function advance(now) {
+      if (grip) {
+        compose(grip.from,grip.idx,grip.t);
+        // At the ends of the scroll the landscape yields a few pixels.
+        cam.yaw+=grip.edge;
+      } else if (flight) {
+        const {from,idx,start,duration}=flight;
+        const t=prefersReduced?1:clamp((now-start)/duration);
+        const u=1-Math.pow(1-t,4)*(1+4*t);
+        compose(from,idx,u);
+        if (t===1) flight=null;
+      }
+    }
+    function scrub(amount) {
+      if (!grip || !cinema || prefersReduced) return;
+      grip.idx=clamp(activeShotIdx+Math.sign(amount),0,6);
+      grip.t=Math.abs(amount);
+      grip.edge=grip.idx===activeShotIdx?Math.sign(amount)*Math.log1p(grip.t*3)*.028:0;
+      loadPainting(CAMERA_SHOTS[grip.idx].museum);
+      wakeWorld();
+    }
+    const releases=[byId("ink-stage"),hud].map(zone=>fx.swipe(zone,{
+      accept:()=>cinema,vertical:zone!==hud,
+      span:axis=>zone===hud?190:Math.min(axis==="x"?W*.82:H*.68,540),
+      start(){
+        flight=null;
+        grip={from:pose(),idx:activeShotIdx,t:0,edge:0};
+        hud.classList.add("scrubbing");
+      },
+      move:scrub,
+      end(step){
+        hud.classList.remove("scrubbing");
+        if (!cinema) return;
+        const p=grip?.t||0;
+        direct(activeShotIdx+step,step?500-180*p:315);
+      }
+    }));
+    let wheelTime=-Infinity,wheelSum=0,lockTime=-Infinity;
+    window.addEventListener("wheel",e=>{
+      if (!cinema || e.ctrlKey || e.metaKey) return;
+      const d=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*(e.deltaMode?32:1);
+      if (e.timeStamp-wheelTime>145) wheelSum=0;
+      wheelTime=e.timeStamp;
+      wheelSum+=d;
+      if (Math.abs(wheelSum)>=42 && wheelTime-lockTime>520){
+        direct(activeShotIdx+Math.sign(wheelSum));
+        wheelSum=0;
+        lockTime=wheelTime;
+      }
+    },{passive:true});
+    inkDirector={
+      select:direct,
+      toggle(){
+        stopJourney();
+        if (cinema) {
+          position=activeShotIdx;
+          direct(activeShotIdx,540);
+        } else {
+          reflectScene(null);
+          releases.forEach(cancel=>cancel());
+          grip=flight=null;
+          cameraDirty=true;
+        }
+        fx.refresh();
+        wakeWorld();
+      }
+    };
+
     function computeTargetCamera() {
       cameraDirty = false;
       const total = document.documentElement.scrollHeight-H;
@@ -1790,16 +1949,19 @@
       nextFrame = (now - nextFrame > 20 ? now : nextFrame) + 1000/60;
       lastFrame=now;
       if (lastTheme!==currentTheme) { backgrounds.clear(); lastTheme=currentTheme; }
-      if (cameraDirty) computeTargetCamera();
+      if (cinema) advance(now);
+      else if (cameraDirty) computeTargetCamera();
       const ease = prefersReduced?1:1-Math.exp(-dt*10);
       const drift = prefersReduced?1:1-Math.exp(-dt*4);
-      for(const key of fields) {
-        follow[key]=mix(follow[key],target[key],ease);
-        cam[key]=mix(cam[key],follow[key],ease);
-      }
-      for(const key in plates) {
-        const goal=(firstPlate===key?1-blend:0)+(secondPlate===key?blend:0);
-        plates[key]=mix(plates[key],goal,drift);
+      if (!cinema) {
+        for(const key of fields) {
+          follow[key]=mix(follow[key],target[key],ease);
+          cam[key]=mix(cam[key],follow[key],ease);
+        }
+        for(const key in plates) {
+          const goal=(firstPlate===key?1-blend:0)+(secondPlate===key?blend:0);
+          plates[key]=mix(plates[key],goal,drift);
+        }
       }
       storm=mix(storm,Number(weatherMode==="gale"),drift);
       blossom=mix(blossom,Number(weatherMode==="sakura"),drift);
@@ -2177,7 +2339,9 @@
         }
       }
 
-      if (lgRenderFrame) lgRenderFrame(canvas, isLight);
+      if (lgRenderFrame && !cinema) lgRenderFrame(canvas, isLight);
+      if (prefersReduced) fx.refresh();
+      else if (cinema || !document.documentElement.classList.contains("lg-webgl-active")) fx.frame(now);
 
       if (!prefersReduced) wakeWorld();
     }
@@ -2523,21 +2687,24 @@
   function renderCameraHud(d) {
     const hud = document.getElementById("camera-hud");
     if (!hud || !d.cameraShots) return;
+    const bevel=hud.querySelector(".facet");
     hud.innerHTML = d.cameraShots
       .map(
         (s, i) => `
       <button class="cam-node ${i === activeShotIdx ? "active" : ""}" data-target="${s.target}" aria-label="${s.label}">
         <span class="cam-node-label">${s.label}</span>
-        <span class="cam-node-dot"></span>
+        <span class="cam-node-dot"></span><span class="camera-numeral" aria-hidden="true">${roman[i]}</span>
       </button>
     `
       )
       .join("");
 
-    hud.querySelectorAll(".cam-node").forEach((btn) => {
+    if (bevel) hud.append(bevel);
+    hud.querySelectorAll(".cam-node").forEach((btn,i) => {
       btn.addEventListener("click", () => {
         const el = document.querySelector(btn.getAttribute("data-target"));
-        if (el) travel(el);
+        if (cinema) inkDirector.select(i);
+        else if (el) travel(el);
       });
     });
 
@@ -2622,6 +2789,7 @@
     const backdrop=byId("modal-backdrop");
     if(!activeReader)return;
     const section=parentSection(activeReader);
+    fx.closeFilm();
     activeReader="";
     wakeWorld();wakeLab();
     if(byId("plate-view").open)byId("plate-view").close();
@@ -2732,7 +2900,11 @@
     <div class="film-desk">
       <div class="prism" id="film-tools">${tool}</div>
       <div class="result" id="film-result" role="status"></div>
-      <button id="to-notes">${tr("翻阅项目档案","Read project notes")} ↓</button>
+        <div class="film-turns" id="film-turns" role="group" aria-label="${tr("项目导航","Browse projects")}">
+          <button data-sibling="-1" aria-label="${tr("上一件作品","Previous project")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button id="to-notes">${tr("翻阅项目档案","Read project notes")} ↓</button>
+          <button data-sibling="1" aria-label="${tr("下一件作品","Next project")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
     </div>`;
   }
 
@@ -2806,7 +2978,14 @@
     };
   }
 
-  function openWorkModal(id) {
+  function adjacentFilm(step) {
+    if(!activeReader.startsWith("project-"))return;
+    const items=DATA[currentLang].projects.items;
+    const i=items.findIndex(item=>"project-"+item.id===activeReader);
+    openWorkModal(items[(i+step+items.length)%items.length].id,step);
+  }
+
+  function openWorkModal(id, direction=0) {
     const d = DATA[currentLang];
     const item = d.projects.items.find((x) => x.id === id);
     if (!item) return;
@@ -2820,7 +2999,7 @@
           .map(
             (g) => `
           <div class="modal-figure-card" data-zoom-src="${g.img}" data-zoom-title="${g.cap}">
-            <img src="${g.img}" alt="" loading="lazy" />
+            <img src="${g.img}" ${sizeOf(g.img)} alt="" loading="lazy" />
             <div class="plate-micro-caption">${g.cap}</div>
           </div>
         `
@@ -2863,12 +3042,21 @@
     const controls=`<div class="reader-end"><button id="read-again">${tr("回到场景 ↑","Back to scene ↑")}</button>
         <button id="read-next">${tr("下一件作品","Next project")} · ${tr(...DATA.films[next.id].title)} →</button></div>`;
     openModal(item.index, filmMarkup(id)+'<article id="film-notes" tabindex="-1">'+html+controls+'</article>',"project-"+id);
-    byId("read-next").onclick=()=>openWorkModal(next.id);
+    byId("read-next").onclick=()=>adjacentFilm(1);
+    document.querySelectorAll("[data-sibling]").forEach(b=>{
+      const step=Number(b.dataset.sibling);
+      const items=d.projects.items;
+      const target=items[(items.indexOf(item)+step+items.length)%items.length];
+      b.title=b.getAttribute("aria-label")+" · "+tr(...DATA.films[target.id].title);
+      b.setAttribute("aria-label",b.title);
+      b.onclick=()=>adjacentFilm(step);
+    });
     byId("read-again").onclick=()=>{
       document.querySelector(".modal-sheet").scrollTo({top:0,behavior:motion.matches?"instant":"smooth"});
       byId("modal-close-btn").focus({preventScroll:true});
     };
     wireFilm(id);
+    fx.openFilm(lastControl || document.activeElement,direction);
 
     document.querySelectorAll(".modal-figure-card").forEach((c) => {
       c.addEventListener("click", () => {
@@ -2903,7 +3091,7 @@
       <div class="modal-subhead">${tr("引用格式 · BibTeX","BibTeX citation")}</div>
       <pre class="archival-pre">${DATA.bibtex}</pre>
       <div class="modal-subhead">${tr("论文首页","First page")} · Risks 2026, 14(6), 129</div>
-      <img src="assets/paper-risks.jpg" alt="Risks 2026 Published First Page" class="paper-facsimile" loading="lazy" />
+      <img src="assets/paper-risks.jpg" ${sizeOf("assets/paper-risks.jpg")} alt="Risks 2026 Published First Page" class="paper-facsimile" loading="lazy" />
     `;
     openModal(p.modalKicker, html,"paper");
     byId("reader-bib").onclick=()=>copyText(DATA.bibtex,d.contact.bibCopiedToast);
@@ -3079,14 +3267,20 @@
     return canvas.toDataURL();
   }
 
+  let glassStamp="";
   function mapGlass() {
     const dock = byId("dock");
     if (!dock) return;
     if (lgSyncConfig) lgSyncConfig();
     const w = dock.offsetWidth, h = dock.offsetHeight;
-    if (matchMedia("(prefers-reduced-transparency: reduce)").matches ||
+    if (solid.matches ||
         !window.CSS?.supports("backdrop-filter", "url(#lens)") ||
         !window.SVGFEDisplacementMapElement) return;
+    const strip=byId("reels");
+    const stamp=[w,h,strip?.offsetWidth,strip?.offsetHeight,LIQUID_GLASS_CONFIG.ior,
+      LIQUID_GLASS_CONFIG.refractStrength,LIQUID_GLASS_CONFIG.dispersion,LIQUID_GLASS_CONFIG.bevelWidth].join("/");
+    if (stamp===glassStamp) return;
+    glassStamp=stamp;
     const scale = LIQUID_GLASS_CONFIG.refractStrength;
     const disp = clamp(LIQUID_GLASS_CONFIG.dispersion, 0, 0.25);
     const dr = byId("lens-disp-r"), dg = byId("lens-disp-g"), db = byId("lens-disp-b");
@@ -3102,7 +3296,7 @@
     dock.classList.add("refracting");
 
     const stripMap = byId("lens-strip-map"), stripDisp = byId("lens-strip-disp");
-    const sampleStrip = byId("scene-frames");
+    const sampleStrip = strip;
     if (stripMap && stripDisp && sampleStrip && sampleStrip.offsetWidth > 20 && sampleStrip.offsetHeight > 16) {
       stripDisp.setAttribute("scale", (scale * 0.82).toFixed(2));
       stripMap.setAttribute(
@@ -3114,7 +3308,7 @@
           LIQUID_GLASS_CONFIG.ior
         )
       );
-      document.querySelectorAll("#scene-frames,#reels").forEach((el) => el.classList.add("refracting-strip"));
+      sampleStrip.classList.add("refracting-strip");
     }
   }
   function initStory() {
@@ -3180,7 +3374,9 @@
       if(!e.target.closest(".actor")) clearPerson();
     },{passive:true});
     document.addEventListener("keydown",e=>{if(e.key==="Escape") clearPerson();});
+    solid.addEventListener("change",mapGlass);
     const navigation=new ResizeObserver(()=>{mapGlass();selectTab(Math.max(tabIndex,0));schedule();});
+    navigation.observe(byId("reels"));
     navigation.observe(dock);
     navigation.observe(byId("scene-frames"));
     tabs.forEach(tab=>navigation.observe(tab));
@@ -3271,7 +3467,8 @@
       <strong>${note}</strong><p class="reason">${brier?tr("Brier 分数衡量预测概率与实际结果的误差，越低越好。","Brier measures squared probability error. Lower is better."):tr("PR-AUC 衡量模型识别高波动事件的能力，越高越好。","PR-AUC measures how well a model ranks high-volatility events. Higher is better.")}</p>`;
     pulse(byId("finding"));
   }
-  function loadStill(){
+  let reelCursor;
+  function loadStill(direction=1){
     const panel=byId("film-pictures");
     const id=DATA[currentLang].projects.items[reel].id;
     let image=panel.querySelector('[data-still="'+id+'"]');
@@ -3284,7 +3481,7 @@
     }
     function reveal(){
       if(DATA[currentLang].projects.items[reel].id!==id)return;
-      for(const img of panel.children)img.classList.toggle("show",img===image);
+      fx.revealStill(panel,image,direction);
     }
     if(image.complete)reveal();
     else image.onload=reveal;
@@ -3295,7 +3492,8 @@
     reel=(n+items.length)%items.length;
     const item=items[reel],film=DATA.films[item.id];
     active("reels",reel);
-    if(el.closest(".auditorium").classList.contains("ready"))loadStill();
+    reelCursor?.(reel);
+    if(el.closest(".auditorium").classList.contains("ready"))loadStill(Math.sign(n-old));
     el.innerHTML=`<small>0${reel+1}　/　05　 ·　${tr(...film.sub)}</small>
       <strong>${tr(...film.title)}</strong><span>${item.title}</span>
       <u>${tr("进入作品","Open project")} <svg class="ico" aria-hidden="true"><use href="#arrow-up-right"/></svg></u>`;
@@ -3346,6 +3544,8 @@
     buttons("horizons",horizons.map(h=>h+tr(" 日","d")),i=>{period=i;chart();});
     const items=DATA[currentLang].projects.items;
     buttons("reels",items.map(w=>`<img src="assets/views/small-${w.id}.webp" alt="" loading="lazy" width="76" height="48">`),showReel);
+    reelCursor?.disconnect();
+    reelCursor=fx.cursor(byId("reels"),[...byId("reels").children],reel);
     [...byId("reels").children].forEach((el,i)=>{
       el.dataset.label="0"+(i+1);
       el.title=tr(...DATA.films[items[i].id].title);
@@ -3355,7 +3555,7 @@
     buttons("doorways",["01","02","03"],arrive);
     [...byId("doorways").children].forEach((node,i)=>node.setAttribute("aria-label",byId("route").children[i].textContent));
     byId("board").innerHTML=DATA[currentLang].honors.certificates.map(c=>
-      `<button><img src="${c.img}" alt="" loading="lazy"></button>`).join("");
+      `<button><img src="${c.img}" ${sizeOf(c.img)} alt="" loading="lazy"></button>`).join("");
     chart();showReel(reel);arrive(stop);exhibit(pin);
     tuneControls();
   }
@@ -3543,7 +3743,7 @@
       for(const en of entries)en.target.classList.toggle("in-shot",en.isIntersecting);
     });
     document.querySelectorAll(".set,#window").forEach(el=>observer.observe(el));
-    document.querySelectorAll(".glass,.set,#window").forEach(el=>{
+    document.querySelectorAll(".set,#window").forEach(el=>{
       let queued=0,x=0,y=0;
       el.addEventListener("pointermove",e=>{
         if(!finePointer.matches||motion.matches)return;
@@ -3555,16 +3755,8 @@
           el.style.setProperty("--shine",lx);el.style.setProperty("--shine-y",ly);
           el.style.setProperty("--mouse-x",lx);el.style.setProperty("--mouse-y",ly);
           el.style.setProperty("--light",100*(x-r.left)/r.width+"%");
-          if(el.classList.contains("glass")) el.style.setProperty("--angle-glass",Math.atan2(y-r.top-r.height/2,x-r.left-r.width/2)*57.3+90+"deg");
         });
       },{passive:true});
-      el.addEventListener("pointerdown",e=>{
-        if(motion.matches||!el.classList.contains("glass"))return;
-        const r=el.getBoundingClientRect(),spot=document.createElement("i");
-        spot.className="drop";spot.style.left=e.clientX-r.left+"px";spot.style.top=e.clientY-r.top+"px";
-        el.append(spot);
-        spot.animate([{opacity:.9,transform:"scale(.2)"},{opacity:0,transform:"scale(4)"}],{duration:580}).onfinish=()=>spot.remove();
-      });
     });
     const tabs=byId("tabs"), glass=byId("selector"), links=[...tabs.querySelectorAll("a")];
     let dragStart=null, dragged=false,chosen=0;
@@ -3619,7 +3811,7 @@
         const isWide = wItem.wide && currentFilter === "all";
         const visualBlock = wItem.plateImg
           ? `<div class="work-real-plate">
-               <img src="${wItem.plateImg}" alt="" loading="lazy" />
+               <img src="${wItem.plateImg}" ${sizeOf(wItem.plateImg)} alt="" loading="lazy" />
                <div class="plate-micro-caption">${wItem.plateCaption || ""}</div>
              </div>`
           : `<div class="work-diagram">${DATA.projectVisuals[wItem.visual] || ""}</div>`;
@@ -3907,7 +4099,7 @@
             </div>
           </div>
           <div class="paper-thumb-card" id="paper-inline-thumb" title="${currentLang==="zh"?"放大首页":"Enlarge first page"}">
-            <img src="assets/paper-risks.jpg" alt="Risks 2026 First Page" loading="lazy" />
+            <img src="assets/paper-risks.jpg" ${sizeOf("assets/paper-risks.jpg")} alt="Risks 2026 First Page" loading="lazy" />
             <div class="plate-micro-caption">Risks 2026, 14(6), 129 · Published First Page</div>
           </div>
         </div>
@@ -3962,7 +4154,7 @@
         .map(
           (c) => `
         <div class="cert-frame" data-cert-src="${c.img}" data-cert-title="${c.title}">
-          <img src="${c.img}" alt="" loading="lazy" />
+          <img src="${c.img}" ${sizeOf(c.img)} alt="" loading="lazy" />
           <div class="cert-caption">${c.title}</div>
         </div>
       `
@@ -4097,7 +4289,7 @@
     );
 
     if (!glCanvas || location.protocol==="file:" || navigator.connection?.saveData ||
-        motion.matches || matchMedia("(prefers-reduced-transparency:reduce)").matches ||
+        motion.matches || solid.matches ||
         window.innerWidth<=760) return;
     let gl = null;
     try {
@@ -4358,7 +4550,7 @@
     glCanvas.addEventListener("webglcontextlost",disableRefraction);
 
     function evaluateEnableState() {
-      const shouldEnable = !lost && window.innerWidth>760 && !motion.matches;
+      const shouldEnable = !lost && window.innerWidth>760 && !motion.matches && !solid.matches;
       if (shouldEnable !== webglEnabled) {
         webglEnabled = shouldEnable;
         document.documentElement.classList.toggle("lg-webgl-active", webglEnabled);
@@ -4382,7 +4574,7 @@
       lgSyncNavIndicator();
       wakeWorld();
     });
-    motion.addEventListener("change", () => {
+    for (const setting of [motion,solid]) setting.addEventListener("change", () => {
       evaluateEnableState();
       wakeWorld();
     });
@@ -4535,6 +4727,7 @@
       const order = ["snow_sakura", "gale", "sakura"];
       weatherMode = order[(order.indexOf(weatherMode) + 1) % order.length];
       setAtmosphere();
+      if(innerWidth<=760) showToast(byId("snow-switch").title.split(" · ")[0]);
     });
   }
 
@@ -4593,11 +4786,26 @@
       initInkControls();
     } else {
       initStory();
-      cover=window.createPortfolioCover({tr,motion,clearPerson,centerStreet,showToast});
+      cover=window.createPortfolioCover({tr,motion,clearPerson,centerStreet,showToast,reflectScene});
       initSets();
       initAtmosphere();
       initStreetLinks();
     }
+    fx.init();
+    // The film itself pans to its three details. The title, captions and
+    // project controls browse films; the sliders retain their native gestures.
+    fx.swipe(byId("modal-body"),{
+      accept:e=>activeReader.startsWith("project-") &&
+        e.target.closest(".film-title,.film-caption,.film-desk") && !e.target.closest("input,label"),
+      span:()=>Math.min(360,innerWidth*.76),
+      move:amount=>{
+        if (!motion.matches) byId("film-pan")?.style.setProperty("--peek",(-amount*32)+"px");
+      },
+      end:step=>{
+        byId("film-pan")?.style.removeProperty("--peek");
+        if(step) adjacentFilm(step);
+      }
+    });
     initMajorLab();
     initScrollAndReveal();
     initPlate();
@@ -4605,6 +4813,12 @@
     window.addEventListener("popstate",syncReader);
     window.addEventListener("hashchange",syncReader);
     syncReader();
+    if (linkedScene) {
+      if (inkEdition) {
+        toggleCinema();
+        inkDirector.select(Number(sceneParam)-1,0);
+      } else cover.select(sceneParam);
+    }
     document.querySelectorAll("[data-cinema]").forEach(btn=>btn.addEventListener("click",toggleCinema));
     document.addEventListener("keydown",e=>{
       if(byId("plate-view").open || byId("modal-backdrop").classList.contains("open") || byId("postcard")?.open) return;
@@ -4615,9 +4829,12 @@
           byId("nav-index").querySelector("[data-ink-link]").click();
         }
       }
-      if(cinema && ["ArrowRight","ArrowLeft"].includes(e.key)) {
+      if(cinema && ["ArrowRight","ArrowLeft","ArrowUp","ArrowDown","Home","End"].includes(e.key)) {
         e.preventDefault();
-        document.querySelectorAll(".cam-node")[clamp(activeShotIdx+(e.key==="ArrowRight"?1:-1),0,6)].click();
+        const step=["ArrowRight","ArrowDown"].includes(e.key)?1:-1;
+        const index=e.key==="Home"?0:e.key==="End"?6:clamp(activeShotIdx+step,0,6);
+        inkDirector.select(index);
+        if (e.target.closest(".cam-node")) document.querySelectorAll(".cam-node")[index].focus({preventScroll:true});
       }
     });
 
@@ -4630,6 +4847,7 @@
         try{history.replaceState(history.state,"",url);}catch{}
       }
       renderPage();
+      fx.refresh();
     });
 
     // Freeze just the previous landscape. The live canvas keeps animating underneath.
@@ -4647,9 +4865,7 @@
         veil.getContext("2d").drawImage(world, 0, 0);
         document.body.append(veil);
         previousWash = veil;
-        const fade = veil.animate([{opacity: 1}, {opacity: 0}], {
-          duration: 760, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards"
-        });
+        const fade = fx.wash(veil);
         fade.onfinish = fade.oncancel = () => {
           veil.remove();
           if (previousWash === veil) previousWash = null;

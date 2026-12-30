@@ -1,6 +1,6 @@
 "use strict";
 /* The three Shanghai scenes are independent of the research and CV readers. */
-window.createPortfolioCover = function createPortfolioCover({ tr, motion, clearPerson, centerStreet, showToast }) {
+window.createPortfolioCover = function createPortfolioCover({ tr, motion, clearPerson, centerStreet, showToast, reflectScene }) {
   const get = id => document.getElementById(id);
   const html = document.documentElement;
   const top = get("top"), frame = get("waterfront"), photo = get("river-view");
@@ -182,6 +182,7 @@ window.createPortfolioCover = function createPortfolioCover({ tr, motion, clearP
       try{await img.decode();}catch{}
       if(id!==request)return;
       let veil;
+      frame.querySelector(".cover-veil")?.remove();
       if(!motion.matches&&photo.complete&&photo.naturalWidth&&inView){
         veil=document.createElement("img");veil.alt="";veil.className="cover-veil";veil.src=photo.currentSrc;
         photo.parentElement.after(veil);
@@ -189,7 +190,7 @@ window.createPortfolioCover = function createPortfolioCover({ tr, motion, clearP
       photo.parentElement.querySelector("source").srcset="assets/views/"+base+"-v.webp";
       photo.setAttribute("src","assets/views/"+base+".webp");
       if(veil){
-        const fade=veil.animate([{opacity:1},{opacity:0}],{duration:770,easing:"ease-in-out"});
+        const fade=fx.wash(veil);
         fade.onfinish=fade.oncancel=()=>veil.remove();
       }
       measure();
@@ -197,61 +198,184 @@ window.createPortfolioCover = function createPortfolioCover({ tr, motion, clearP
     img.src=source;
   }
   portrait.addEventListener("change",setArtwork);
+  const fx=window.PortfolioMotion;
+  const frames=get("scene-frames"), picker=frames.parentElement;
+  const point=fx.cursor(frames,choices);
+  let slide=null;
+  const neighbor=step=>(active+step+scenes.length)%scenes.length;
+  async function prepare(index) {
+    const image=slides[index].querySelector("img[data-src]");
+    if (!image) return;
+    const url=image.dataset.src;
+    delete image.dataset.src;
+    // The small print on the strip is already available even on a slow link.
+    const thumb=choices[index].querySelector("img").src;
+    const back=image.parentElement;
+    back.style.setProperty("--preview","url("+JSON.stringify(thumb)+")");
+    back.classList.add("developing");
+    function ready(art) {
+      back.classList.remove("developing");
+      back.style.removeProperty("--preview");
+      if (!motion.matches && slides[index].classList.contains("is-active"))
+        art.animate([{opacity:.4},{opacity:1}],{duration:215,easing:"ease-out"});
+      fx.refresh();
+    }
+    const bitmap=await fx.decode(url);
+    if (bitmap) {
+      try {
+        const print=document.createElement("canvas");
+        print.className="scene-print "+image.className;
+        print.setAttribute("aria-hidden","true");
+        print.width=bitmap.width;
+        print.height=bitmap.height;
+        const target=print.getContext("bitmaprenderer");
+        if (target) target.transferFromImageBitmap(bitmap);
+        else print.getContext("2d",{alpha:false}).drawImage(bitmap,0,0);
+        bitmap.close();
+        image.replaceWith(print);
+        ready(print);
+        return;
+      } catch { bitmap.close(); }
+    }
+    image.decoding="async";
+    image.onload=()=>ready(image);
+    image.onerror=()=>{
+      image.dataset.src=url;
+      image.removeAttribute("src");
+      if (active===index) showToast(tr("大图未能载入，点缩略图重试。","Select this thumbnail to retry the artwork."));
+    };
+    image.src=url;
+  }
+  function center(index) {
+    if(index===1)centerStreet(false);
+    if(index===2){
+      const desk=get("desk-scroll");
+      desk.scrollLeft=(desk.scrollWidth-desk.clientWidth)*.5;
+    }
+  }
+  function commit(index) {
+    if (index!==active) clearPerson();
+    setZoom(false);
+    slides.forEach((el,i)=>{
+      el.inert=i!==index;
+      el.setAttribute("aria-hidden",String(i!==index));
+      el.classList.toggle("is-active",i===index);
+    });
+    html.dataset.scene=scenes[index];
+    reflectScene(scenes[index]);
+    active=index;
+    labelScenes();
+    point(index);
+    wake();
+    fx.refresh();
+  }
+  function finishSlide() {
+    if (!slide) return;
+    const {outgoing,incoming,effects}=slide;
+    slide=null;
+    for(const effect of effects)effect.cancel();
+    for(const pane of [outgoing,incoming]){
+      pane.classList.remove("departing","entering");
+      pane.style.removeProperty("transform");
+      pane.style.removeProperty("border-radius");
+    }
+    top.classList.remove("turning");
+    fx.refresh();
+  }
+  function begin(index,dir) {
+    finishSlide();
+    prepare(index);
+    center(index);
+    const outgoing=slides[active],incoming=slides[index];
+    slide={outgoing,incoming,index,dir,t:0,effects:[]};
+    outgoing.classList.add("departing");
+    incoming.classList.add("entering");
+    top.classList.add("turning");
+  }
+  const transformIn=(d,t)=>"translate3d("+d*100*(1-t)+"%,0,0)";
+  const transformOut=(d,t)=>"translate3d("+(-d*19*t)+"%,0,0)";
+  const curve=(d,t)=>{
+    const r=Math.round(32*(1-t))+"px";
+    return d===1?r+" 0 0 "+r:"0 "+r+" "+r+" 0";
+  };
+  function preview(amount) {
+    if (motion.matches) return;
+    const dir=amount<0?-1:1, t=Math.abs(amount);
+    const index=neighbor(dir);
+    if (!slide || slide.dir!==dir) begin(index,dir);
+    slide.t=t;
+    slide.incoming.style.transform=transformIn(dir,t);
+    slide.incoming.style.borderRadius=curve(dir,t);
+    slide.outgoing.style.transform=transformOut(dir,t);
+    point(active+(index-active)*t,true);
+  }
+  function settle(forward) {
+    const {outgoing,incoming,index,dir,t,effects}=slide;
+    const end=forward?1:0;
+    if (forward) commit(index);
+    else point(active);
+    if (Math.abs(t-end)<.003 || motion.matches) return finishSlide();
+    const options={
+      duration:forward?Math.round(285+325*(1-t)):Math.round(190+180*t),
+      easing:forward?"cubic-bezier(.19,.79,.19,1)":"cubic-bezier(.2,.74,.27,1)",
+      fill:"both"
+    };
+    const enter=incoming.animate([t,end].map(p=>({
+      transform:transformIn(dir,p),borderRadius:curve(dir,p)
+    })),options);
+    effects.push(enter,outgoing.animate([t,end].map(p=>({transform:transformOut(dir,p)})),options));
+    const token=slide;
+    enter.onfinish=()=>{ if(slide===token)finishSlide(); };
+    if (!forward) return;
+    const copy=incoming.querySelector(".cover-copy,#question,.desk-title");
+    if(copy)effects.push(copy.animate([
+      {opacity:Math.max(.32,t),translate:dir*24*(1-t)+"px 0"},
+      {opacity:1,translate:"0px 0px"}
+    ],{duration:options.duration+10,easing:"cubic-bezier(.18,.66,.38,1)"}));
+  }
   function select(name,go=false){
     const index=scenes.indexOf(name);
     if(index<0)return;
-    const shot=slides[index],old=slides[active];
-    setZoom(false);
-    if(index!==active)clearPerson();
-    const image=shot.querySelector("img[data-src]");
-    if(image){image.src=image.dataset.src;delete image.dataset.src;}
-    slides.forEach(el=>{
-      el.inert=el!==shot;
-      el.setAttribute("aria-hidden",String(el!==shot));
-      el.classList.toggle("is-active",el===shot);
-    });
-    html.dataset.scene=name;
-    active=index;
-    labelScenes();
-    if(index===1)centerStreet(false);
-    if(index===2&&old!==shot){
-      const desk=get("desk-scroll");
-      desk.scrollLeft=(desk.scrollWidth-desk.clientWidth)*.5;
+    finishSlide();
+    prepare(index);
+    if(index!==active && !motion.matches && inView && !go) {
+      begin(index,neighbor(1)===index?1:-1);
+      settle(true);
+    } else {
+      if(index!==active || index===1)center(index);
+      commit(index);
     }
     if(go){
       choices[index].focus({preventScroll:true});
       top.scrollIntoView({behavior:motion.matches?"instant":"smooth"});
     }
-    wake();
   }
-  choices.forEach(button=>button.addEventListener("click",()=>select(button.dataset.change)));
-  get("next-scene").addEventListener("click",()=>select(scenes[(active+1)%3]));
+  choices.forEach((button,i)=>{
+    button.addEventListener("click",()=>select(scenes[i]));
+    button.addEventListener("focus",()=>prepare(i));
+    button.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")prepare(i);});
+  });
+  get("next-scene").addEventListener("pointerdown",()=>prepare(neighbor(1)),{passive:true});
+  get("next-scene").addEventListener("click",()=>select(scenes[neighbor(1)]));
   get("try-street").addEventListener("click",()=>select("street",true));
-  get("scene-frames").addEventListener("keydown",e=>{
+  frames.addEventListener("keydown",e=>{
     const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;
-    if(d&&!e.altKey){e.preventDefault();select(scenes[(active+d+3)%3]);choices[active].focus({preventScroll:true});}
+    if(d&&!e.altKey){e.preventDefault();select(scenes[neighbor(d)]);choices[active].focus({preventScroll:true});}
   });
-  const frames=get("scene-frames");
-  let drag=null, swiped=false;
-  frames.addEventListener("pointerdown",e=>{
-    if(!e.isPrimary||e.button!==0)return;
-    swiped=false;
-    drag={id:e.pointerId,x:e.clientX};
-  });
-  frames.addEventListener("pointercancel",()=>drag=null);
-  frames.addEventListener("pointerup",e=>{
-    if(drag?.id!==e.pointerId)return;
-    const shift=e.clientX-drag.x;
-    drag=null;
-    if(Math.abs(shift)>32){
-      swiped=true;
-      select(scenes[(active+(shift<0?1:2))%3]);
-    }
-  });
-  // Suppress only the click paired with this swipe. A new tap starts immediately.
-  frames.addEventListener("click",e=>{
-    if(swiped && e.detail){swiped=false;e.stopPropagation();e.preventDefault();}
-  },true);
+  for(const zone of [picker,frame,get("question"),top.querySelector(".desk-title")]){
+    fx.swipe(zone,{
+      accept:e=>zone===picker || (!zoom && !e.target.closest("button:not(#loupe-switch),a")),
+      span:()=>zone===picker?Math.min(picker.clientWidth*.65,220):Math.min(top.clientWidth*.9,680),
+      start:finishSlide,
+      move:preview,
+      end(step){
+        if (slide && !slide.effects.length && (!step || slide.dir===step)) settle(Boolean(step));
+        else if(step)select(scenes[neighbor(step)]);
+        else finishSlide();
+      }
+    });
+  }
+  motion.addEventListener("change",()=>{finishSlide();point(active);});
   document.querySelectorAll('a[href="#top"]').forEach(el=>el.addEventListener("click",()=>select("river")));
   function update(){
     get("cover-line").textContent=tr("我做推荐系统，也研究市场波动。","I build recommender systems and study market volatility.");

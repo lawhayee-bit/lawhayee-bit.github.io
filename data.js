@@ -1,4 +1,17 @@
 window.PORTFOLIO_DATA = {
+  imageSizes: {
+    "assets/paper-risks.jpg": [849, 1200],
+    "assets/figures/cert_chia.jpg": [900, 671],
+    "assets/figures/cert_eco.jpg": [680, 1024],
+    "assets/figures/cert_mcm.jpg": [900, 694],
+    "assets/figures/chia_correspondence.jpg": [761, 370],
+    "assets/figures/chia_cvaw.jpg": [761, 505],
+    "assets/figures/chia_heatmap.jpg": [809, 379],
+    "assets/figures/mcm_mc.jpg": [861, 331],
+    "assets/figures/mcm_pareto.jpg": [753, 383],
+    "assets/figures/mcm_sobol.jpg": [861, 349],
+    "assets/figures/mcm_surface.jpg": [915, 365]
+  },
   bibtex: `@article{liu2026cmwsl,
   author  = {Liu, Hengyan and Shen, Yisu and Jiang, Aiping},
   title   = {Public-Data Causal Multiscale Wavelet Spillover Learning for Stock Index Volatility Forecasting and Risk Early Warning},

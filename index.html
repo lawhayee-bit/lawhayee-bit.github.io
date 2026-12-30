@@ -13,7 +13,15 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#102e5a">
   <link rel="icon" href="assets/monogram.svg" type="image/svg+xml">
+  <style>@view-transition { navigation: auto }</style>
   <script>
+    // This event can precede the body scripts when the page is not cached.
+    addEventListener("pagereveal", event => {
+      const transition=event.viewTransition;
+      if (!transition) return;
+      transition.ready.catch(() => document.documentElement.classList.add("edition-fade"));
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) transition.skipTransition();
+    });
     if (!document.hidden) document.documentElement.classList.add('arriving');
     try {
       if (localStorage.getItem('hl_theme') === 'dark') document.documentElement.dataset.theme = 'dark';
@@ -24,8 +32,9 @@
       document.head.appendChild(font);
     }
   </script>
-  <link rel="stylesheet" href="styles.css?v=f9b6b84972">
-  <link rel="stylesheet" href="assets/films/screen.css?v=b7b3f47f4c">
+  <link rel="stylesheet" href="styles.css?v=115b345606">
+  <link rel="stylesheet" href="assets/films/screen.css?v=435106bf6d">
+  <link rel="stylesheet" href="assets/liquid.css?v=eea8478375">
   <link rel="stylesheet" href="assets/print.css?v=cd998971e5">
   <link rel="alternate" hreflang="zh-CN" href="https://lawhayee-bit.github.io/">
   <link rel="alternate" hreflang="en" href="https://lawhayee-bit.github.io/?lang=en">
@@ -87,7 +96,7 @@
       </div>
     </nav>
     <div class="utility">
-      <a class="edition-link" href="ink.html" data-ink-link aria-keyshortcuts="V">
+      <a class="edition-link glass" href="ink.html" data-ink-link aria-keyshortcuts="V">
         <svg class="ico" aria-hidden="true"><use href="#mountain"/></svg><span data-line="ink" data-first-en="Ink edition">水墨版</span>
       </a>
       <div class="glass settings">
@@ -167,10 +176,10 @@
         </div>
       </div>
       <div class="cover-footer">
-        <a href="#about" class="down"><svg class="ico" aria-hidden="true"><use href="#arrow-down"/></svg><span data-line="readOn" data-first-en="Scroll to read">向下阅读</span></a>
-        <div class="scene-picker">
+        <a href="#about" class="down glass"><svg class="ico" aria-hidden="true"><use href="#arrow-down"/></svg><span data-line="readOn" data-first-en="Scroll to read">向下阅读</span></a>
+        <div class="scene-picker glass">
           <div class="current-scene" aria-live="polite"><span id="scene-count">01 / 03</span><span id="scene-title" data-first-en="River at dusk">浦江暮色</span></div>
-          <div class="glass frames" id="scene-frames" role="group" aria-label="切换场景">
+          <div class="frames" id="scene-frames" role="group" aria-label="切换场景">
             <button data-change="river" aria-pressed="true" aria-label="浦江暮色"><img src="assets/views/small-river.webp" width="76" height="48" alt=""></button>
             <button data-change="street" aria-pressed="false" aria-label="电影院门口"><img src="assets/views/small-street.webp" width="76" height="48" alt=""></button>
             <button data-change="desk" aria-pressed="false" aria-label="窗前书桌"><img src="assets/views/small-desk.webp" width="76" height="48" alt=""></button>
@@ -424,8 +433,9 @@
 
 
 
-  <script src="data.js?v=efd10e2d17"></script>
-  <script src="assets/cover.js?v=226f18ddfc"></script>
-  <script src="app.js?v=f1d33c4890"></script>
+  <script src="assets/liquid.js?v=2170e8cbb4"></script>
+  <script src="data.js?v=7ea702903d"></script>
+  <script src="assets/cover.js?v=fb80ecfb21"></script>
+  <script src="app.js?v=cdbbf38f1e"></script>
 </body>
 </html>
